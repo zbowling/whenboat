@@ -6,7 +6,7 @@ group.py accept QUEUE NAME by=words              a job is good
 group.py collect QUEUE REPOSITORY                copy the accepted drawings and their lines of spots.json into a checkout
 group.py pack OUT REPOSITORY FACTS               pack the tiles that `test` built into a checkout, under the map's next revision
 
-`test` sends back by itself what a rule catches: a drawing that does more than draw, sites that overlap, or anything `wrong`.
+`test` sends back by itself what a rule catches: a drawing that does more than draw, two that stand in each other, or anything `wrong`.
 The rest waits for someone to look at OUT/NAME.jpg. Nothing in the repository changes but by `collect` and `pack`.
 FACTS is a folder with the .json of every tile on the map."""
 import json, math, os, re, shutil, struct, subprocess, sys, time
@@ -33,6 +33,11 @@ def send(queue, name, by, picture, why):
     print(name, "returned:", why)
 
 
+def stands(mark):
+    """Where its walls are, a little inside. Sites have a margin, so those of attached buildings overlap."""
+    return (mark.place(mark.code.OUTLINE) if hasattr(mark.code, "OUTLINE") else mark.site).buffer(-.1)
+
+
 def rules(work, queue, names):
     """What can be told without building anything: {name: what is wrong}, and the landmarks of the others."""
     wrong, marks = {}, {}
@@ -49,7 +54,7 @@ def rules(work, queue, names):
         if not bad:
             mark, _, _, score = job.measured(work, queue / name, told)
             bad += [w for w in score["wrong"] if w not in told.get("excused", {})]
-            bad += [f"its site overlaps that of {n}" for n, m in {**there, **marks}.items() if n != name and m.site.buffer(-.1).intersection(mark.site.buffer(-.1)).area > 1]
+            bad += [f"it stands in {n}" for n, m in {**there, **marks}.items() if n != name and stands(m).intersection(stands(mark)).area > 1]
             if kept.intersection(mark.site).area > 1:
                 bad.append("it stands on ground kept for a model of the map's own (KEEP in frame.py)")
             if mark.site.area > 40000:

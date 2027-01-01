@@ -106,7 +106,7 @@ the scan agrees with it, change the photo's `at` or `fov` and not the building.
 | Sharpness | Window panes can be counted on both test buildings at 25 mph. The shutter went from 1/500 s at 4:20 PM to 1/120 s at 4:55 PM, which smears a wall by 9 cm at that speed |
 | Photos cut of two buildings | 8 of 11 useful: level, and within 4 degrees of the middle. A tree hid the building in two, and one nearly repeated another |
 | Time | About 7 seconds a photo on a Mac, each the sharpest of three |
-| Four shops drawn from it, at the same time | 6 to 13 minutes and 236,000 tokens each, a redo of one included. The measurements passed a sign that nobody could read, so a tester has to look |
+| Four shops drawn from it, at the same time | 6 to 13 minutes and 236,000 tokens each, a redo of one included. Ten more took 2 to 5 minutes and 151,000 tokens each, with no redo. The measurements passed a sign that nobody could read, so a tester has to look |
 
 ## Homes and corners
 
