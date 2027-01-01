@@ -13,7 +13,7 @@ import type { Clock } from "../engine/types";
 import { apiUrl, getJSON } from "./api";
 import { $, h, one, s, setText, shareSvg, show, waterSvg } from "./dom";
 import { ui, uiLang } from "./i18n";
-import { keepDots, keepLetter } from "./model";
+import { keepLetter, splitDot } from "./model";
 import type { BayMap, BayModel, MapView, Place } from "./live-map";
 import { type LiveOpening, liveOpening, on3DMap } from "./live-opening";
 import { type BoatLink, boatSlug, sharedTrip } from "../engine/boat-share";
@@ -207,6 +207,12 @@ export function withAge(line: string, observedAt: string, now: number): string {
   const age = now - Date.parse(observedAt);
   return age >= OLD_REPORT_MS ? `${line} · ${ui("live.seen", { n: Math.floor(age / 60_000) })}` : line;
 }
+
+/** The line's parts, each with the dot before it: laid out so a wrapped line neither starts nor ends with one. */
+const dotParts = (line: string): HTMLElement[] =>
+  splitDot(line).map((part, i) =>
+    h("span", { class: "live-part" }, i > 0 ? h("span", { class: "live-sep" }, " · ") : null, part),
+  );
 
 /**
  * The whole seconds since the newest report, by the device's clock.
@@ -1152,7 +1158,7 @@ export function bootLiveBoats(deps: LiveBoatsDeps): SelectTab {
               "span",
               { class: "live-text" },
               h("span", { class: "live-name" }, h("span", { class: "live-dot", "aria-hidden": "true" }), v.name),
-              h("span", { class: "live-line" }, keepDots(withAge(vesselLine(v, name, time), v.observedAt, now()))),
+              h("span", { class: "live-line" }, ...dotParts(withAge(vesselLine(v, name, time), v.observedAt, now()))),
               facts?.line ? h("span", { class: "live-capacity" }, facts.line) : null,
             ),
             h("span", { class: "live-speed" }, speed),

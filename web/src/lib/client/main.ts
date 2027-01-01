@@ -264,6 +264,8 @@ const BROWSE_AWAY_MS = 5 * 60_000;
  * looking at "Getting the timetable…" until its 15 s timeout.
  */
 const SNAPSHOT_GRACE_MS = 2_000;
+/** The longest a due alert waits for live data nobody has read for a while. */
+const ALERT_CHECK_MS = 3_000;
 
 export function boot() {
   const store = openStorage();
@@ -1066,6 +1068,8 @@ export function boot() {
    */
   function runAlert(now: number): number | null {
     followTerminals();
+    const wait = checkFirst(now);
+    if (wait !== null) return wait;
     const board = isLive(alert) ? boardFor(alert.from, alert.to, now) : null;
     if (isLive(alert)) {
       const prev = alert;
@@ -1114,6 +1118,27 @@ export function boot() {
       return wake;
     }
     return alertWakeAt(alert, board, now);
+  }
+
+  /** The due alert the live data is being read for, and when it goes without. */
+  let checking: { key: string; until: number } | null = null;
+  /**
+   * Back on a page nobody was polling, a due alert waits for the live data, so a boat cancelled meanwhile never
+   * sounds. It waits ALERT_CHECK_MS at most, once, and not at all when the read fails. Returns when it goes without.
+   */
+  function checkFirst(now: number): number | null {
+    const due = alert && ["fire", "late"].includes(checkAlert(alert, now)) ? alert.key : null;
+    if (!due) checking = null;
+    if (!due || document.visibilityState !== "visible") return null;
+    if (checking?.key !== due) {
+      if (!timetable.missedPoll()) return null;
+      const mine = (checking = { key: due, until: now + ALERT_CHECK_MS });
+      void poll().finally(() => {
+        mine.until = 0;
+        render();
+      });
+    }
+    return now < checking.until ? checking.until : null;
   }
 
   /** A notification tap: bring the page forward on the alert's route and day, without persisting it. */
@@ -3071,8 +3096,11 @@ export function boot() {
     } else if (e.key === TRIPS_KEY) trips = loadTrips(kv);
     else if (e.key === PICK_KEY) pick = loadPick(kv);
     else if (e.key === HINT_KEY) hint = loadHint(kv);
-    else if (e.key === "wb:alert") alert = loadAlert(kv);
-    else if (e.key === LANG_KEY || (e.key === null && langChoice !== "auto")) {
+    else if (e.key === "wb:alert") {
+      alert = loadAlert(kv);
+      // Behind Live boats the live data is read only for an alert: this may be the first, or the last.
+      schedulePoll();
+    } else if (e.key === LANG_KEY || (e.key === null && langChoice !== "auto")) {
       // Another tab picked a language (or Reset cleared it): this one follows.
       langChoice = readLangChoice(kv);
       setUiLang(resolveLang(langChoice, browserLanguages()));

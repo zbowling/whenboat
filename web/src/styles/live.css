@@ -457,9 +457,27 @@ ul.live-boats {
   font-weight: 600;
 }
 
+/* It wraps at its dots, and a line neither starts nor ends with one: each part has the room of a dot before it, and
+   the room at the start of a line, with the dot in it, is cut off. */
 .live-line {
+  --dot: 0.9em;
+  margin-left: calc(-1 * var(--dot));
+  clip-path: inset(-1em -1em -1em var(--dot));
   color: var(--ink2);
   font-size: var(--t-next);
+}
+
+.live-part {
+  display: inline-block;
+  padding-left: var(--dot);
+}
+
+.live-sep {
+  display: inline-block;
+  width: var(--dot);
+  margin-left: calc(-1 * var(--dot));
+  text-align: center;
+  white-space: pre;
 }
 
 .live-capacity {

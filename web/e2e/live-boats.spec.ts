@@ -1105,8 +1105,28 @@ test("a boat coming in to the Ferry Building says its gate, and the line fits", 
   await page.locator('[data-tab="live"]').click();
   const line = page.locator(".live-boat .live-line");
   await expect(line).toHaveText("To San Francisco · due 5:33 · Gate F");
-  // Laid out so a wrapped line never starts with "·".
-  expect(await line.textContent()).not.toContain(" ·");
+  // At every width, a dot that shows has text on both sides of it: no line starts or ends with one.
+  const dots = await line.evaluate((el: HTMLElement) => {
+    const parts = [...el.querySelectorAll<HTMLElement>(".live-part")];
+    const wraps = new Set<number>();
+    const loose: string[] = [];
+    for (let width = 90; width <= 420; width += 3) {
+      el.style.width = `${String(width)}px`;
+      const start = el.getBoundingClientRect().left + parseFloat(getComputedStyle(el).fontSize) * 0.9;
+      parts.forEach((part, i) => {
+        const dot = part.querySelector(".live-sep")?.getBoundingClientRect();
+        if (!dot) return;
+        const sameLine = Math.abs(part.getBoundingClientRect().top - parts[i - 1]!.getBoundingClientRect().top) < 2;
+        if (!sameLine) wraps.add(width);
+        const shows = dot.right > start + 1;
+        if (shows !== sameLine) loose.push(`${String(width)}px, part ${String(i)}`);
+      });
+    }
+    el.style.width = "";
+    return { wraps: wraps.size, loose };
+  });
+  expect(dots.loose).toEqual([]);
+  expect(dots.wraps).toBeGreaterThan(10);
   await page.setViewportSize({ width: 320, height: 700 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
