@@ -22,6 +22,7 @@ FAST = re.compile("(motorway|trunk)(_link)?")
 OVER = "tertiary", "residential", "unclassified", "living_street", "service", "tertiary_link", "footway", "cycleway", "path"
 LINED = "primary", "secondary", "tertiary"  # streets with lines between their lanes
 LANE = 3.2
+SHARED = 6
 SEA = "class in ('ocean', 'bay', 'river', 'dock')"
 LAKES = "class in ('lagoon', 'lake', 'pond', 'basin', 'reservoir', 'water')"
 LAKE = 700  # square metres
@@ -617,6 +618,18 @@ class Area:
         a, b = line.interpolate(max(0, t - 6)), line.interpolate(min(line.length, t + 6))
         return math.atan2(b.y - a.y, b.x - a.x)
 
+    def shared(self, q):
+        """The direction of the longest wall that a building shares with its neighbors, in radians, or None when that is under SHARED metres."""
+        if q.geom_type != "Polygon":
+            return None
+        p = np.asarray(q.simplify(.35).exterior.coords)[:, :2]
+        walls = sh.linestrings(np.stack([p[:-1], p[1:]], 1))
+        around = q.buffer(.5)
+        beside = [h for h in (self.homes[k][0] for k in self.home_tree.query(around)) if h is not q] + [h for h in self.redrawn if h.intersects(around)]
+        long = sh.length(sh.intersection(walls, sh.union_all([h.buffer(.4) for h in beside])))
+        k = int(np.argmax(long))
+        return math.atan2(*(p[k + 1] - p[k])[::-1]) if long[k] > SHARED else None
+
 
 def both(a, b):
     return solid(solid(a).intersection(solid(b), grid_size=.01))
@@ -718,7 +731,7 @@ def tile(world, high, cache, out, area, i, j):
         return z
     homes = [world.homes[k] for k in world.home_tree.query(square)]
     homes = [h for h in homes if square.contains(h[0].centroid)]
-    found = [b for b in (newer(buildings.build(q, buildings.seed(q), grid, world.street(q), world.tall.get(n)), q, n, grid, world.tall.get(n), world.new.get(n), n in world.rising) for q, n in homes) if b]
+    found = [b for b in (newer(buildings.build(q, buildings.seed(q), grid, world.street(q), world.tall.get(n), world.shared(q)), q, n, grid, world.tall.get(n), world.new.get(n), n in world.rising) for q, n in homes) if b]
     halls = [q for q, n in homes if n in world.hangars]
     found = [buildings.whole(b) if any(q.contains(sh.Point(b["middle"])) for q in halls) else b for b in found]
     found = [light(b) if any(sh.box(*k).contains(b["outline"].centroid) for k in f.LIGHT) else b for b in found]

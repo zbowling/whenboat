@@ -209,10 +209,11 @@ def whole(b):
     return dict(b, parts=[(b["outline"], 0., top, color)], top=top)
 
 
-def build(outline, seed, grid, street=None, told=None):
+def build(outline, seed, grid, street=None, told=None, shared=None):
     """`street` is the direction of the nearest street, which a house within a few degrees of it lines up with.
 
-    `told` is the height the maps give, if any.
+    `told` is the height the maps give, if any. `shared` is the direction of a wall it has in common with a neighbor. Both
+    keep that direction, or a wedge opens between them.
     """
     outline = outline.simplify(.35)
     if outline.geom_type != "Polygon" or outline.area < 22:
@@ -220,10 +221,12 @@ def build(outline, seed, grid, street=None, told=None):
     ring = np.asarray(outline.exterior.coords)[:, :2]
     d = np.diff(ring, axis=0)
     turn = np.angle((np.hypot(*d.T) * np.exp(4j * np.arctan2(d[:, 1], d[:, 0]))).sum()) / 4
-    if street is not None:
-        off = (turn - street + math.pi / 4) % (math.pi / 2) - math.pi / 4
-        if abs(off) < math.radians(6):
-            turn -= off
+    for way, most in ((shared, 15), (street, 6)):
+        if way is not None:
+            off = (turn - way + math.pi / 4) % (math.pi / 2) - math.pi / 4
+            if abs(off) < math.radians(most):
+                turn -= off
+                break
     o = outline.centroid
     own = affinity.rotate(outline, -turn, origin=o, use_radians=True)
     x0, y0, x1, y1 = own.bounds
