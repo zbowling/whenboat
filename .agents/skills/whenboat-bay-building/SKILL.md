@@ -15,7 +15,8 @@ where they are. Setup and the format of a job are in
 
 ## Steps
 
-1. **Take a job.** `python3 T/photos/job.py list QUEUE` shows them. An `open` or `returned` one is free. Read its
+1. **Take a job.** `python3 T/photos/plan.py next QUEUE by=MODEL` gives you the most important free one, and keeps others from taking it. If it says that the run is done
+   or no job is free, stop. If you were told which job to do, skip this. `plan.py free QUEUE NAME` gives a job back. Read its
    `job.json`: `photos` says what each picture shows and where it was taken from. For a returned job, the last entry of
    `history` says what the tester found, with pictures in `review/`.
 2. **Look before drawing.** Run `python3 T/photos/job.py look QUEUE WORK NAME` and open `check/photos.jpg` and `check/sheet.jpg`.
@@ -31,7 +32,7 @@ where they are. Setup and the format of a job are in
    colors. Fix the largest difference each time. Three to six rounds are usual. An empty `wrong` only means that the measurements are fine. Whether it
    looks like the building is for you to see.
    Before you submit, go through every photo: each side it shows has its openings, and each tower, gable and dome is where the photo has it.
-7. **Submit** with `python3 T/photos/job.py submit QUEUE WORK NAME by=MODEL`, where MODEL is your own name and version. It refuses a drawing
+7. **Submit** with `python3 T/photos/job.py submit QUEUE WORK NAME by=MODEL`, where MODEL is your own name and version. Add `tokens=NUMBER` if you know what it took. It refuses a drawing
    with something `wrong`, or one you haven't looked at since its last change.
 
 ## Rules
