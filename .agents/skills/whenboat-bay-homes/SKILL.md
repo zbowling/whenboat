@@ -42,7 +42,7 @@ python3 T/photos/homes.py show WORK AREA I,J OUT TILES only=2-4,5-2             
    mistakes are a tall window read as a door, and a door that was missed. More rules about doors in the question didn't help. Correct them in the form by hand where it matters.
 4. **`draw` and `show`** use `OUT/forms.json`, which is from the last model read. `homes.py place OUT MODEL` switches to another one without asking it again.
 5. **Look at `OUT/show.jpg`**: photo, map before, map after. Use `blur=yes` for a picture that anyone outside the project sees.
-6. **`homes.py add OUT`**, when asked to put them on the map, after every home was looked at. What comes after it is in
+6. **`homes.py add OUT [out=6-5,7-1]`**, when asked to put them on the map, after every home was looked at. `out=` leaves out those that stand on the wrong house. What comes after it is in
    [Onto the map](../../../docs/design/studies/bay/tiles/photos/README.md#onto-the-map).
 
 ## What to report

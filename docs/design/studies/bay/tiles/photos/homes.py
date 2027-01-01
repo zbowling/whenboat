@@ -19,7 +19,7 @@ homes.py show WORK AREA I,J OUT TILES [most=N | only=S-N,S-N] [blur=yes]   OUT/s
                                                                         for some homes or for the ones named by sheet and number.
                                                                         Blur people and vehicles in any picture that leaves the project
 
-homes.py add OUT                                                        puts OUT/forms.json in seen/homes.json, which every build of the map reads
+homes.py add OUT [out=6-5,7-1]                                       puts OUT/forms.json in seen/homes.json, which every build of the map reads
 
 README.md beside this file has the form. Homes within 400 m of a drive's first and last point, and of the parts that VIDEO's .skip.json hides, are left out: a drive often starts at somebody's home."""
 import base64, hashlib, json, math, os, pickle, re, subprocess, sys, tempfile, time, zlib
@@ -521,7 +521,7 @@ def place(out, model):
             print(f"  {t['sheet']}-{t['n']} left out: {WHY[t['why']]}".format(**t))
 
 
-WHY = dict(other="another wall is only {other} worse, and it takes more than 4", weak="read {read} m wide where the wall has {wall}, only {none} better than no wall at all", none="no wall fits, read {read} m wide")
+WHY = dict(other="another wall is only {other} worse, and it takes more than 4", weak="read {read} m wide where the wall has {wall}, only {none} better than no wall at all", none="no wall fits, read {read} m wide", height="the wall on the map is {tall} m high, a story more or less than what was read")
 
 
 def placed(out, model):
@@ -558,9 +558,13 @@ def draw(work, area, square, out, tiles):
     print(len(mine), "fronts drawn")
 
 
-def add(out):
-    """Puts the forms in the file that the generator reads, in place of what it has for the same walls."""
-    mine, there = [homefronts.entry(t) for t in json.loads((Path(out) / "forms.json").read_text())], homefronts.load(homefronts.FILE)
+def add(out, *rest):
+    """Puts the forms in the file that the generator reads, in place of what it has for the same walls. `out=` leaves out homes that a look at the photos found wrong."""
+    wrong = set(dict(a.split("=", 1) for a in rest).get("out", "").split(",")) - {""}
+    forms = {f"{t['sheet']}-{t['n']}": t for t in json.loads((Path(out) / "forms.json").read_text())}
+    if lost := wrong - set(forms):
+        sys.exit(f"no home {', '.join(sorted(lost))} in forms.json")
+    mine, there = [homefronts.entry(t) for k, t in forms.items() if k not in wrong], homefronts.load(homefronts.FILE)
     homefronts.save(homefronts.merged(there, mine))
     print(len(mine), "homes added to the", len(there), "in", homefronts.FILE)
 

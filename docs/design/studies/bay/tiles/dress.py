@@ -184,7 +184,7 @@ def porch(wall, p, parts, gables, paint, trim, roof, eaves, here, slope, flat):
     doors = [q for q in doors if q["v0"] > low - .6]
     deck = next((q for q in parts if q["kind"] == "balcony" and min(u1, q["u1"]) - max(u0, q["u0"]) > .5 * (u1 - u0) and 1.7 <= v0 - q["v0"] < 4), None)
     if deck:  # the roof over a porch's upper floor stands on that floor
-        if top := crown(gables, u0, u1):
+        if top := crown([g for g in gables if g[1] - g[0] < .6 * wall.long], u0, u1):  # a wider one is the home's own
             gables.remove(top)
             rise = min(max(.5, top[2] - v0 - .2), .5 * (u1 - u0))
             block(wall, u0, u1, v0, v0 + .2, 0, LANDING, trim)
@@ -311,7 +311,7 @@ def dress(m, b, t):
     for p in of("balcony"):
         # A gable over an open upper floor is the roof of that floor, also where only the gable was read.
         roofed = any(q["v0"] - p["v0"] >= 1.7 and min(p["u1"], q["u1"]) - max(p["u0"], q["u0"]) > .5 * (q["u1"] - q["u0"]) for q in of("porch"))
-        if not roofed and eaves - p["v0"] >= 2 and (top := crown(wanted, p["u0"], p["u1"])) and top[2] > eaves + .3:
+        if not roofed and eaves - p["v0"] >= 2 and (top := crown([g for g in wanted if g[1] - g[0] < .6 * wall.long], p["u0"], p["u1"])) and top[2] > eaves + .3:
             parts.append(dict(p, kind="porch", u0=max(0, min(p["u0"], top[0])), u1=min(wall.long, max(p["u1"], top[1])), v0=min(eaves - .2, p["v0"] + 3.9), v1=eaves))
     for p in of("porch"):
         porch(wall, p, parts, wanted, paint, trim, roof, eaves, here, slope, t.get("roof") == "flat")

@@ -8,6 +8,7 @@ STEADY = 1.5  # metres by which that changes from one house to the next
 WIDTH = 1.    # metres by which a width is misread
 LOST = 9.     # what it costs to leave a front out
 SURE = 4.     # how much worse every other answer has to be
+HEIGHT = .6, 1.75  # a wall's height on the map over the height that was read, at the least and at the most: a story more or less is another house
 HIDDEN = .4   # the share of a wall that a tree or a car may have hidden, so that a front was read too narrow
 
 
@@ -86,6 +87,14 @@ def solve(reads, walls, without=None, must=None):
     return total, picks
 
 
+def stands(form, tall):
+    """Whether a wall is about as high as the front that was read. On the map it can reach up to the gable's peak."""
+    low = form.get("foot", 0)
+    top = form.get("top", low + tall) - low
+    peak = max([top, *(g[2] - low for g in form.get("gables") or [])])
+    return tall >= HEIGHT[0] * top and tall <= HEIGHT[1] * peak
+
+
 def settle(homes, forms):
     """Moves each form to the home it really shows, and leaves out those that could be a neighbor's. Returns the forms that stay, and a line about every one."""
     lines = []
@@ -104,8 +113,10 @@ def settle(homes, forms):
                 reads.append((at + (x0 + x1 - wide) / 2, x1 - x0, None if not r.get("roof") else r["roof"] != "flat", r))
         # Two cells can show the same house: the one that shows it nearer its middle stays.
         for r, (j, why, by) in zip(reads, judge([r[:3] for r in reads], walls)):
+            if j is not None and not stands(r[3], mine[j]["tall"]):
+                why = "height"
             number = lambda v: None if v is None or v == math.inf else round(v, 1)
-            lines.append(dict(sheet=r[3].get("sheet"), n=r[3].get("n"), why=why, read=round(r[1], 1), wall=number(j is not None and walls[j][1] or None),
+            lines.append(dict(sheet=r[3].get("sheet"), n=r[3].get("n"), why=why, read=round(r[1], 1), wall=number(j is not None and walls[j][1] or None), tall=number(None if j is None else mine[j]["tall"]),
                               moved=number(None if j is None else r[0] - walls[j][0]), other=number(by[0]), none=number(by[1]), row=len(reads)))
             if why in ("sure", "narrow"):
                 t = mine[j]
