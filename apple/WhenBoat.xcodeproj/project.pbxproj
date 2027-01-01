@@ -1137,8 +1137,8 @@
 		9C9C04F5F989CE069F24DA6F /* Views */ = {
 			isa = PBXGroup;
 			children = (
-				3EACA911B8DC3B06E9E8013D /* AGENTS.md */,
 				2C671B736EF207DB02B006C6 /* AddressField.swift */,
+				3EACA911B8DC3B06E9E8013D /* AGENTS.md */,
 				DABA131E3868AB2FFDC5A34B /* AuthorSection.swift */,
 				8EFF7B592204DDD225D971B7 /* BayCanvas.swift */,
 				214C55AC0C4D2FD9F6F19A2C /* BayRenderer.swift */,
