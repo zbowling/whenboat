@@ -24,6 +24,7 @@ SLOW = 1.5              # metres a second; below that the GPS doesn't tell the d
 JUMP = 45               # metres a second no car drives: the point is wrong
 POOR = 5                # a dilution of precision above this is a poor fix
 LEVELS = 5              # metres that a good fix may be off
+TURN = 20               # degrees that two photos of a building are apart
 W, H = 1600, 1200
 
 
@@ -269,12 +270,11 @@ def choose(drives, site, others, most):
     for n, d in enumerate(drives):
         ok, away, look = seen(d, site, others)
         some += [(n, k, away[k], look[k]) for k in np.flatnonzero(ok)]
-    best = {}
-    for n, k, away, look in some:
-        key = round(look / 25)
-        if key not in best or abs(away - 16) < abs(best[key][2] - 16):
-            best[key] = (n, k, away, look)
-    return sorted(best.values(), key=lambda b: abs(b[2] - 16))[:most]
+    best = []
+    for b in sorted(some, key=lambda b: abs(b[2] - 16)):
+        if len(best) < most and all(abs((b[3] - a[3] + 180) % 360 - 180) >= TURN for a in best):
+            best.append(b)
+    return best
 
 
 def cut(queue, name, *rest):
@@ -299,7 +299,9 @@ def cut(queue, name, *rest):
         middle = (max(turns) + min(turns)) / 2
         look = (look + middle) % 360
         fov = min(100, max(45, (max(turns) - min(turns)) * 1.25))
-        up = max(0, math.degrees(math.atan2(tall - eye, away)) / 2 - 4)
+        # The roof a little under the edge. A close building is taller than the picture, and then the street goes out of it first.
+        half = math.degrees(math.atan(math.tan(math.radians(fov) / 2) * H / W))
+        up = min(max(0, math.degrees(math.atan2(tall - eye, away)) + 6 - half), 30)
         with tempfile.TemporaryDirectory() as tmp:
             for dt in (-.12, 0, .12):  # the sharpest of three
                 at = max(0, d["t"][k] + dt)
