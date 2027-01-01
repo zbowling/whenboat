@@ -137,15 +137,19 @@ export function apps(): Bay {
     const b = file(`city/${name}.bin`);
     return unpack(b.subarray(b.readUInt32LE(4 + n * 4), b.readUInt32LE(8 + n * 4)));
   };
+  // By the tile's number: on the estuary one of Alameda's and one of Oakland's have the same place.
   const places = new Map(
-    city.blocks.flatMap((block) => block.tiles.map((t) => [t.at.map((v) => v.toFixed(3)).join(), { block, t }])),
+    city.blocks.flatMap((block) => {
+      const { tiles } = table.blocks.find(({ name }) => name === block.file)!;
+      return block.tiles.map((t, k) => [tiles[k]!, { block, t }] as const);
+    }),
   );
   return {
     map: join(
       city.land.flatMap(({ layer, under }, n) => (layer === "trees" || under !== undefined ? [] : [mesh("bay", n)])),
     ),
     tile: once(async (n, detail) => {
-      const { block, t } = places.get(table.tiles[n]!.at.map((v) => v.toFixed(3)).join())!;
+      const { block, t } = places.get(n)!;
       const part = t[detail];
       return part === undefined ? null : mesh(block.file, part);
     }),

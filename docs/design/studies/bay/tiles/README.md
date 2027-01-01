@@ -108,7 +108,7 @@ files packed for the apps. It also checks the dock at every ferry terminal.
 | `at`, `across` | A longitude and latitude, and how many metres around it count |
 | `by` | `map` for a model of `bay.glb` that no tile may replace, `tiles` for what the tiles draw |
 | `count` | At least this many triangles, about half of a good build's |
-| `top` | The highest corner, from the lowest to the highest it may be, in metres as drawn (buildings are 1.25 times as tall) |
+| `top` | The highest corner, from the lowest to the highest it may be, in metres as drawn (buildings are 1.25 times as tall). A taller neighbor within `across` counts too |
 | `water` | Open water, with nothing over it |
 | `clear` | The top of `bay.glb`'s own model, with nothing of a tile over it |
 | `homes` | At least this many buildings that stand by themselves, in the far tiles too |

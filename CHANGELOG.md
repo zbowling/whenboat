@@ -79,6 +79,9 @@ shipped alongside.
 - On a few blocks in Alameda, the 3D map's homes have their real colors,
   windows, doors, bays, porches and steps. On the web board, iPhone, iPad, Mac
   and Android.
+- More than 100 shops and other buildings along Alameda's Park Street, and on
+  Central, Lincoln and at the Alameda Marina, have their own shapes, colors
+  and signs on the 3D map. On the web board, iPhone, iPad, Mac and Android.
 - The Posey and Webster Street tubes have their entrances on the web's 3D
   map, with roads that go down into them, in Alameda and Oakland.
 - On the web's 3D map, Oakland's and Berkeley's streets pass under the
