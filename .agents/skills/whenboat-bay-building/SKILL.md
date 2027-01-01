@@ -44,6 +44,8 @@ where they are. Setup and the format of a job are in
   height or place is wrong.
 - A building attached to others fills its lot, and its front follows the street. Lots on a slanted street aren't square: compare the front's two ends in the
   scan, and give `SLANT` if they differ (see Drawing). `gaps` in `check/score.json` names the strips left open. Signs stay on their own building.
+  `steps` is a remark: a neighbor's front stands that far before (-) or behind yours. Mapped outlines can be 1 to 3 m off, so check both fronts in the scan
+  before you move yours.
 - Layers on a wall stand 15 cm apart or more: wall, trim, frame, glass. `thin_at` in `check/score.json` names the two colors, where they are in the
   drawing's `x`, `y` and height, and the metres between. `runs_into` says toward which place a neighbor is in the way.
 - Signs: make letters from upright and level bars at least 11 cm thick, in letters about 40 cm high. Slanted or curly strokes under 15 cm
