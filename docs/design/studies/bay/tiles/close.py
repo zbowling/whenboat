@@ -3,7 +3,7 @@ import json, math
 from pathlib import Path
 import numpy as np, shapely as sh
 from shapely import affinity
-import fronts, frame as f
+import fronts, frame as f, homefronts
 from shapes import CROWN, Mesh, glb, paint
 
 K = f.TALL / f.SCALE
@@ -228,7 +228,7 @@ def build(world, grid, box, found, roads, land, lots, height, trees, seed):
             continue
         kind = fronts.facts(b, *told.of(b))
         kinds[kind] = kinds.get(kind, 0) + 1
-        for x, y, w, d, h, foot, turn in fronts.dress(here.mesh, here.put, b, kind, grid, level, over, facing, told.shops(b)):
+        for x, y, w, d, h, foot, turn in fronts.dress(here.mesh, here.put, b, kind, grid, level, *homefronts.others(b, kind, over, facing), told.shops(b)):
             here.put("unit", x, y, foot, turn, (w, h, d))
     # Nothing stands or is painted over a landmark's own ground.
     clear = land.difference(all_built.buffer(1)).difference(sh.union_all([m.hole.buffer(1) for m in world.marks if m.hole]))
