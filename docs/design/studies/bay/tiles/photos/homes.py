@@ -448,8 +448,8 @@ def usable(t):
         ok = all(map(number, (*t["ends"], t["foot"], t["top"]))) and len(t["ends"]) == 2 and t["ends"][1] - t["ends"][0] > 2 and t["top"] - t["foot"] > 1.5
     except (KeyError, TypeError):
         return False
-    t["parts"] = [p for p in t.get("parts") or [] if isinstance(p, list) and len(p) in (5, 6) and all(map(number, p[1:5])) and (len(p) == 5 or paint(p[5]))]
-    t["gables"] = [g for g in t.get("gables") or [] if isinstance(g, list) and len(g) == 3 and all(map(number, g)) and g[1] - g[0] > 1 and g[2] - t["foot"] > 2.5] if ok else []
+    t["parts"] = [p for p in (t.get("parts") if isinstance(t.get("parts"), list) else []) if isinstance(p, list) and len(p) in (5, 6) and all(map(number, p[1:5])) and (len(p) == 5 or paint(p[5]))]
+    t["gables"] = [g for g in (t.get("gables") if isinstance(t.get("gables"), list) else []) if isinstance(g, list) and len(g) == 3 and all(map(number, g)) and g[1] - g[0] > 1 and g[2] - t["foot"] > 2.5] if ok else []
     for k in ("wall", "trim"):
         if not paint(t.get(k)):
             t.pop(k, None)

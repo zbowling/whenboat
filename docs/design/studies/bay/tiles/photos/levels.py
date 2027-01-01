@@ -22,14 +22,14 @@ FIRST = {}
 
 
 def level(tags, ground, main):
+    if main and ground > 60:
+        return "drawn", f"on {main}"
     if "ref:nrhp" in tags or tags.get("heritage"):
         return "drawn", "on a historic register"
     if tags.get("building") in KINDS or tags.get("amenity") in PLACES or tags.get("tourism") == "museum" or tags.get("office") == "government":
         return ("drawn", "a public building") if ground > 120 else ("template", "a small building of a public place")
     if ("shop" in tags or tags.get("building") in ("retail", "commercial", "supermarket", "warehouse")) and ground > BIG:
         return "simple", "a large store"
-    if main and ground > 60:
-        return "drawn", f"on {main}"
     return "template", "an ordinary building"
 
 
@@ -47,13 +47,14 @@ def main(work, area, box=None):
     for b in json.loads((data / f"facts-{area}.json").read_text())["buildings"]:
         ring = np.array(b["rings"][0])
         lon, lat = ring.mean(0)
-        if edge and not (edge[0] < lon < edge[2] and edge[1] < lat < edge[3]) or len(ring) < 4:
+        if len(ring) < 4:
             continue
         shape = sh.Polygon(np.column_stack(f.table(*ring.T)))
         on = next((n for n, a in near.items() if a.intersects(shape)), None)
         kind, why = FIRST.get(b["way"]) or level(b["tags"], shape.area, on)
         out.append(dict(way=b["way"], at=[round(float(lon), 6), round(float(lat), 6)], name=b["tags"].get("name", ""), ground=round(shape.area), level=kind, why=why))
-    (data / f"levels-{area}.json").write_text(json.dumps(out))
+    (data / f"levels-{area}.json").write_text(json.dumps(out))  # all of them: plan.py reads it for the whole area
+    out = [o for o in out if not edge or edge[0] < o["at"][0] < edge[2] and edge[1] < o["at"][1] < edge[3]]
     for (kind, why), n in Counter((o["level"], o["why"]) for o in out).most_common():
         print(f"{n:6}  {kind:9} {why}")
 

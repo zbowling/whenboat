@@ -137,7 +137,11 @@ def fetch(out, name, p, size="lth"):
                 straight(path, p["lens"])
             return path if path.exists() else None
         code = base64.b64encode(p["url"].replace("/proc/", f"/{size}/").encode()).decode().rstrip("=")
-        subprocess.run(["curl", "-sf", "-m", "50", "--retry", "2", "-o", path, f"https://cdn.kartaview.org/pr:sharp/{code}"])
+        part = path.with_suffix(".part")
+        got = subprocess.run(["curl", "-sf", "-m", "50", "--retry", "2", "-o", part, f"https://cdn.kartaview.org/pr:sharp/{code}"])
+        if got.returncode == 0 and part.exists() and part.read_bytes()[-2:] == b"\xff\xd9":  # a whole JPEG
+            part.replace(path)
+        part.unlink(missing_ok=True)
     return path if path.exists() else None
 
 

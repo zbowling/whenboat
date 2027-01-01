@@ -706,7 +706,6 @@ def tile(world, high, cache, out, area, i, j):
     halls = [q for q, n in homes if n in world.hangars]
     found = [buildings.whole(b) if any(q.contains(sh.Point(b["middle"])) for q in halls) else b for b in found]
     found = [light(b) if any(sh.box(*k).contains(b["outline"].centroid) for k in f.LIGHT) else b for b in found]
-    found = homefronts.mark(found, f.bounds(i, j))
     if hill:
         # The bridge itself is in the scan above the end of the island, and a wall is no house.
         found = [yerba.white(b) for b in found if not yerba.TIP.contains(b["outline"].centroid) and b["outline"].area > b["outline"].length]
@@ -725,6 +724,7 @@ def tile(world, high, cache, out, area, i, j):
     found = [b for b in map(high.fit, found) if b]
     # A statue or a post is no building.
     found = [b for b in found if b["outline"].area > 12 or b["top"] < 6]
+    found = homefronts.mark(found, f.bounds(i, j))  # last, so that a front finds the wall as it will be drawn
     asphalt = sh.union_all([l.buffer(w / 2, quad_segs=3, cap_style="flat" if w < 5 else "round") for l, w, *_ in roads])
     asphalt = asphalt.buffer(1.5, quad_segs=2).buffer(-1.5, quad_segs=2).simplify(.3)
     lots = [world.told.lots[n] for n in world.told.lot_tree.query(wide)]

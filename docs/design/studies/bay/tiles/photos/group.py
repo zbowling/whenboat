@@ -9,7 +9,7 @@ group.py pack OUT REPOSITORY FACTS               pack the tiles that `test` buil
 `test` sends back by itself what a rule catches: a drawing that does more than draw, two that stand in each other, or anything `wrong`.
 The rest waits for someone to look at OUT/NAME.jpg. Nothing in the repository changes but by `collect` and `pack`.
 FACTS is a folder with the .json of every tile on the map, and the .mass.glb of those that share a block of the farthest view with a changed one."""
-import filecmp, json, math, os, re, shutil, struct, subprocess, sys, tempfile, time
+import filecmp, hashlib, json, math, os, re, shutil, struct, subprocess, sys, tempfile, time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 import numpy as np
@@ -44,6 +44,7 @@ def rules(work, queue, names):
     ours = {p.stem for p in (HERE.parent / "landmarks").glob("*.py")} - {"kit", "__init__"}
     landmarks.only = None
     there = {n: landmarks.Landmark(n) for n in ours}
+    old = {n: there.pop(n) for n in names if n in there}  # what a submission takes the place of
     kept = f.kept()
     # The first to submit keeps its place.
     for name in sorted(names, key=lambda n: job.read(queue / n)["history"][-1]["at"]):
@@ -63,7 +64,21 @@ def rules(work, queue, names):
             wrong[name] = bad
         else:
             marks[name] = mark
+    # A building that goes back leaves the one of the repository in its place, and another may have counted on its ground.
+    todo = [n for n in old if n in wrong]
+    while todo:
+        kept_, todo = old[todo[0]], todo[1:]
+        for name in [n for n, m in marks.items() if stands(m).intersection(stands(kept_)).area > 1]:
+            wrong[name] = [f"it stands in {kept_.name}"]
+            del marks[name]
+            todo += [name] if name in old else []
     return wrong, marks
+
+
+def packed(tiles, name):
+    """A tile's packed files in a map, as one hash."""
+    some = sorted(p for p in tiles.glob(f"{name}.*") if p.suffix == ".glb")
+    return hashlib.sha256(b"".join(p.name.encode() + hashlib.sha256(p.read_bytes()).digest() for p in some)).hexdigest()
 
 
 def build(work, out, squares, folders):
@@ -150,6 +165,10 @@ def test(queue, work, out, *names):
     for name, bad in wrong.items():
         send(queue, name, "group.py", None, "; ".join(bad))
     if not marks:
+        # Nothing of an earlier run may be packed for this one.
+        for made in ("tiles", "drawings"):
+            shutil.rmtree(out / made, ignore_errors=True)
+        (out / "report.json").write_text(json.dumps(dict(names=[], returned=wrong, tiles={}), indent=1) + "\n")
         return
     where = {n: [(a, i, j) for a, i, j in job.squares(m.site)] for n, m in marks.items()}
     # Two areas may each have a tile at one place.
@@ -175,7 +194,7 @@ def test(queue, work, out, *names):
     report = dict(names=list(marks), returned=wrong, tiles={})
     with ThreadPoolExecutor(4) as pool:
         for t, ok, (count, spot) in zip(tiles, pool.map(lambda t: same(t, old, out), tiles), pool.map(lambda t: elsewhere(old, new, t, marks.values()), tiles)):
-            report["tiles"][t] = dict(baseline_is_the_repositorys=ok, changed_elsewhere=count, mostly_at=spot)
+            report["tiles"][t] = dict(packed=packed(TILES, t), baseline_is_the_repositorys=ok, changed_elsewhere=count, mostly_at=spot)
     jobs = []
     for name, mark in marks.items():
         _, height = job.ground(work, where[name][0][0])
@@ -194,6 +213,7 @@ def test(queue, work, out, *names):
                 p.unlink()
         sheet.save(out / f"{name}.jpg", quality=88)
         # Photos may have stayed on the machine of whoever filmed them.
+        (out / f"{name}-photo.jpg").unlink(missing_ok=True)
         if (first := queue / name / "photos" / "01.jpg").exists():
             shutil.copy(first, out / f"{name}-photo.jpg")
     report["seconds"] = round(time.time() - start)
@@ -221,13 +241,12 @@ def collect(queue, repository, out):
         sys.exit(f"not accepted: {', '.join(waiting)}")
     bay = Path(repository) / "web/brand/bay/spots.json"
     lines = bay.read_text().rstrip().removesuffix("}").rstrip().removesuffix("]").rstrip().split("\n")
+    tested = {n: Path(out) / "drawings" / f"{n}.py" for n in group}
+    if other := [n for n in group if not job.sha(Path(queue) / n / f"{n}.py") == job.read(Path(queue) / n)["drawing"] == job.sha(tested[n])]:
+        sys.exit(f"changed after the group was tested: {', '.join(other)}")
     for name in group:
-        p = Path(queue) / name / "job.json"
-        told = json.loads(p.read_text())
-        tested = Path(out) / "drawings" / f"{name}.py"
-        if not job.sha(p.parent / f"{name}.py") == told["drawing"] == job.sha(tested):
-            sys.exit(f"{name} changed after the group was tested")
-        shutil.copy(tested, Path(repository) / "docs/design/studies/bay/tiles/landmarks" / f"{name}.py")
+        told = job.read(Path(queue) / name)
+        shutil.copy(tested[name], Path(repository) / "docs/design/studies/bay/tiles/landmarks" / f"{name}.py")
         line = "    " + json.dumps(told["spot"], ensure_ascii=False)
         kept = [x for x in lines if f'"landmark": "{name}"' not in x]
         lines = [*kept[:-1], kept[-1].rstrip(",") + ",", line]
@@ -241,6 +260,10 @@ def pack(out, repository, facts):
     import blocks, make
     out, facts, bay = Path(out), Path(facts), Path(repository).resolve() / "web/brand/bay"
     tiles, report = bay / "tiles", json.loads((out / "report.json").read_text())
+    if not report["names"]:
+        sys.exit("the report has no building to pack")
+    if other := [t for t, told in report["tiles"].items() if told.get("packed", packed(tiles, t)) != packed(tiles, t)]:
+        sys.exit(f"the map's {', '.join(other)} changed since the group was tested: test it again there")
     if missing := {p.name.removesuffix(".near.glb") for p in tiles.glob("*.near.glb")} - {p.stem for p in facts.glob("*.json")}:
         sys.exit(f"FACTS lacks {len(missing)} tiles, which would leave the map: {sorted(missing)[:3]}")
     # The view from farthest out draws four by four tiles as one block, so a block needs the plain models of its unchanged tiles too.
