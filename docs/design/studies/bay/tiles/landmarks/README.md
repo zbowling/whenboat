@@ -35,6 +35,8 @@ ground at the site. Corners run counterclockwise seen from outside; a face the o
   draws all of it. `DRAPE = True` makes a flat model follow the ground instead.
 - Everything stays inside `SITE`, which is also where the generated buildings and trees make way. Widen it if the scan shows the
   building does.
+- An attached building fills its lot: its side walls touch the neighbors, and its front follows the street's line. Where that line isn't square to the
+  sides, draw the building square and add `SLANT = (slope, front, back)`: how far the front goes back for each metre along x, and the y of the front and of the back.
 - Give walls depth where it is seen: a cornice, a porch, buttresses, a stepped top. Paint the rest with `panel`.
 - Each layer of paint on a wall lies at least 15 cm over the one below it, such as a frame at .15, its glass at .3 and its bars at .45. The apps round every
   corner to 10 cm, and thinner layers come through each other there.

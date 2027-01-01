@@ -27,7 +27,7 @@ once a group, not once a building. You don't fix drawings. You send them back wi
    | Does its outline match the photos? | A tower, gable, dome or porch is missing, in the wrong place or clearly the wrong size |
    | Are the number of floors and the rhythm of the openings right? | A floor is missing, or windows float, overlap an edge or sit in the wrong place |
    | Are the colors those of the photos? | A wall or roof is plainly another color |
-   | Does it stand on the map? | It floats, sinks, covers a street or cuts into the building beside it |
+   | Does it stand on the map? | It floats, sinks, covers a street or cuts into the building beside it. An attached one leaves a wedge or a step beside its neighbor, or stands at another angle |
    | Is it better than before? | The map looked better without it |
 
    Small differences are fine: a detail that wouldn't be seen at arm's length on a phone is no reason to send a building back.
