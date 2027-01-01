@@ -50,7 +50,7 @@ row = [block(n * 9., 0.) for n in range(4)]
 walls = [next((a, c) for a, c, _ in homefronts.sides(b) if a[1] == c[1] == foot[1]) for b in row]
 form = dict(GOOD, a=walls[2][0].tolist(), b=walls[2][1].tolist(), ends=[-1, 7], foot=-.5, door="guessed", parts=[["win", 1, 2, 1, 2], ["door", 3, 4, 0, 2, "112233"]])
 told = homefronts.entry(form)
-assert told["parts"] == [["win", 2, 3, 1.5, 2.5]] and told["wall"] == "aabbcc" and told["faces"] == 180, told
+assert told["parts"] == [["win", 2, 3, 1.5, 2.5], ["door", 4, 5, .5, 2.5, "112233"]] and told["door"] == "guessed" and told["wall"] == "aabbcc" and told["faces"] == 180, told
 box = (foot[0] - 50, foot[1] - 50, foot[0] + 50, foot[1] + 50)
 # A scan may lie a little beside the map, and a wall around the corner isn't the one.
 moved = [dict(b, middle=(b["middle"][0] + 1, b["middle"][1]), parts=[(sh.transform(b["parts"][0][0], lambda p: p + [1, .5]), *b["parts"][0][1:])]) for b in row]

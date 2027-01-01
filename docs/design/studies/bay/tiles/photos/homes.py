@@ -367,7 +367,7 @@ def usable(t):
     except (KeyError, TypeError):
         return False
     t["parts"] = [p for p in t.get("parts") or [] if isinstance(p, list) and len(p) in (5, 6) and all(map(number, p[1:5])) and (len(p) == 5 or paint(p[5]))]
-    t["gables"] = [g for g in t.get("gables") or [] if isinstance(g, list) and len(g) == 3 and all(map(number, g)) and g[1] - g[0] > 1 and g[2] - t["top"] > .3] if ok else []
+    t["gables"] = [g for g in t.get("gables") or [] if isinstance(g, list) and len(g) == 3 and all(map(number, g)) and g[1] - g[0] > 1 and g[2] - t["foot"] > 2.5] if ok else []
     for k in ("wall", "trim"):
         if not paint(t.get(k)):
             t.pop(k, None)
@@ -424,18 +424,25 @@ def take(out, model):
 def place(out, model):
     """Gives each form the home it really shows, and leaves out those that could be a neighbor's."""
     out = Path(out).resolve()
-    kept, forms, moved = placed(out, model)
+    kept, forms, moved, lines = placed(out, model)
     (out / "forms.json").write_text("[\n" + ",\n".join(json.dumps(t) for t in kept) + "\n]\n")
     print(len(kept), "of", len(forms), "forms surely belong to a home,", moved, "of them to another than the camera's place said")
+    file_of(out, "place", model).write_text("[\n" + ",\n".join(json.dumps(t) for t in lines) + "\n]\n")
+    for t in lines:
+        if t["why"] not in ("sure", "narrow"):
+            print(f"  {t['sheet']}-{t['n']} left out: {WHY[t['why']]}".format(**t))
+
+
+WHY = dict(other="another wall is only {other} worse, and it takes more than 4", weak="read {read} m wide where the wall has {wall}, only {none} better than no wall at all", none="no wall fits, read {read} m wide")
 
 
 def placed(out, model):
     import row
     homes, forms = json.loads((out / "homes.json").read_text()), json.loads(file_of(out, "read", model).read_text())
     kind = {b["seed"]: b["kind"] for p in out.glob("buildings-*.pkl") for b in pickle.loads(p.read_bytes())}
-    kept = row.settle([dict(t, roof="flat" if kind.get(t["seed"]) == "flat" else "pitched") for t in homes], forms)
+    kept, lines = row.settle([dict(t, roof="flat" if kind.get(t["seed"]) == "flat" else "pitched") for t in homes], forms)
     first = {(t["sheet"], t["n"]): t["seed"] for t in homes}
-    return kept, forms, sum(t["seed"] != first[t["sheet"], t["n"]] for t in kept)
+    return kept, forms, sum(t["seed"] != first[t["sheet"], t["n"]] for t in kept), lines
 
 
 def compare(out, base="claude-sonnet-5-6"):
