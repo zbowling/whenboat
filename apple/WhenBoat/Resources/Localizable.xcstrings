@@ -1057,46 +1057,6 @@
         }
       }
     },
-    "All terminals" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Todas las terminales"
-          }
-        },
-        "fil" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Lahat ng terminal"
-          }
-        },
-        "tl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Lahat ng terminal"
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tất cả bến phà"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "所有码头"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "所有碼頭"
-          }
-        }
-      }
-    },
     "Arrive early at the dock" : {
       "localizations" : {
         "es" : {
@@ -4652,46 +4612,6 @@
         }
       }
     },
-    "Going to" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "¿A dónde vas?"
-          }
-        },
-        "fil" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Papunta sa"
-          }
-        },
-        "tl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Papunta sa"
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Đi đến"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "前往"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "目的地"
-          }
-        }
-      }
-    },
     "How fast you get to the dock." : {
       "localizations" : {
         "es" : {
@@ -5052,46 +4972,6 @@
         }
       }
     },
-    "Leaving from" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "¿De dónde sales?"
-          }
-        },
-        "fil" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aalis mula sa"
-          }
-        },
-        "tl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aalis mula sa"
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Đi từ"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "出发地"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "出發地"
-          }
-        }
-      }
-    },
     "Licenses & data sources" : {
       "localizations" : {
         "es" : {
@@ -5414,46 +5294,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "即時 · %1$lld 秒前更新"
-          }
-        }
-      }
-    },
-    "Location is off" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "La ubicación está desactivada"
-          }
-        },
-        "fil" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Naka-off ang lokasyon"
-          }
-        },
-        "tl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Naka-off ang lokasyon"
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vị trí đang tắt"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "定位已关闭"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "定位已關閉"
           }
         }
       }

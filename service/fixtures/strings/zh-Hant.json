@@ -766,7 +766,27 @@
     "ends.nearest": "最近的門牌號碼",
     "ends.checkPin": "很接近，但不精確。請把標記移到正確的位置。",
     "ends.noMatch": "找不到結果。請試試街道和城市，或點一下地圖。",
-    "ends.searchDown": "目前無法搜尋。請點一下地圖。"
+    "ends.searchDown": "目前無法搜尋。請點一下地圖。",
+    "picker.from": "渡輪出發地",
+    "picker.to": "渡輪目的地",
+    "picker.area.sf": "San Francisco",
+    "picker.area.east": "Alameda 和 Oakland",
+    "picker.area.marin": "Marin",
+    "picker.area.north": "北灣和 Richmond",
+    "picker.area.more": "其他碼頭",
+    "picker.goes": "渡輪開往{names}",
+    "picker.goesMany": "渡輪開往 {n} 個碼頭",
+    "picker.fromHere": "從{name}出發的渡輪",
+    "picker.noFerry": "沒有從{name}到這裡的渡輪",
+    "picker.leaveHere": "從這裡出發",
+    "picker.goHere": "前往這裡",
+    "picker.wholeBay": "整個灣區",
+    "picker.nearMe": "我附近",
+    "picker.you": "你",
+    "picker.seeYou": "開啟定位，在地圖上看到自己的位置",
+    "picker.count": "{n} 個碼頭",
+    "picker.map": "渡輪碼頭地圖",
+    "picker.mapOff": "地圖無法載入。請從列表選擇碼頭。"
   },
   "forms": {}
 }

@@ -50,6 +50,7 @@ import dev.whenboat.app.ui.MainActions
 import dev.whenboat.app.ui.MainScreen
 import dev.whenboat.app.ui.MainUiState
 import dev.whenboat.app.ui.PickReason
+import dev.whenboat.app.ui.PickerPlace
 import dev.whenboat.app.ui.ReminderDelivery
 import dev.whenboat.app.ui.ReminderSheetContent
 import dev.whenboat.app.ui.RoutePicker
@@ -380,13 +381,13 @@ class AccessibilityAuditTest {
 
     @Test fun setupPickApproximate() = setup("setup-pick-approximate", SetupUi.Pick(PickReason.Approximate))
 
-    /** The route picker (a dialog): FROM, with `Closest to me` and location off. */
+    /** The route picker (a sheet): FROM, with `Closest to me`. */
     @Test
     fun routePicker() =
         baseline.check(
             "route-picker",
             AccessibilityAudit.compose(compose, "route-picker", dialog = true) {
-                RoutePicker(RouteStop.From, Demo.snapshot(), sfToAlameda, {}, {}, onClosest = {}, closestValue = "Location is off")
+                RoutePicker(RouteStop.From, Demo.snapshot(), sfToAlameda, {}, {}, onClosest = {}, place = PickerPlace("Not found yet"))
             },
         )
 

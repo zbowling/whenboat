@@ -8,13 +8,14 @@ import ReminderSheet from "./ReminderSheet.astro";
 import NoticesSheet from "./NoticesSheet.astro";
 import TimetableSheet from "./TimetableSheet.astro";
 import LocationSheet from "./LocationSheet.astro";
-import { loadTerminals } from "../lib/build/terminals";
+import TerminalSheet from "./TerminalSheet.astro";
 import { bundledOperators } from "../lib/build/operators";
 import { GETTING_THERE } from "../lib/engine/pace";
 import { GLYPHS } from "../lib/build/mode-glyphs";
 import "../styles/board.css";
 import "../styles/sheet.css";
 import "../styles/live.css";
+import "../styles/terminals.css";
 import "../styles/moves.css";
 import { enText } from "../lib/client/ui-strings";
 import { advisoryLabels } from "../lib/engine/advisory";
@@ -28,7 +29,6 @@ interface Props {
 }
 const { boat } = Astro.props;
 
-const { terminals } = await loadTerminals();
 // Before a manifest is known: the operators of the timetable built into this site.
 const operators = bundledOperators();
 const choose = enText("board.chooseTerminal");
@@ -262,16 +262,14 @@ const choose = enText("board.chooseTerminal");
                     </svg>
                   </span>
                 </span>
-                <select id="from" name="from" autocomplete="off">
-                  <option value="" disabled selected>
-                    {choose}
-                  </option>
-                  {terminals.map((t) => (
-                    <option value={t.id} data-short={t.shortName}>
-                      {t.name}
-                    </option>
-                  ))}
-                </select>
+                <button
+                  type="button"
+                  class="pick"
+                  id="from"
+                  value=""
+                  aria-haspopup="dialog"
+                  aria-label={choose}
+                ></button>
                 <!-- Directions to the FROM terminal (docs/design/directions.md):
                    one quiet glyph opening Apple Maps or Google Maps in a new
                    tab, the `href` the engine's link (no script on the click).
@@ -323,16 +321,7 @@ const choose = enText("board.chooseTerminal");
                   </svg>
                 </span>
               </span>
-              <select id="to" name="to" autocomplete="off">
-                <option value="" disabled selected>
-                  {choose}
-                </option>
-                {terminals.map((t) => (
-                  <option value={t.id} data-short={t.shortName}>
-                    {t.name}
-                  </option>
-                ))}
-              </select>
+              <button type="button" class="pick" id="to" value="" aria-haspopup="dialog" aria-label={choose}></button>
             </div>
           </div>
           <button
@@ -875,6 +864,7 @@ const choose = enText("board.chooseTerminal");
   <TimetableSheet />
   <NoticesSheet />
   <LocationSheet />
+  <TerminalSheet />
   <EndsSheets />
   <ShareSheet />
 

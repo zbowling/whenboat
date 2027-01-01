@@ -161,6 +161,11 @@ Up: [android](../../../../../../../../AGENTS.md)
 
 - [ReviewAsk.kt](ReviewAsk.kt): When the app may ask for a store rating: after something went well for a rider who has used it for a while, and rarely
 
+### [The terminal picker](../../../../../../../../../docs/flows/terminal-picker.md)
+
+- [TerminalLanes.kt](TerminalLanes.kt): The bends of the lines on the terminal picker's map, so a ferry's line stays on the water
+- [TerminalPicker.kt](TerminalPicker.kt): The terminal picker's sheet: the list's sections, a row's second line, what the map opens on, and which dots and names fit on it
+
 ### [Time to the terminal: the minutes behind every leave-by](../../../../../../../../../docs/flows/time-to-terminal.md)
 
 - [PaceHold.kt](PaceHold.kt): The candidate, the hold and the basis with a pace, and the leave-by with the buffer

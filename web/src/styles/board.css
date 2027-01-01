@@ -410,20 +410,24 @@
   color: var(--ink2);
 }
 
-/* The native select covers the stop (and a little more, for a 44 px target):
-   a real picker that looks like the transit map. */
-.stop select {
+/* The button covers the stop (and a little more, for a 44 px target), so the
+   name reads as part of the transit map and the whole stop opens the picker. */
+.stop .pick {
   position: absolute;
   inset: -5px 0;
   width: 100%;
   height: calc(100% + 10px);
-  opacity: 0;
+  padding: 0;
+  border: 0;
+  background: none;
   cursor: pointer;
-  font-size: 1rem;
-  appearance: none;
 }
 
-.stop:has(select:focus-visible) {
+.stop .pick:focus-visible {
+  outline: none;
+}
+
+.stop:has(.pick:focus-visible) {
   outline: 2px solid var(--blue);
   outline-offset: 1px;
   border-radius: 4px;
@@ -452,7 +456,7 @@
     margin-top: 0;
   }
 
-  & select {
+  & .pick {
     inset: 0;
     height: 100%;
   }
@@ -468,11 +472,11 @@
 
 /* Hover and press: a `panel` wash behind the stop, a little wider than its
    text, and never a resting surface (the answer panel is the one surface). */
-.stop:has(select) {
+.stop:has(.pick) {
   isolation: isolate;
 }
 
-.stop:has(select)::before {
+.stop:has(.pick)::before {
   content: "";
   position: absolute;
   inset: 0 -8px;
@@ -484,18 +488,18 @@
 }
 
 @media (hover: hover) {
-  .stop:has(select:hover)::before {
+  .stop:has(.pick:hover)::before {
     opacity: 1;
   }
 }
 
-.stop:has(select:active)::before {
+.stop:has(.pick:active)::before {
   opacity: 1;
   background: color-mix(in srgb, var(--blue) 14%, var(--panel));
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .stop:has(select)::before {
+  .stop:has(.pick)::before {
     transition: none;
   }
 }

@@ -43,6 +43,8 @@ data class TerminalDefaults(
     val ways: Set<TravelMode> = emptySet(),
 )
 
+private const val MICRO = 1e6
+
 data class DriverDefaults(
     val terminals: Map<String, TerminalDefaults> = emptyMap(),
     /** The table these came from (`tt-…`); null without one. */
@@ -59,6 +61,10 @@ data class DriverDefaults(
 
     /** [terminal]'s own access points (never a `slug@source` entry's); null when the table doesn't list it. */
     fun directions(terminal: String): DirectionsLayers? = terminals[terminal]?.points
+
+    /** Where each of [ids]'s gates is on a map: latitude and longitude. */
+    fun points(ids: List<String>): Map<String, Pair<Double, Double>> =
+        ids.mapNotNull { id -> directions(id)?.walk?.firstOrNull()?.let { id to (it.latE6 / MICRO to it.lonE6 / MICRO) } }.toMap()
 
     /** Whether the table can say how long [way] to [terminal] takes at all. */
     fun times(

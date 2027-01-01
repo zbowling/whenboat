@@ -1283,8 +1283,9 @@ that stop, and one tap on a terminal picks it and closes
 (`:core pickStop`, [trip.md](../flows/trip.md#settle-a-pick)): the other stop
 stays, unless no boat goes from a new FROM to it, when `:core
 defaultDestination` chooses. The other stop itself turns the trip around. `Closest to me` in the picker clears
-one; its value is the located terminal's name, `Not found yet` or `Location
-is off`. With location off, choosing `Closest to me` turns the switch on,
+one; under it is the located terminal's name, `Not found yet` or `Turn on location to see
+yourself on the map`. The sheet is [the terminal picker](../flows/terminal-picker.md): a `ModalBottomSheet` that
+doesn't drag, so a finger on the map moves the map. With location off, choosing `Closest to me` turns the switch on,
 which asks; after a refusal Android won't ask again (no rationale) so it
 opens the app's settings page; with location on it takes a fix. Below it,
 while location is on and holds a terminal or candidates, FROM's picker has
@@ -1294,17 +1295,14 @@ the located terminal or candidates, then the terminals within 30 minutes
 of the fix `nearHold` last acted on (within 20 km, by the quicker of its
 walk and drive values), the quickest way there first, at most 4, among the
 terminals the picker lists, and no group when that is one terminal or every
-one of them. TalkBack hears "Selected" once: on `Closest to me` while no
-pick is live, else on the FROM under `Near you` when it is there, else
-under `All terminals` (`AccessibilityTest.theRoutePickerSaysSelectedOnce`);
-the radios stay filled on every row of the current terminal. `HereState` keeps that fix and the
+one of them. One row is
+selected (`AccessibilityTest.theRoutePickerSaysSelectedOnce`). `HereState` keeps that fix and the
 instant it was read beside the hold (`nearFix`, `nearNow`), in memory only;
 a moving, imprecise or stale fix later changes nothing. It changes no trip
 or answer. On the demo table about 7 km south of the Ferry Building the
 rows are its three candidates (`TripAppTest`); Woodstock has no FROM
-picker. `All terminals` always follows,
-on FROM (every boarding terminal by name, the near ones included) and on TO
-(the destinations by name), as on Apple. Rows are names only. A widget's
+picker. The other terminals follow by area, each listed once, and TO lists the
+destinations, as on Apple. A row's second line says where the ferries go. A widget's
 own tap is not a pick: its link carries `auto=1`
 (`DeepLink.boardLink(auto = true)`), and the app then shows its own choice.
 The tile and `Remind me` read the decision unless the main screen is on

@@ -766,7 +766,27 @@
     "ends.nearest": "Số nhà gần nhất",
     "ends.checkPin": "Gần đúng nhưng chưa chính xác. Hãy di chuyển ghim đến đúng chỗ.",
     "ends.noMatch": "Không tìm thấy. Hãy thử tên đường và thành phố, hoặc chạm vào bản đồ.",
-    "ends.searchDown": "Hiện không tìm kiếm được. Hãy chạm vào bản đồ."
+    "ends.searchDown": "Hiện không tìm kiếm được. Hãy chạm vào bản đồ.",
+    "picker.from": "Phà từ",
+    "picker.to": "Phà đến",
+    "picker.area.sf": "San Francisco",
+    "picker.area.east": "Alameda và Oakland",
+    "picker.area.marin": "Marin",
+    "picker.area.north": "North Bay và Richmond",
+    "picker.area.more": "Bến khác",
+    "picker.goes": "Phà đến {names}",
+    "picker.goesMany": "Phà đến {n} bến",
+    "picker.fromHere": "Phà từ {name}",
+    "picker.noFerry": "Không có phà đến đây từ {name}",
+    "picker.leaveHere": "Đi từ đây",
+    "picker.goHere": "Đến đây",
+    "picker.wholeBay": "Toàn vịnh",
+    "picker.nearMe": "Gần tôi",
+    "picker.you": "Bạn",
+    "picker.seeYou": "Bật vị trí để thấy mình trên bản đồ",
+    "picker.count": "{n} bến",
+    "picker.map": "Bản đồ các bến phà",
+    "picker.mapOff": "Không tải được bản đồ. Hãy chọn bến trong danh sách."
   },
   "forms": {}
 }

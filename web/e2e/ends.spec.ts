@@ -2,7 +2,7 @@
 // from, where they go, and the time they need to be there. The mock's 16:48
 // Monday, San Francisco to Alameda Seaplane: 5:20 (in 5:45), 6:05 (in 6:30).
 import { expect, type Page, test } from "@playwright/test";
-import { detail, headline, next, openBoard } from "./support/board";
+import { detail, headline, next, openBoard, pickTerminal } from "./support/board";
 import type { Ends } from "../src/lib/client/ends";
 import { twoOperatorCatalog, twoOperatorDay, twoOperatorManifest } from "./support/two-operators";
 import {
@@ -484,12 +484,12 @@ test("leaving from another terminal keeps the time and the place after the ferry
   );
   await expect(page.locator("#by-end-title")).toHaveText("Arrive by 7:00 PM");
   // The boats from there today have all left: the same time, worked out again.
-  await page.locator("#from").selectOption("alameda-seaplane");
+  await pickTerminal(page, "from", "alameda-seaplane");
   await expect(page.locator("#from-name")).toHaveText("Alameda Seaplane");
   await expect(page.locator("#to-name")).toHaveText("San Francisco");
   await expect(page.locator("#by-end-title")).toHaveText("Can't make 7:00 PM");
   await expect(page.locator("#by-end-sub")).toHaveText("10 min after the ferry · Set manually");
-  await page.locator("#from").selectOption("oakland");
+  await pickTerminal(page, "from", "oakland");
   await expect(page.locator("#by-end-title")).toHaveText("Arrive by 7:00 PM");
 });
 

@@ -24,8 +24,8 @@ interface Journey {
 }
 
 export interface JourneyDeps {
-  /** The FROM picker, described by the line's spoken form. */
-  fromSel: HTMLSelectElement;
+  /** The FROM stop, described by the line's spoken form. */
+  fromSel: HTMLButtonElement;
   /** The travel table, once it has loaded. */
   table(): TravelTable | null;
   loadTable(): Promise<TravelTable | null>;

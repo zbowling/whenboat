@@ -56,8 +56,10 @@ answer, or on a widget, the watch, the Live Activity or an intent
 
 ## Choosing a trip
 
-- The picker (`TripPickerSheet`) lists terminals by name, with names only: never
-  minutes, a distance or a way of getting there.
+- The picker (`TripPickerSheet`) is a map and a list
+  ([terminal-picker.md](../../../docs/flows/terminal-picker.md)). A row says where
+  the ferries go: never minutes, a distance or a way of getting there. The list
+  does everything the map does, because VoiceOver skips the map.
 - Its `Near you` group is the engine's rows (`HereController.nearYou(listed:)`),
   never a list the view builds
   ([commute-model.md](../../../docs/domain/commute-model.md#near-you-the-pickers-closest-terminals)).
@@ -164,7 +166,7 @@ Up: [apple/WhenBoat](../AGENTS.md)
 ### [The commute model: where you are, where you're going and your time to the terminal](../../../docs/domain/commute-model.md)
 
 - [TimingSettingsSection.swift](TimingSettingsSection.swift): `Your timing` in Settings, with the time to the terminal, the pace, the buffer, location and the trips WhenBoat remembers
-- [TripSetupView.swift](TripSetupView.swift): The first run's one screen, and the terminal picker behind each stop of the route
+- [TripSetupView.swift](TripSetupView.swift): The first run's one screen
 
 ### [Leave-time rules](../../../docs/domain/leave-time.md)
 
@@ -207,6 +209,12 @@ Up: [apple/WhenBoat](../AGENTS.md)
 ### [Helping improve WhenBoat: what a rider can share](../../../docs/flows/sharing.md)
 
 - [SharingView.swift](SharingView.swift): `Help improve WhenBoat?`: the full screen with the three choices, and its page of switches, every one off
+
+### [The terminal picker](../../../docs/flows/terminal-picker.md)
+
+- [TerminalMap.swift](TerminalMap.swift): Draws the terminal picker's map with MapKit: the dots, the names and the ferries' lines
+- [TerminalMapLayout.swift](TerminalMapLayout.swift): Where each dot and name goes on the terminal picker's map: which terminals share a dot, and what it is called
+- [TerminalPickerView.swift](TerminalPickerView.swift): The terminal picker: a map of the ferry terminals and the list of their names, behind each stop of the route
 
 ### [The first launch: what new riders see, and what an update shows](../../../docs/flows/welcome.md)
 

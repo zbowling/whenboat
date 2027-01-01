@@ -8,7 +8,7 @@
 // 37.797600,-122.394300) and the spec's mode table. No test opens a real map:
 // the one click is answered by a route in this browser context.
 import { type BrowserContext, expect, type Page, test } from "@playwright/test";
-import { detail, openBoard } from "./support/board";
+import { detail, expectStop, openBoard } from "./support/board";
 import {
   answerFix,
   NEAR_GATE,
@@ -245,7 +245,7 @@ test("the way is FROM's own: each terminal's way, the default where it has none,
     "Google Maps",
   );
   await page.locator("#flip").click();
-  await expect(page.locator("#from")).toHaveValue("alameda-seaplane");
+  await expectStop(page, "from", "alameda-seaplane");
   await expect(link(page)).toHaveAttribute(
     "href",
     "https://www.google.com/maps/dir/?api=1&destination=37.791400%2C-122.395800&travelmode=walking",
@@ -270,7 +270,7 @@ test("no link for a FROM the table doesn't hold; it follows a swap to a FROM it 
   await expect(detail(page)).toHaveText("Leave by 5:10 · 5:20 ferry");
   await expect(link(page)).toBeHidden();
   await page.locator("#flip").click();
-  await expect(page.locator("#from")).toHaveValue("alameda-seaplane");
+  await expectStop(page, "from", "alameda-seaplane");
   await expect(link(page)).toBeVisible();
   await expect(link(page)).toHaveAttribute("href", GOOGLE_WALK);
   await expect(link(page)).toHaveAccessibleName("Directions to Alameda Seaplane Lagoon Ferry Terminal");

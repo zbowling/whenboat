@@ -1,6 +1,16 @@
 import { expect, test } from "@playwright/test";
 import { addDays } from "../src/lib/engine/time";
-import { ARRIVE_EARLY_0, detail, headline, next, openBoard, openTimetable, rowTexts } from "./support/board";
+import {
+  ARRIVE_EARLY_0,
+  detail,
+  headline,
+  next,
+  openBoard,
+  openPicker,
+  openTimetable,
+  pickTerminal,
+  rowTexts,
+} from "./support/board";
 import { catalog, COMMUTE_PREFS, dayFile, manifest } from "./support/mock-data";
 
 const LINK = "/?from=sf-ferry-building&to=alameda-seaplane";
@@ -12,7 +22,7 @@ test("the stops line up under each other, their labels only heard, with separate
     stops.map((stop) => ({
       label: stop.querySelector("label")!.getBoundingClientRect(),
       name: stop.querySelector(".name")!.getBoundingClientRect(),
-      picker: stop.querySelector("select")!.getBoundingClientRect(),
+      picker: stop.querySelector("button.pick")!.getBoundingClientRect(),
     })),
   );
   for (const { label, name, picker } of [from!, to!]) {
@@ -40,8 +50,8 @@ test("a migrated commute: the three levels of attention, with the rider's own mi
   await expect(page.locator("#remind-answer")).toHaveText("Remind me to leave");
   await expect(page.locator("#from-name")).toHaveText("San Francisco");
   await expect(page.locator("#to-name")).toHaveText("Alameda Seaplane");
-  await expect(page.locator("#from option:checked")).toHaveText("San Francisco Ferry Building");
-  await expect(page.locator("#to option:checked")).toHaveText("Alameda Seaplane Lagoon Ferry Terminal");
+  await expect(page.locator("#from")).toHaveAccessibleName("From: San Francisco Ferry Building");
+  await expect(page.locator("#to")).toHaveAccessibleName("To: Alameda Seaplane Lagoon Ferry Terminal");
   expect(await rowTexts(page)).toEqual([
     "5:00 PM 5:20 PM 5:45 PM",
     "5:45 PM 6:05 PM 6:30 PM",
@@ -306,11 +316,12 @@ test("direction flip on a shared link keeps the URL to from/to only", async ({ p
 
 test("route pickers change the route and offer only direct destinations", async ({ page }) => {
   await openBoard(page, { path: LINK });
-  await page.locator("#to").selectOption("oakland");
+  await pickTerminal(page, "to", "oakland");
   await expect(page.locator("#to-name")).toHaveText("Oakland");
   await expect(detail(page)).toHaveText("Leave by 5:50 · 6:05 ferry · Gate\u00a0E"); // 10 + the default 5
-  const toOptions = await page.locator("#to option:not([disabled])").allTextContents();
-  expect(toOptions.sort()).toEqual([
+  await openPicker(page, "to");
+  const names = await page.locator("#terminal-list .terminal-name").allTextContents();
+  expect(names.sort()).toEqual([
     "Alameda Seaplane Lagoon Ferry Terminal",
     "Main Street Alameda Ferry Terminal",
     "Oakland Ferry Terminal",
@@ -320,24 +331,19 @@ test("route pickers change the route and offer only direct destinations", async 
 test("picking the trip's TO as FROM swaps the trip", async ({ page }) => {
   // Oakland's likely destination here is South San Francisco, so Main Street can only come from the trip.
   await openBoard(page, { path: "/?from=main-street-alameda&to=oakland" });
-  await page.locator("#from").selectOption("oakland");
+  await pickTerminal(page, "from", "oakland");
   await expect(page.locator("#from-name")).toHaveText("Oakland");
   await expect(page.locator("#to-name")).toHaveText("Main Street Alameda");
-  await expect(page.locator("#from")).toHaveValue("oakland");
-  await expect(page.locator("#to")).toHaveValue("main-street-alameda");
+  await expect(page.locator("#from")).toHaveAttribute("value", "oakland");
+  await expect(page.locator("#to")).toHaveAttribute("value", "main-street-alameda");
   const u = new URL(page.url());
   expect([u.searchParams.get("from"), u.searchParams.get("to")]).toEqual(["oakland", "main-street-alameda"]);
 });
 
 test("first paint has the route pickers in the static HTML", async ({ request }) => {
   const html = await (await request.get("/")).text();
-  for (const name of [
-    "San Francisco Ferry Building",
-    "Alameda Seaplane Lagoon Ferry Terminal",
-    "Vallejo Ferry Terminal",
-    "Pier 41 Ferry Terminal",
-  ])
-    expect(html).toContain(`>${name}</option>`);
+  for (const id of ["from", "to"])
+    expect(html).toMatch(new RegExp(`<button[^>]*\\bid="${id}"[^>]*aria-haspopup="dialog"`));
   expect(html).toContain("<noscript>");
   expect(html).not.toMatch(/<script(?![^>]*\bsrc=)[^>]*>/); // no inline scripts
   expect(html).not.toContain("<style");

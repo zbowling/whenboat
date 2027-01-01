@@ -14,6 +14,7 @@ then the fixtures, then the code. Stop when you know enough.
 | [Arrive by](arrive-by.md) | The boat that gets a rider there by a time they set |
 | [The first launch](welcome.md) | The screens a new rider goes through, the sheet after an update, and pinned routes |
 | [The trip](trip.md) | Which two terminals to show, and when that changes |
+| [The terminal picker](terminal-picker.md) | The map and the list a rider picks a terminal from |
 | [Where you are](where-you-are.md) | Taking a fix and naming the closest terminal |
 | [Time to the terminal](time-to-terminal.md) | The minutes behind every leave-by, and too far |
 | [The reminder](reminder.md) | Arming an alert, keeping it right, sounding it |

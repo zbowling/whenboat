@@ -1,0 +1,927 @@
+{
+  "description": "The terminal picker (docs/flows/terminal-picker.md). sections(ids, near) → the list: `near` first in its own order, then each area with the terminals of `ids` it holds, in the order of `ids`, without the near ones; a terminal in no area is under `more`; an empty section is left out. goes(lang, names) → a row's second line, or an empty string with nowhere to go. opening(near, from, destinations, all) → the terminals the map opens on: to choose TO (`from` set), FROM and its destinations; to choose FROM, the near ones, else every one. groups(points, apart) → the dots, in screen points: each point starts as its own group, at the mean of its points; while two groups are closer than `apart`, the first such pair in order joins, the later into the earlier. labels(marks, dot, gap, width, height) → for each mark, in order, the first of below, right, left, above whose name box stays on the map and touches no dot and no name already placed, else null. lane(from, to) → the bends between two terminals, over the water (`config.lanes` runs toward the city's terminals, `config.south` toward South San Francisco); none when the way is straight. A name box is w × h, `gap` from the edge of a dot of radius `dot`.",
+  "config": {
+    "areas": {
+      "sf": [
+        "sf-ferry-building",
+        "treasure-island",
+        "south-san-francisco",
+        "pier-41",
+        "pier-48"
+      ],
+      "east": [
+        "alameda-seaplane",
+        "main-street-alameda",
+        "harbor-bay",
+        "alameda-bohol-circle",
+        "oakland",
+        "jack-london-water-shuttle"
+      ],
+      "marin": [
+        "sausalito",
+        "tiburon",
+        "tiburon-21-main",
+        "angel-island",
+        "larkspur"
+      ],
+      "north": [
+        "richmond",
+        "vallejo",
+        "mare-island"
+      ]
+    },
+    "lanes": {
+      "larkspur": [
+        [
+          37.938,
+          -122.47
+        ],
+        [
+          37.9,
+          -122.43
+        ],
+        [
+          37.83,
+          -122.405
+        ]
+      ],
+      "vallejo": [
+        [
+          38.068,
+          -122.245
+        ],
+        [
+          38.055,
+          -122.29
+        ],
+        [
+          37.97,
+          -122.4
+        ],
+        [
+          37.93,
+          -122.428
+        ],
+        [
+          37.86,
+          -122.395
+        ],
+        [
+          37.81,
+          -122.387
+        ]
+      ],
+      "mare-island": [
+        [
+          38.085,
+          -122.262
+        ],
+        [
+          38.068,
+          -122.245
+        ],
+        [
+          38.055,
+          -122.29
+        ],
+        [
+          37.97,
+          -122.4
+        ],
+        [
+          37.93,
+          -122.428
+        ],
+        [
+          37.86,
+          -122.395
+        ],
+        [
+          37.81,
+          -122.387
+        ]
+      ],
+      "richmond": [
+        [
+          37.895,
+          -122.372
+        ],
+        [
+          37.84,
+          -122.387
+        ]
+      ],
+      "tiburon": [
+        [
+          37.862,
+          -122.455
+        ],
+        [
+          37.83,
+          -122.42
+        ]
+      ],
+      "angel-island": [
+        [
+          37.872,
+          -122.438
+        ],
+        [
+          37.862,
+          -122.452
+        ],
+        [
+          37.83,
+          -122.42
+        ]
+      ],
+      "sausalito": [
+        [
+          37.85,
+          -122.46
+        ],
+        [
+          37.82,
+          -122.42
+        ]
+      ],
+      "oakland": [
+        [
+          37.795,
+          -122.3
+        ],
+        [
+          37.797,
+          -122.335
+        ]
+      ],
+      "main-street-alameda": [
+        [
+          37.795,
+          -122.3
+        ],
+        [
+          37.797,
+          -122.335
+        ]
+      ],
+      "alameda-seaplane": [
+        [
+          37.77,
+          -122.305
+        ],
+        [
+          37.768,
+          -122.325
+        ]
+      ],
+      "harbor-bay": [
+        [
+          37.735,
+          -122.28
+        ],
+        [
+          37.755,
+          -122.34
+        ],
+        [
+          37.785,
+          -122.378
+        ]
+      ]
+    },
+    "south": [
+      [
+        37.795,
+        -122.3
+      ],
+      [
+        37.797,
+        -122.335
+      ],
+      [
+        37.77,
+        -122.36
+      ],
+      [
+        37.69,
+        -122.355
+      ]
+    ],
+    "city": [
+      "sf-ferry-building",
+      "pier-41",
+      "pier-48"
+    ],
+    "namesAtMost": 4,
+    "apart": 24
+  },
+  "sections": [
+    {
+      "id": "location-off",
+      "ids": [
+        "alameda-seaplane",
+        "harbor-bay",
+        "sf-ferry-building",
+        "sausalito",
+        "vallejo"
+      ],
+      "near": [],
+      "sections": [
+        [
+          "sf",
+          [
+            "sf-ferry-building"
+          ]
+        ],
+        [
+          "east",
+          [
+            "alameda-seaplane",
+            "harbor-bay"
+          ]
+        ],
+        [
+          "marin",
+          [
+            "sausalito"
+          ]
+        ],
+        [
+          "north",
+          [
+            "vallejo"
+          ]
+        ]
+      ]
+    },
+    {
+      "id": "near-once",
+      "name": "A near terminal isn't listed again under its area.",
+      "ids": [
+        "alameda-bohol-circle",
+        "alameda-seaplane",
+        "harbor-bay",
+        "main-street-alameda",
+        "oakland",
+        "sf-ferry-building"
+      ],
+      "near": [
+        "alameda-bohol-circle",
+        "alameda-seaplane",
+        "main-street-alameda",
+        "harbor-bay"
+      ],
+      "sections": [
+        [
+          "near",
+          [
+            "alameda-bohol-circle",
+            "alameda-seaplane",
+            "main-street-alameda",
+            "harbor-bay"
+          ]
+        ],
+        [
+          "sf",
+          [
+            "sf-ferry-building"
+          ]
+        ],
+        [
+          "east",
+          [
+            "oakland"
+          ]
+        ]
+      ]
+    },
+    {
+      "id": "a-terminal-no-area-knows",
+      "ids": [
+        "sf-ferry-building",
+        "berkeley"
+      ],
+      "near": [],
+      "sections": [
+        [
+          "sf",
+          [
+            "sf-ferry-building"
+          ]
+        ],
+        [
+          "more",
+          [
+            "berkeley"
+          ]
+        ]
+      ]
+    },
+    {
+      "id": "near-but-not-listed",
+      "ids": [
+        "sf-ferry-building"
+      ],
+      "near": [
+        "oakland"
+      ],
+      "sections": [
+        [
+          "sf",
+          [
+            "sf-ferry-building"
+          ]
+        ]
+      ]
+    },
+    {
+      "id": "no-terminals",
+      "ids": [],
+      "near": [],
+      "sections": []
+    }
+  ],
+  "goes": [
+    {
+      "id": "one",
+      "lang": "en",
+      "names": [
+        "San Francisco"
+      ],
+      "text": "Ferries to San Francisco"
+    },
+    {
+      "id": "three",
+      "lang": "en",
+      "names": [
+        "Alameda Seaplane",
+        "Oakland",
+        "Vallejo"
+      ],
+      "text": "Ferries to Alameda Seaplane, Oakland and Vallejo"
+    },
+    {
+      "id": "four",
+      "lang": "en",
+      "names": [
+        "A",
+        "B",
+        "C",
+        "D"
+      ],
+      "text": "Ferries to A, B, C and D"
+    },
+    {
+      "id": "five-are-counted",
+      "lang": "en",
+      "names": [
+        "A",
+        "B",
+        "C",
+        "D",
+        "E"
+      ],
+      "text": "Ferries to 5 terminals"
+    },
+    {
+      "id": "nowhere",
+      "lang": "en",
+      "names": [],
+      "text": ""
+    },
+    {
+      "id": "es",
+      "lang": "es",
+      "names": [
+        "San Francisco",
+        "Oakland"
+      ],
+      "text": "Ferries a San Francisco y Oakland"
+    },
+    {
+      "id": "zh-Hant",
+      "lang": "zh-Hant",
+      "names": [
+        "San Francisco",
+        "Oakland"
+      ],
+      "text": "渡輪開往San Francisco和Oakland"
+    }
+  ],
+  "opening": [
+    {
+      "id": "near-the-rider",
+      "near": [
+        "alameda-bohol-circle",
+        "alameda-seaplane"
+      ],
+      "from": null,
+      "destinations": [],
+      "all": [
+        "sf-ferry-building",
+        "alameda-bohol-circle",
+        "alameda-seaplane",
+        "vallejo"
+      ],
+      "ids": [
+        "alameda-bohol-circle",
+        "alameda-seaplane"
+      ]
+    },
+    {
+      "id": "not-placed",
+      "near": [],
+      "from": null,
+      "destinations": [],
+      "all": [
+        "sf-ferry-building",
+        "vallejo"
+      ],
+      "ids": [
+        "sf-ferry-building",
+        "vallejo"
+      ]
+    },
+    {
+      "id": "going-to",
+      "near": [
+        "alameda-bohol-circle",
+        "alameda-seaplane"
+      ],
+      "from": "sf-ferry-building",
+      "destinations": [
+        "oakland",
+        "vallejo"
+      ],
+      "all": [
+        "sf-ferry-building",
+        "oakland",
+        "vallejo",
+        "alameda-bohol-circle",
+        "alameda-seaplane"
+      ],
+      "ids": [
+        "sf-ferry-building",
+        "oakland",
+        "vallejo"
+      ]
+    },
+    {
+      "id": "going-to-nowhere-known",
+      "near": [],
+      "from": "sf-ferry-building",
+      "destinations": [],
+      "all": [
+        "sf-ferry-building",
+        "vallejo"
+      ],
+      "ids": [
+        "sf-ferry-building",
+        "vallejo"
+      ]
+    }
+  ],
+  "lane": [
+    {
+      "id": "to-the-city",
+      "from": "sausalito",
+      "to": "sf-ferry-building",
+      "bends": [
+        [
+          37.85,
+          -122.46
+        ],
+        [
+          37.82,
+          -122.42
+        ]
+      ]
+    },
+    {
+      "id": "from-the-city",
+      "from": "sf-ferry-building",
+      "to": "sausalito",
+      "bends": [
+        [
+          37.82,
+          -122.42
+        ],
+        [
+          37.85,
+          -122.46
+        ]
+      ]
+    },
+    {
+      "id": "to-another-city-pier",
+      "from": "oakland",
+      "to": "pier-41",
+      "bends": [
+        [
+          37.795,
+          -122.3
+        ],
+        [
+          37.797,
+          -122.335
+        ]
+      ]
+    },
+    {
+      "id": "south",
+      "from": "oakland",
+      "to": "south-san-francisco",
+      "bends": [
+        [
+          37.795,
+          -122.3
+        ],
+        [
+          37.797,
+          -122.335
+        ],
+        [
+          37.77,
+          -122.36
+        ],
+        [
+          37.69,
+          -122.355
+        ]
+      ]
+    },
+    {
+      "id": "from-the-south",
+      "from": "south-san-francisco",
+      "to": "oakland",
+      "bends": [
+        [
+          37.69,
+          -122.355
+        ],
+        [
+          37.77,
+          -122.36
+        ],
+        [
+          37.797,
+          -122.335
+        ],
+        [
+          37.795,
+          -122.3
+        ]
+      ]
+    },
+    {
+      "id": "straight",
+      "from": "treasure-island",
+      "to": "sf-ferry-building",
+      "bends": []
+    },
+    {
+      "id": "neither-in-the-city",
+      "from": "oakland",
+      "to": "main-street-alameda",
+      "bends": []
+    },
+    {
+      "id": "the-city-to-the-south",
+      "from": "sf-ferry-building",
+      "to": "south-san-francisco",
+      "bends": []
+    }
+  ],
+  "groups": [
+    {
+      "id": "apart",
+      "points": [
+        [
+          "oakland",
+          10,
+          10
+        ],
+        [
+          "jack-london-water-shuttle",
+          34,
+          10
+        ]
+      ],
+      "groups": [
+        {
+          "ids": [
+            "oakland"
+          ],
+          "x": 10,
+          "y": 10
+        },
+        {
+          "ids": [
+            "jack-london-water-shuttle"
+          ],
+          "x": 34,
+          "y": 10
+        }
+      ]
+    },
+    {
+      "id": "two-join",
+      "points": [
+        [
+          "oakland",
+          10,
+          10
+        ],
+        [
+          "jack-london-water-shuttle",
+          30,
+          20
+        ]
+      ],
+      "groups": [
+        {
+          "ids": [
+            "oakland",
+            "jack-london-water-shuttle"
+          ],
+          "x": 20,
+          "y": 15
+        }
+      ]
+    },
+    {
+      "id": "measured-from-the-middle",
+      "name": "The third is near the second, not the two joined: it stays its own.",
+      "points": [
+        [
+          "oakland",
+          0,
+          0
+        ],
+        [
+          "jack-london-water-shuttle",
+          20,
+          0
+        ],
+        [
+          "main-street-alameda",
+          40,
+          0
+        ]
+      ],
+      "groups": [
+        {
+          "ids": [
+            "oakland",
+            "jack-london-water-shuttle"
+          ],
+          "x": 10,
+          "y": 0
+        },
+        {
+          "ids": [
+            "main-street-alameda"
+          ],
+          "x": 40,
+          "y": 0
+        }
+      ]
+    },
+    {
+      "id": "a-joined-dot-joins-again",
+      "name": "The third is far from the first, but near the two joined.",
+      "points": [
+        [
+          "oakland",
+          0,
+          0
+        ],
+        [
+          "jack-london-water-shuttle",
+          20,
+          0
+        ],
+        [
+          "main-street-alameda",
+          28,
+          0
+        ]
+      ],
+      "groups": [
+        {
+          "ids": [
+            "oakland",
+            "jack-london-water-shuttle",
+            "main-street-alameda"
+          ],
+          "x": 16,
+          "y": 0
+        }
+      ]
+    },
+    {
+      "id": "two-joined-dots-join",
+      "points": [
+        [
+          "oakland",
+          0,
+          0
+        ],
+        [
+          "jack-london-water-shuttle",
+          22,
+          0
+        ],
+        [
+          "main-street-alameda",
+          22,
+          20
+        ],
+        [
+          "alameda-seaplane",
+          0,
+          20
+        ]
+      ],
+      "groups": [
+        {
+          "ids": [
+            "oakland",
+            "jack-london-water-shuttle",
+            "main-street-alameda",
+            "alameda-seaplane"
+          ],
+          "x": 11,
+          "y": 10
+        }
+      ]
+    },
+    {
+      "id": "one-place",
+      "points": [
+        [
+          "tiburon",
+          5,
+          5
+        ],
+        [
+          "tiburon-21-main",
+          5,
+          5
+        ]
+      ],
+      "groups": [
+        {
+          "ids": [
+            "tiburon",
+            "tiburon-21-main"
+          ],
+          "x": 5,
+          "y": 5
+        }
+      ]
+    }
+  ],
+  "labels": {
+    "dot": 8,
+    "gap": 4,
+    "width": 300,
+    "height": 200,
+    "cases": [
+      {
+        "id": "below",
+        "marks": [
+          {
+            "x": 150,
+            "y": 100,
+            "w": 60,
+            "h": 16
+          }
+        ],
+        "sides": [
+          "below"
+        ]
+      },
+      {
+        "id": "right-at-the-bottom",
+        "marks": [
+          {
+            "x": 150,
+            "y": 190,
+            "w": 60,
+            "h": 16
+          }
+        ],
+        "sides": [
+          "right"
+        ]
+      },
+      {
+        "id": "left-in-the-corner",
+        "marks": [
+          {
+            "x": 290,
+            "y": 190,
+            "w": 60,
+            "h": 16
+          }
+        ],
+        "sides": [
+          "left"
+        ]
+      },
+      {
+        "id": "right-of-a-dot-below-it",
+        "marks": [
+          {
+            "x": 150,
+            "y": 100,
+            "w": 60,
+            "h": 16
+          },
+          {
+            "x": 150,
+            "y": 120,
+            "w": 60,
+            "h": 16
+          }
+        ],
+        "sides": [
+          "right",
+          "below"
+        ]
+      },
+      {
+        "id": "no-room",
+        "marks": [
+          {
+            "x": 20,
+            "y": 190,
+            "w": 300,
+            "h": 16
+          }
+        ],
+        "sides": [
+          null
+        ]
+      },
+      {
+        "id": "above-when-the-sides-are-taken",
+        "marks": [
+          {
+            "x": 150,
+            "y": 184,
+            "w": 200,
+            "h": 16
+          }
+        ],
+        "sides": [
+          "above"
+        ]
+      },
+      {
+        "id": "touching-is-not-over",
+        "marks": [
+          {
+            "x": 100,
+            "y": 100,
+            "w": 60,
+            "h": 16
+          },
+          {
+            "x": 160,
+            "y": 100,
+            "w": 60,
+            "h": 16
+          }
+        ],
+        "sides": [
+          "below",
+          "below"
+        ]
+      },
+      {
+        "id": "a-name-gives-way-to-the-one-before",
+        "marks": [
+          {
+            "x": 100,
+            "y": 100,
+            "w": 60,
+            "h": 16
+          },
+          {
+            "x": 140,
+            "y": 100,
+            "w": 60,
+            "h": 16
+          }
+        ],
+        "sides": [
+          "below",
+          "right"
+        ]
+      }
+    ]
+  }
+}

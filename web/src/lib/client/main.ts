@@ -61,6 +61,7 @@ import { markSuspended } from "../engine/suspension";
 import type { Answer, AnswerText, DepartureBoard, Plan, TerminalRef } from "../engine/types";
 import { bootLiveBoats } from "./live-boats";
 import { parseBoatLink } from "../engine/boat-share";
+import { createTerminalSheet } from "./terminal-sheet";
 import { bootTheme } from "./theme";
 import { API_BASE, APP_VERSION, CONNECTION_RULES, OPERATOR_ATTRIBUTION, OPERATOR_FALLBACK, REGION } from "../config";
 import {
@@ -248,7 +249,6 @@ interface Term extends TerminalRef {
   operators?: string[];
 }
 /** The FROM picker's first row: back to automatic (and, with location not in use, the one tap that asks). */
-const CLOSEST = "__closest";
 /** A look is recorded once the screen has shown one trip this long (commute-model.md, "Trip memory"). */
 const LOOK_AFTER_MS = 10_000;
 /** The first frame's wait for the first fix before the caption shows (commute-model.md). */
@@ -354,8 +354,8 @@ export function boot() {
   const gpc = (navigator as Navigator & { globalPrivacyControl?: boolean }).globalPrivacyControl === true;
 
   const boardEl = $("board");
-  const fromSel = $("from", HTMLSelectElement);
-  const toSel = $("to", HTMLSelectElement);
+  const fromSel = $("from", HTMLButtonElement);
+  const toSel = $("to", HTMLButtonElement);
   const flipBtn = $("flip", HTMLButtonElement);
   const moves = createMoves(one(document, ".clock-col", HTMLElement));
   const horn = $("horn", HTMLAudioElement);
@@ -470,9 +470,10 @@ export function boot() {
   let shownInputs: Omit<Parameters<typeof firstTime>[0], "afterMinutes"> | null = null;
 
   // ---------- terminals ----------
-  const buildTerms: Term[] = [...fromSel.options]
-    .filter((o) => o.value)
-    .map((o) => ({ id: o.value, name: o.text, shortName: o.dataset.short ?? o.text, url: null, destinations: [] }));
+  const buildTerms: Term[] = [...$("terminal-list").querySelectorAll<HTMLElement>("[data-terminal]")].map((el) => {
+    const name = el.textContent.trim();
+    return { id: el.dataset.terminal ?? "", name, shortName: el.dataset.short ?? name, url: null, destinations: [] };
+  });
   let terms = new Map<string, Term>();
   let retired: TerminalCatalog["retired"] = [];
   /**
@@ -1267,79 +1268,32 @@ export function boot() {
   const sentThisSession = new Set<string>();
 
   function syncPickers(route: Route | null, choice: TripChoice | null) {
-    const order = byName([...terms.values()]);
-    fillFrom(order, route?.from ?? fromSel.value);
-    const from = terms.get(route?.from ?? fromSel.value);
-    const dests = from?.destinations.length
-      ? order.filter((t) => from.destinations.includes(t.id) || t.id === route?.to)
-      : order.filter((t) => t.id !== from?.id);
-    fillSelect(toSel, dests, route?.to ?? toSel.value);
-    for (const [sel, nameId] of [
-      [fromSel, "from-name"],
-      [toSel, "to-name"],
+    fromSel.value = route?.from ?? (terms.has(fromSel.value) ? fromSel.value : "");
+    toSel.value = route?.to ?? (destinationsFrom(fromSel.value).some((t) => t.id === toSel.value) ? toSel.value : "");
+    // The caption is part of the stop: a screen reader hears it lead the name (`Near you. From: Oakland Ferry Terminal`).
+    const spoken = route && !firstFrame ? (choice?.spokenCaption ?? null) : null;
+    for (const [sel, nameId, label] of [
+      [fromSel, "from-name", spoken ? ui("board.captionFrom", { caption: spoken }) : ui("board.from")],
+      [toSel, "to-name", ui("board.to")],
     ] as const) {
       const t = terms.get(sel.value);
       const el = $(nameId);
       el.classList.toggle("placeholder", !t);
-      // The native picker still shows and speaks the full name.
+      // The button speaks the full name.
       const name = t ? t.shortName || t.name : ui("board.chooseTerminal");
+      sel.setAttribute("aria-label", `${label}: ${t?.name ?? name}`);
       const cut = name.lastIndexOf(" ");
       setText($(`${nameId}-text`), cut > 0 ? name.slice(0, cut) : "");
       setText($(`${nameId}-last`), cut > 0 ? name.slice(cut + 1) : name);
     }
-    // The caption is part of the stop: a screen reader hears it lead the picker's name (`Near you. From`).
-    const spoken = route && !firstFrame ? (choice?.spokenCaption ?? null) : null;
-    if (spoken) fromSel.setAttribute("aria-label", ui("board.captionFrom", { caption: spoken }));
-    else fromSel.removeAttribute("aria-label");
     flipBtn.disabled = !route;
+    terminalSheet.update();
   }
 
-  const option = (t: Term) => h("option", { value: t.id, "data-short": t.shortName }, t.name);
-
-  /**
-   * The FROM picker: `Closest to me` first (where the browser has
-   * location), then, while location has placed the rider, `Near you` (the
-   * engine's `nearYou`: the closest terminals, quickest first, at most 4)
-   * and `All terminals`, every one. Names only: never minutes or a distance
-   * beside a terminal.
-   */
-  function fillFrom(list: Term[], value: string) {
-    const near = here
-      .nearYou(list.map((t) => t.id))
-      .map((id) => terms.get(id))
-      .filter((t): t is Term => t !== undefined);
-    // The row's value, as on the apps: the located terminal's name, else `Not found yet`, else `Location is off`.
-    const closestId = here.closest();
-    const closestName = closestId ? (terms.get(closestId)?.name ?? null) : null;
-    const closestValue = !here.granted() ? ui("board.locationOff") : (closestName ?? ui("board.notFoundYet"));
-    const ids = `${uiLang()}|${here.supported ? `c:${closestValue}` : ""}|${near.map((t) => t.id).join(",")}|${list.map((t) => t.id).join("|")}`;
-    if (fromSel.dataset.ids !== ids) {
-      const first = [
-        h("option", { value: "", disabled: true }, ui("board.chooseTerminal")),
-        ...(here.supported ? [h("option", { value: CLOSEST }, ui("board.closest", { value: closestValue }))] : []),
-      ];
-      fromSel.replaceChildren(
-        ...first,
-        ...(near.length
-          ? [
-              h("optgroup", { label: ui("board.nearYou") }, ...near.map(option)),
-              h("optgroup", { label: ui("board.allTerminals") }, ...list.map(option)),
-            ]
-          : list.map(option)),
-      );
-      fromSel.dataset.ids = ids;
-    }
-    fromSel.value = list.some((t) => t.id === value) ? value : "";
-  }
-
-  function fillSelect(sel: HTMLSelectElement, list: Term[], value: string) {
-    const ids = [uiLang(), ...list.map((t) => t.id)].join("|");
-    if (sel.dataset.ids !== ids) {
-      const placeholder = h("option", { value: "", disabled: true }, ui("board.chooseTerminal"));
-      sel.replaceChildren(placeholder, ...list.map(option));
-      sel.dataset.ids = ids;
-    }
-    sel.value = list.some((t) => t.id === value) ? value : "";
+  /** Where the ferries go from a terminal, by name; anywhere else while the timetable doesn't say. */
+  function destinationsFrom(from: string): Term[] {
+    const its = terms.get(from)?.destinations ?? [];
+    return byName([...terms.values()]).filter((t) => (its.length ? its.includes(t.id) : t.id !== from));
   }
 
   /**
@@ -2812,11 +2766,34 @@ export function boot() {
     },
   });
 
+  const terminalSheet = createTerminalSheet({
+    apiBase: API_BASE,
+    view: () => {
+      const now = Date.now();
+      const { route, choice } = current(now);
+      const from = route?.from ?? (fromSel.value || null);
+      return {
+        terminals: byName([...terms.values()]),
+        from,
+        to: route?.to ?? (toSel.value || null),
+        destinations: from ? destinationsFrom(from).map((t) => t.id) : [],
+        near: here.nearYou([...terms.keys()]),
+        closest: here.closest(),
+        supported: here.supported,
+        granted: here.granted(),
+        automatic: choice?.source !== "pick",
+        you: here.place(now),
+      };
+    },
+    table: loadTravel,
+    pick: onPick,
+  });
+
   // ---------- events ----------
-  function onPick(which: "from" | "to") {
+  function onPick(which: "from" | "to", id: string | null) {
     const now = Date.now();
     const { route } = current(now);
-    if (which === "from" && fromSel.value === CLOSEST) {
+    if (id === null) {
       // Back to automatic; with location not in use, this tap is the one that asks.
       pickRoute(null);
       closestTapped = true;
@@ -2833,17 +2810,15 @@ export function boot() {
       } else useLocationTap();
       return;
     }
-    const picked = which === "from" ? fromSel.value : toSel.value;
-    const pair = pickStop(catalog(), tripBoards(now), route, which, picked, now, tz());
+    const pair = pickStop(catalog(), tripBoards(now), route, which, id, now, tz());
     if (pair) pickRoute(pair);
-    // With nothing to change, this puts the pickers back on the trip.
     render();
   }
-  fromSel.addEventListener("change", () => {
-    onPick("from");
+  fromSel.addEventListener("click", () => {
+    terminalSheet.open("from");
   });
-  toSel.addEventListener("change", () => {
-    onPick("to");
+  toSel.addEventListener("click", () => {
+    terminalSheet.open("to");
   });
 
   flipBtn.addEventListener("click", () => {

@@ -31,8 +31,6 @@
     <string name="try_again">Thử lại</string>
     <string name="state_selected">Đã chọn</string>
     <string name="state_not_selected">Chưa chọn</string>
-    <string name="pick_from">Đi từ</string>
-    <string name="pick_to">Đi đến</string>
     <string name="back">Quay lại</string>
     <string name="remind_title">Nhắc tôi giờ đi</string>
     <string name="ferry">Chuyến phà</string>
@@ -191,11 +189,9 @@
     <string name="trip_pick_far">Hiện bạn đang ở xa bến phà. Hãy chọn bến bạn sẽ dùng.</string>
     <string name="trip_pick_footer">Bạn có thể đổi tuyến bất cứ lúc nào bằng cách nhấn vào tuyến.</string>
     <string name="trip_closest">Gần tôi nhất</string>
-    <string name="trip_closest_off">Vị trí đang tắt</string>
     <string name="trip_closest_not_found">Chưa tìm thấy</string>
     <string name="trip_use_estimate">Dùng ước tính của WhenBoat</string>
     <string name="trip_near_you">Gần bạn</string>
-    <string name="trip_all_terminals">Tất cả bến phà</string>
     <string name="trip_hint">Không phải chuyến của bạn? Nhấn để đổi.</string>
     <string name="trip_pace">Tốc độ của bạn</string>
     <string name="trip_pace_footer">Tốc độ bạn đi đến bến phà. %1$s</string>

@@ -216,7 +216,7 @@ test("changing the viewed route keeps the armed alert, and it still fires", asyn
   await instrument(page);
   await openBoard(page, { prefs: COMMUTE_PREFS, at: "2026-12-07T15:30:00-08:00" });
   await armFor520(page);
-  await page.locator("#to").selectOption("oakland");
+  await pickTerminal(page, "to", "oakland");
   await expect(page.locator("#to-name")).toHaveText("Oakland");
   await expect(page.locator("#armed-line")).toHaveText(
     "Alert at 4:55 PM for the 5:20 PM ferry from San Francisco to Alameda Seaplane. Edit alert",
@@ -281,7 +281,7 @@ test("tapping the notification shows that sailing without persisting the route",
   await instrument(page, "granted");
   await openBoard(page, { prefs: COMMUTE_PREFS, at: "2026-12-07T15:30:00-08:00" });
   await armFor520(page);
-  await page.locator("#to").selectOption("oakland"); // the rider browses elsewhere
+  await pickTerminal(page, "to", "oakland"); // the rider browses elsewhere
   await expect(page.locator("#to-name")).toHaveText("Oakland");
   const savedRoute = await page.evaluate(() => localStorage.getItem("wb:route"));
   await page.clock.runFor("01:30:00");

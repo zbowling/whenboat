@@ -23,7 +23,6 @@
     <string name="trip_pick_no_fix">暂时无法找到你的位置。请选择一个码头，Woodstock 下次会再试一次。</string>
     <string name="trip_pick_far">你现在离接驳船很远。请选择你要使用的码头。</string>
     <string name="trip_pick_footer">你随时可以用切换按钮更改。</string>
-    <string name="trip_all_terminals">码头</string>
     <string name="trip_pace_footer">你到码头的速度。%1$s</string>
     <string name="trip_pace_scales">Woodstock 会根据你所在的位置调整估算。</string>
     <string name="trip_buffer_spoken">提前到达码头</string>

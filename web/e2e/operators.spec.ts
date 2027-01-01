@@ -5,7 +5,7 @@
 // this checks what a rider sees and hears.
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
-import { detail, headline, openBoard, rowTexts } from "./support/board";
+import { detail, headline, openBoard, openPicker, pickTerminal, rowTexts } from "./support/board";
 import { answerFix, locationPrefs, NEAR_GATE, serveNearSlice, serveTravelTable, stubGeolocation } from "./support/geo";
 import { JAN11, MON, MON14, twoOperatorCatalog, twoOperatorDay, twoOperatorManifest } from "./support/two-operators";
 
@@ -88,7 +88,7 @@ test("use my location: the second operator's gates have no estimate, so the usua
     prefs: locationPrefs({ commute: false }),
   });
   await answerFix(page, NEAR_GATE);
-  await page.locator("#to").selectOption("larkspur");
+  await pickTerminal(page, "to", "larkspur");
   await expect(page.locator("#to-name")).toHaveText("Larkspur");
   await expect(headline(page)).toHaveText("Leave here in 22 min");
   await expect(detail(page)).toHaveText("Leave by 5:13 · 5:28 ferry");
@@ -137,20 +137,26 @@ for (const c of [
     await expect(page.locator("#directions")).toHaveAccessibleName("Directions to San Francisco Ferry Building");
   });
 
-test("every picker lists the terminals by name, after `Closest to me`", async ({ page }) => {
+test("every picker lists the terminals of each area by name, after `Closest to me`", async ({ page }) => {
   await open(page, OAKLAND, `${MON}T16:51:00-08:00`);
-  const names = (sel: string) => page.locator(`${sel} option:not([disabled])`).allTextContents();
-  const all = await names("#from");
+  const names = () => page.locator("#terminal-list .terminal-name").allTextContents();
+  await openPicker(page, "from");
+  const all = await names();
   // The first row goes back to automatic (and is the one tap that asks for location).
-  expect(all[0]).toMatch(/^Closest to me \(/);
+  expect(all[0]).toBe("Closest to me");
   const from = all.slice(1);
-  const sorted = [...from].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
-  expect(from).toEqual(sorted);
-  // By name, not by id: `sausalito` sorts before `sf-ferry-building`.
-  expect(from.indexOf("San Francisco Ferry Building")).toBeLessThan(from.indexOf("Sausalito Ferry Landing"));
+  expect(new Set(from).size).toBe(from.length);
+  const areas = await page.locator("#terminal-list").evaluate((list) => {
+    const out: string[][] = [];
+    for (const el of list.querySelectorAll(".group-h, .terminal-name"))
+      if (el.matches(".group-h")) out.push([]);
+      else out.at(-1)?.push(el.textContent);
+    return out;
+  });
+  expect(areas.length).toBeGreaterThan(1);
+  for (const names of areas) expect(names).toEqual([...names].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0)));
   expect(from).toContain("Larkspur Ferry Terminal");
-  const to = await names("#to");
-  expect(to).toEqual([...to].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0)));
+  await page.locator("#terminal-sheet [data-close]").click();
   // Settings has no terminal picker: its one time row names the terminal on screen.
   await page.locator("#open-settings").click();
   await expect(page.locator("#s-time-label")).toHaveText("Time to San Francisco Ferry Building");
@@ -161,9 +167,10 @@ test("the shared terminal's picker offers both operators' destinations, and each
 }) => {
   await open(page, OAKLAND, `${MON}T16:51:00-08:00`);
   await expect(foot(page)).toHaveText("10 min to the terminal + 5 min early · San Francisco Bay Ferry timetable");
+  await openPicker(page, "to");
   const offered = await page
-    .locator("#to option:not([disabled]):not([hidden])")
-    .evaluateAll((os) => os.map((o) => (o as HTMLOptionElement).value));
+    .locator("#terminal-list [data-terminal]")
+    .evaluateAll((rows) => rows.map((r) => (r as HTMLElement).dataset.terminal));
   for (const id of [
     "alameda-seaplane",
     "angel-island",
@@ -174,7 +181,7 @@ test("the shared terminal's picker offers both operators' destinations, and each
     "tiburon",
   ])
     expect(offered).toContain(id);
-  await page.locator("#to").selectOption("larkspur");
+  await page.locator('#terminal-list [data-terminal="larkspur"]').click();
   await expect(page.locator("#to-name")).toHaveText("Larkspur");
   await expect(foot(page)).toHaveText("10 min to the terminal + 5 min early · Golden Gate Ferry timetable");
 });

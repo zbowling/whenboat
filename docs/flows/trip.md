@@ -54,7 +54,7 @@ ends a pick in its first 15 minutes.
 
 <!-- code -->
 - Web: `pickStop`, `pickLive`, `settlePick`, `pickTrip` in [trip.ts](../../web/src/lib/engine/trip.ts)
-- Apple: `choose` in [TripSetupView.swift](../../apple/WhenBoat/Views/TripSetupView.swift); `settle`, `pick`, `pickStop` in [Trip.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/Trip.swift); `pickLive` in [TripChooser.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/TripChooser.swift)
+- Apple: `choose` in [TerminalPickerView.swift](../../apple/WhenBoat/Views/TerminalPickerView.swift); `settle`, `pick`, `pickStop` in [Trip.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/Trip.swift); `pickLive` in [TripChooser.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/TripChooser.swift)
 - Android: `pickStop` in [TripController.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/TripController.kt); `pickStop`, `picked`, `settlePick`, `pickTrip` in [Trip.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/Trip.kt)
 <!-- /code -->
 

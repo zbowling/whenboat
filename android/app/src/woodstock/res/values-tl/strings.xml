@@ -23,7 +23,6 @@
     <string name="trip_pick_no_fix">Hindi ka mahanap ngayon. Pumili ng daungan at susubukan ulit ng Woodstock sa susunod.</string>
     <string name="trip_pick_far">Malayo ka sa shuttle ngayon. Piliin ang daungan na gagamitin mo.</string>
     <string name="trip_pick_footer">Mapapalitan mo ito anumang oras gamit ang switch.</string>
-    <string name="trip_all_terminals">Mga daungan</string>
     <string name="trip_pace_footer">Gaano ka kabilis makarating sa daungan. %1$s</string>
     <string name="trip_pace_scales">Inaayon ng Woodstock ang tantiya nito mula sa kinaroroonan mo.</string>
     <string name="trip_buffer_spoken">Dumating nang maaga sa daungan</string>

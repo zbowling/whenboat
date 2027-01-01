@@ -766,7 +766,27 @@
     "ends.nearest": "Nearest number",
     "ends.checkPin": "Close, but not exact. Move the pin to the right spot.",
     "ends.noMatch": "Nothing found. Try the street and city, or tap the map.",
-    "ends.searchDown": "Search isn't working right now. Tap the map instead."
+    "ends.searchDown": "Search isn't working right now. Tap the map instead.",
+    "picker.from": "Ferry from",
+    "picker.to": "Ferry to",
+    "picker.area.sf": "San Francisco",
+    "picker.area.east": "Alameda and Oakland",
+    "picker.area.marin": "Marin",
+    "picker.area.north": "North Bay and Richmond",
+    "picker.area.more": "Other terminals",
+    "picker.goes": "Ferries to {names}",
+    "picker.goesMany": "Ferries to {n} terminals",
+    "picker.fromHere": "Ferries from {name}",
+    "picker.noFerry": "No ferry here from {name}",
+    "picker.leaveHere": "Leave from here",
+    "picker.goHere": "Go here",
+    "picker.wholeBay": "Whole Bay",
+    "picker.nearMe": "Near me",
+    "picker.you": "You",
+    "picker.seeYou": "Turn on location to see yourself on the map",
+    "picker.count": "{n} terminals",
+    "picker.map": "Map of the ferry terminals",
+    "picker.mapOff": "The map didn't load. Pick a terminal from the list."
   },
   "forms": {
     "space": {

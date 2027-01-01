@@ -162,7 +162,8 @@ struct RootView: View {
             .environment(model)
             #if os(macOS)
             // Arrive by has room for the places above its pinned answer.
-            .frame(minWidth: 440, minHeight: sheet == .arriveBy ? 680 : 520)
+            // The picker has room for its map beside the list.
+            .frame(minWidth: sheet.isPicker ? 760 : 440, minHeight: sheet == .arriveBy ? 680 : sheet.isPicker ? 560 : 520)
             #endif
         }
         .wbAllowsMoves(still: AppModel.stillTrack)

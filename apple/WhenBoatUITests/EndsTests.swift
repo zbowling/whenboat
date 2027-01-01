@@ -162,8 +162,9 @@ final class EndsTests: XCTestCase {
         // On the name: on iPad the middle of the row is the directions button.
         app.buttons["route-from"].coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.5)).tap()
         let oakland = app.buttons["pick-oakland"]
-        XCTAssertTrue(oakland.waitForExistence(timeout: 10))
-        reveal(app, oakland)
+        let list = app.collectionViews["terminal-list"]
+        XCTAssertTrue(list.waitForExistence(timeout: 10))
+        for _ in 0..<8 where !(oakland.exists && oakland.isHittable) { list.swipeUp(velocity: .slow) }
         oakland.tap()
         // Oakland's last boat today has left.
         expect(app, "No more boats today")

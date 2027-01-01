@@ -1,0 +1,56 @@
+---
+// The terminal picker: a map of the ferry terminals over the list of their
+// names (docs/flows/terminal-picker.md). The list here is the build's; the
+// board redraws it from the timetable when it opens. Opened and filled by
+// src/lib/client/terminal-sheet.ts.
+import { loadTerminals } from "../lib/build/terminals";
+import { enText } from "../lib/client/ui-strings";
+import { tr } from "../lib/engine/i18n";
+
+const { terminals } = await loadTerminals();
+---
+
+<dialog id="terminal-sheet" class="sheet" aria-labelledby="terminal-title">
+  <div class="sheet-head">
+    <h2 id="terminal-title">{tr("en", "picker.from")}</h2>
+    <button
+      type="button"
+      class="icon-btn"
+      data-close
+      aria-label={enText("notices.close")}
+      data-i18n-aria-label="notices.close"
+    >
+      <svg
+        width="20"
+        height="20"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.8"
+        stroke-linecap="round"
+        aria-hidden="true"
+      >
+        <path d="M6 6l12 12M18 6 6 18"></path>
+      </svg>
+    </button>
+  </div>
+  <!-- A picture of the list beside it, which does everything the map does. -->
+  <div class="terminal-map" id="terminal-map" aria-hidden="true">
+    <div class="terminal-canvas" id="terminal-canvas"></div>
+    <div id="terminal-dots"></div>
+    <button type="button" class="terminal-view" id="terminal-view" tabindex="-1" hidden></button>
+    <p class="terminal-off" id="terminal-off" data-i18n="engine:picker.mapOff" hidden>
+      {tr("en", "picker.mapOff")}
+    </p>
+  </div>
+  <div class="terminal-side" id="terminal-side">
+    <div class="terminal-card" id="terminal-card" hidden></div>
+    <div id="terminal-list">
+      {terminals.map((t) => (
+        <button type="button" class="terminal-row" data-terminal={t.id} data-short={t.shortName}>
+          {t.name}
+        </button>
+      ))}
+    </div>
+  </div>
+</dialog>

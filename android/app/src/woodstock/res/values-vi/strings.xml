@@ -23,7 +23,6 @@
     <string name="trip_pick_no_fix">Hiện chưa tìm được vị trí của bạn. Hãy chọn một bến, Woodstock sẽ thử lại lần sau.</string>
     <string name="trip_pick_far">Hiện bạn đang ở xa bến tàu đưa đón. Chọn bến bạn sẽ dùng.</string>
     <string name="trip_pick_footer">Bạn có thể đổi bất cứ lúc nào bằng nút chuyển.</string>
-    <string name="trip_all_terminals">Các bến</string>
     <string name="trip_pace_footer">Tốc độ bạn đi đến bến. %1$s</string>
     <string name="trip_pace_scales">Woodstock điều chỉnh ước tính theo vị trí của bạn.</string>
     <string name="trip_buffer_spoken">Đến bến sớm</string>

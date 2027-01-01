@@ -234,7 +234,7 @@ final class AccessibilityAuditTests: XCTestCase {
             audit(from, "route-from@\(v.rawValue)", pages: 3)
             from.terminate()
             let to = launch(v, ["-WBOpen", "route-to"])
-            wait(to.navigationBars["Going to"], "Going to")
+            wait(to.navigationBars["Ferry to"], "Ferry to")
             audit(to, "route-to@\(v.rawValue)", pages: 2)
             to.terminate()
         }

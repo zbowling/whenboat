@@ -44,7 +44,6 @@
     <string name="trip_pick_no_fix">Couldn\'t find you just now. Pick a dock and Woodstock will try again next time.</string>
     <string name="trip_pick_far">You\'re a long way from the shuttle right now. Pick the dock you\'ll use.</string>
     <string name="trip_pick_footer">You can change this any time with the switch.</string>
-    <string name="trip_all_terminals">Docks</string>
     <string name="trip_pace_footer">How fast you get to the dock. %1$s</string>
     <string name="trip_pace_scales">Woodstock scales its estimate from where you are.</string>
     <string name="trip_buffer_spoken">Arrive early at the dock</string>

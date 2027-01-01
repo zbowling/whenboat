@@ -13,6 +13,7 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.lifecycle.ViewModelProvider
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
@@ -65,6 +66,14 @@ class MainActivityTest {
 
     private fun waitToGo(m: SemanticsMatcher) = runUntil("no ${m.description}") { !shown(m) }
 
+    /** Taps a row of the picker's list once the sheet has risen and the row has scrolled into view. */
+    private fun tapRow(m: SemanticsMatcher) {
+        compose.mainClock.advanceTimeBy(1_000)
+        compose.onNode(m).performScrollTo()
+        compose.mainClock.advanceTimeBy(1_000)
+        compose.onNode(m).performClick()
+    }
+
     /** The demo rider's main screen at Mon 4:48 PM. */
     private fun atTheAnswer(test: (AppViewModel) -> Unit) {
         runBlocking { app.graph.start() }
@@ -105,7 +114,7 @@ class MainActivityTest {
         atTheAnswer { vm ->
             compose.onNode(hasContentDescription("To Alameda Seaplane Lagoon Ferry Terminal")).performClick()
             waitFor(hasText("Main Street Alameda Ferry Terminal"))
-            compose.onNode(hasText("Main Street Alameda Ferry Terminal")).performClick()
+            tapRow(hasText("Main Street Alameda Ferry Terminal"))
             runUntil("the picked stop shows") {
                 vm.main.value
                     ?.route
@@ -128,7 +137,7 @@ class MainActivityTest {
                 shadowOf(app.packageManager).setShouldShowRequestPermissionRationale(Manifest.permission.ACCESS_FINE_LOCATION, asks)
                 vm.showRoutePicker(RouteStop.From)
                 waitFor(hasText("Closest to me"))
-                compose.onNode(hasText("Closest to me")).performClick()
+                tapRow(hasText("Closest to me"))
                 waitToGo(hasText("Cancel"))
                 val opened = generateSequence { shadowOf(app).nextStartedActivity }.map { it.action }.toList()
                 assertEquals(!asks, Settings.ACTION_APPLICATION_DETAILS_SETTINGS in opened, "$asks: $opened")

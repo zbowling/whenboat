@@ -23,7 +23,6 @@
     <string name="trip_pick_no_fix">No pudimos ubicarte ahora. Elige un muelle y Woodstock lo intentará de nuevo la próxima vez.</string>
     <string name="trip_pick_far">Ahora estás lejos de la lancha. Elige el muelle que vas a usar.</string>
     <string name="trip_pick_footer">Puedes cambiarlo cuando quieras con el selector.</string>
-    <string name="trip_all_terminals">Muelles</string>
     <string name="trip_pace_footer">Qué tan rápido llegas al muelle. %1$s</string>
     <string name="trip_pace_scales">Woodstock ajusta su cálculo desde donde estás.</string>
     <string name="trip_buffer_spoken">Llegar antes al muelle</string>

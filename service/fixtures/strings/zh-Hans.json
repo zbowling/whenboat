@@ -766,7 +766,27 @@
     "ends.nearest": "最近的门牌号",
     "ends.checkPin": "很接近，但不精确。请把标记移到正确的位置。",
     "ends.noMatch": "未找到结果。请试试街道和城市，或点一下地图。",
-    "ends.searchDown": "搜索暂时无法使用。请点一下地图。"
+    "ends.searchDown": "搜索暂时无法使用。请点一下地图。",
+    "picker.from": "渡轮出发地",
+    "picker.to": "渡轮目的地",
+    "picker.area.sf": "San Francisco",
+    "picker.area.east": "Alameda 和 Oakland",
+    "picker.area.marin": "Marin",
+    "picker.area.north": "北湾和 Richmond",
+    "picker.area.more": "其他码头",
+    "picker.goes": "渡轮开往{names}",
+    "picker.goesMany": "渡轮开往 {n} 个码头",
+    "picker.fromHere": "从{name}出发的渡轮",
+    "picker.noFerry": "没有从{name}到这里的渡轮",
+    "picker.leaveHere": "从这里出发",
+    "picker.goHere": "前往这里",
+    "picker.wholeBay": "整个湾区",
+    "picker.nearMe": "我附近",
+    "picker.you": "你",
+    "picker.seeYou": "开启定位，在地图上看到自己的位置",
+    "picker.count": "{n} 个码头",
+    "picker.map": "渡轮码头地图",
+    "picker.mapOff": "地图无法载入。请从列表选择码头。"
   },
   "forms": {}
 }

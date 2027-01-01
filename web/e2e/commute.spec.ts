@@ -4,7 +4,7 @@
 // a screenshot there, at this run's viewport and colour scheme
 // (CM_DEMO_VIEW = mobile | desktop, CM_DEMO_SCHEME = light | dark).
 import { expect, type Page, test } from "@playwright/test";
-import { detail, expectDefaultPair, headline, openBoard } from "./support/board";
+import { detail, expectDefaultPair, expectStop, headline, openBoard, openPicker, pickTerminal } from "./support/board";
 import {
   answerFix,
   AT_GATE,
@@ -111,9 +111,9 @@ test("Use my location at a terminal: the closest terminal and its likely destina
   await expect(page.locator("#loc-note")).toHaveText("Finding your terminal…");
   await standAtGate(page);
   await expect(ask(page)).toBeHidden();
-  await expect(page.locator("#from")).toHaveValue("sf-ferry-building");
+  await expectStop(page, "from", "sf-ferry-building");
   await expect(caption(page)).toHaveText("NEAR YOU");
-  await expect(page.locator("#from")).toHaveAccessibleName("Near you. From");
+  await expect(page.locator("#from")).toHaveAccessibleName("Near you. From: San Francisco Ferry Building");
   await expect(page.locator("#loc-note")).toHaveText("");
   // At the gate the answer is the boat's own time: no walk to subtract.
   await expect(headline(page)).not.toHaveText("Choose your route");
@@ -159,7 +159,7 @@ test("far from every terminal after a tap: the fallback's line, and the board as
   await expect(page.locator("#loc-note")).toHaveText(
     "You’re a long way from the ferry right now. Pick the terminal you’ll use.",
   );
-  await expect(page.locator("#from")).toHaveValue("sf-ferry-building");
+  await expectStop(page, "from", "sf-ferry-building");
   await expect(caption(page)).toHaveText("");
 });
 
@@ -216,10 +216,10 @@ test("the way back in the evening, without location", async ({ page }) => {
   // This morning the rider looked at Alameda Seaplane → San Francisco.
   await seedStorage(page, tripStorage({ on: false, trips: [MORNING] }));
   await openBoard(page);
-  await expect(page.locator("#from")).toHaveValue("sf-ferry-building");
-  await expect(page.locator("#to")).toHaveValue("alameda-seaplane");
+  await expectStop(page, "from", "sf-ferry-building");
+  await expectStop(page, "to", "alameda-seaplane");
   await expect(caption(page)).toHaveText("YOUR WAY BACK");
-  await expect(page.locator("#from")).toHaveAccessibleName("Your way back. From");
+  await expect(page.locator("#from")).toHaveAccessibleName("Your way back. From: San Francisco Ferry Building");
   await expect(headline(page)).toHaveText("Leave here in 22 min");
   await demo(page, "5-return-trip-evening");
 });
@@ -231,26 +231,29 @@ test("a manual pick always wins, and Closest to me goes back to automatic", asyn
   await openBoard(page);
   await standAtGate(page);
   await expect(caption(page)).toHaveText("NEAR YOU");
-  await expect(page.locator("#from")).toHaveValue("sf-ferry-building");
-  // The picker: Closest to me, then Near you and All terminals. Names only.
-  await expect(page.locator("#from option").nth(1)).toHaveText(/^Closest to me \(/);
-  await expect(page.locator("#from optgroup").first()).toHaveAttribute("label", "Near you");
+  await expectStop(page, "from", "sf-ferry-building");
+  // The picker: Closest to me, then Near you, then the areas.
+  await openPicker(page, "from");
+  await expect(page.locator("#terminal-list .terminal-name").first()).toHaveText("Closest to me");
+  await expect(page.locator("#terminal-list .terminal-row").first()).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("#terminal-list .group-h").first()).toHaveText("Near you");
+  await page.locator("#terminal-sheet [data-close]").click();
   await page.locator("#flip").click();
   await expect(caption(page)).toBeEmpty();
-  await expect(page.locator("#to")).toHaveValue("sf-ferry-building");
+  await expectStop(page, "to", "sf-ferry-building");
   const pick = (await stored(page, "wb:pick")) as { from: string; to: string; at: string[] };
   expect(pick.to).toBe("sf-ferry-building");
   expect(pick.at).toEqual(["sf-ferry-building"]);
   // The pick was recorded at once, as a pick.
   const trips = (await stored(page, "wb:trips")) as { picked: boolean; to: string }[];
   expect(trips.at(-1)).toMatchObject({ picked: true, to: "sf-ferry-building" });
-  await page.locator("#from").selectOption("__closest");
+  await pickTerminal(page, "from", null);
   await expect(caption(page)).toHaveText("NEAR YOU");
-  await expect(page.locator("#from")).toHaveValue("sf-ferry-building");
+  await expectStop(page, "from", "sf-ferry-building");
   expect(await stored(page, "wb:pick")).toBeNull();
 });
 
-test("Near you: the terminals around the rider, the closest first, at most 4; All terminals lists every one", async ({
+test("Near you: the terminals around the rider, the closest first, at most 4, and every terminal once", async ({
   page,
 }) => {
   await stubGeolocation(page, { state: "granted" });
@@ -259,20 +262,21 @@ test("Near you: the terminals around the rider, the closest first, at most 4; Al
   await openBoard(page);
   await answerFix(page, CITY_HALL);
   // Between three Alameda terminals (near/cases.json `alameda-city-hall`): the hold's candidates, then Harbor Bay.
-  const near = page.locator('#from optgroup[label="Near you"] option');
-  await expect(near).toHaveText([
+  await openPicker(page, "from");
+  const names = page.locator("#terminal-list .terminal-name");
+  await expect(page.locator("#terminal-list .group-h").first()).toHaveText("Near you");
+  expect((await names.allTextContents()).slice(0, 5)).toEqual([
+    "Closest to me",
     "Alameda Bohol Circle Dock",
     "Alameda Seaplane Lagoon Ferry Terminal",
     "Main Street Alameda Ferry Terminal",
     "Harbor Bay Ferry Terminal",
   ]);
-  // Names only. `All terminals` is every terminal, the four above included.
-  const all = page.locator('#from optgroup[label="All terminals"] option');
-  await expect(all).toHaveCount(19);
-  await expect(all.filter({ hasText: "Alameda Bohol Circle Dock" })).toHaveCount(1);
-  await expect(all.filter({ hasText: "Harbor Bay Ferry Terminal" })).toHaveCount(1);
+  // Every terminal, and the four above only there.
+  await expect(names).toHaveCount(20);
+  await expect(names.filter({ hasText: "Harbor Bay Ferry Terminal" })).toHaveCount(1);
   // Nothing is decided between them: `Closest to me` names no terminal.
-  await expect(page.locator("#from option").nth(1)).toHaveText(/^Closest to me \(Not found yet\)$/);
+  await expect(page.locator("#terminal-list .terminal-sub").first()).toHaveText("Not found yet");
   await demo(page, "12-near-you-list");
 });
 
@@ -374,7 +378,7 @@ test("Forget my trips forgets the last trip picked too: the board is back on the
 }) => {
   await seedStorage(page, tripStorage({ on: false }));
   await openBoard(page);
-  await page.locator("#to").selectOption("oakland");
+  await pickTerminal(page, "to", "oakland");
   expect(await stored(page, "wb:route")).toEqual({ from: "sf-ferry-building", to: "oakland" });
   await page.getByRole("button", { name: "Settings" }).click();
   const settings = page.locator("#settings");
@@ -392,28 +396,28 @@ test("Forget my trips forgets the last trip picked too: the board is back on the
 test("a new Leaving from with no boat to the old Going to: the destination with the most boats", async ({ page }) => {
   await seedStorage(page, tripStorage({ on: false }));
   await openBoard(page);
-  await expect(page.locator("#to")).toHaveValue("alameda-seaplane");
+  await expectStop(page, "to", "alameda-seaplane");
   // Oakland's boats that day: one to Main Street Alameda (the catalog's first), one to San Francisco, two to South San Francisco.
-  await page.locator("#from").selectOption("oakland");
-  await expect(page.locator("#from")).toHaveValue("oakland");
-  await expect(page.locator("#to")).toHaveValue("south-san-francisco");
+  await pickTerminal(page, "from", "oakland");
+  await expectStop(page, "from", "oakland");
+  await expectStop(page, "to", "south-san-francisco");
 });
 
 test("a setting changed during a visit never turns the trip round; the next show does", async ({ page }) => {
   await seedStorage(page, tripStorage({ on: false, trips: [MORNING] }));
   await openBoard(page, { at: "2026-12-07T08:50:00-08:00" });
-  await expect(page.locator("#from")).toHaveValue("alameda-seaplane");
+  await expectStop(page, "from", "alameda-seaplane");
   // Two hours after the last look at the way out, the next show is the way back.
   await page.clock.fastForward(125 * 60_000);
   await page.getByRole("button", { name: "Settings" }).click();
   const settings = page.locator("#settings");
   await settings.getByRole("radio", { name: "24-hour" }).check();
   await settings.getByRole("button", { name: "Done" }).click();
-  await expect(page.locator("#from")).toHaveValue("alameda-seaplane");
-  await expect(page.locator("#to")).toHaveValue("sf-ferry-building");
+  await expectStop(page, "from", "alameda-seaplane");
+  await expectStop(page, "to", "sf-ferry-building");
   await setVisible(page, false);
   await setVisible(page, true);
-  await expect(page.locator("#from")).toHaveValue("sf-ferry-building");
+  await expectStop(page, "from", "sf-ferry-building");
   await expect(caption(page)).toHaveText("YOUR WAY BACK");
 });
 
@@ -426,7 +430,7 @@ test("a pick on a later visit keeps the trip an earlier visit remembered", async
   await setVisible(page, false);
   await page.clock.runFor(30 * 60_000);
   await setVisible(page, true);
-  await expect(page.locator("#to")).toHaveValue("alameda-seaplane");
+  await expectStop(page, "to", "alameda-seaplane");
   await page.locator("#flip").click();
   expect(await stored(page, "wb:trips")).toMatchObject([
     { to: "alameda-seaplane", picked: false },
@@ -440,8 +444,8 @@ test("a saved commute from the build before: the same answer, the ask once, and 
   await stubGeolocation(page, { state: "prompt" });
   await openBoard(page, { prefs: COMMUTE_PREFS });
   // The evening trip, with the evening leg's 15 minutes and the 5-minute margin: the answer the old board gave.
-  await expect(page.locator("#from")).toHaveValue("sf-ferry-building");
-  await expect(page.locator("#to")).toHaveValue("alameda-seaplane");
+  await expectStop(page, "from", "sf-ferry-building");
+  await expectStop(page, "to", "alameda-seaplane");
   await expect(headline(page)).toHaveText("Leave here in 12 min");
   await expect(detail(page)).toHaveText("Leave by 5:00 · 5:20 ferry");
   await expect(foot(page)).toContainText("15 min to the terminal + 5 min early");
@@ -665,7 +669,7 @@ for (const changed of [false, true])
     });
     await expectDefaultPair(other);
     // With room again, the other tab remembers the rider's next pick and nothing from the commute.
-    await other.locator("#to").selectOption("oakland");
+    await pickTerminal(other, "to", "oakland");
     expect(await stored(other, "wb:trips")).toMatchObject([{ to: "oakland", picked: true, seeded: false }]);
     await page.reload();
     await expect(await fromCommute(page)).toHaveCount(0);
@@ -693,8 +697,8 @@ test("Forget my trips in one tab forgets the other's pick too, also one that nev
     await openBoard(p);
   }
   // A trip is remembered, and no room is left for the other tab's pick.
-  await page.locator("#to").selectOption("alameda-seaplane");
-  await page.locator("#from").selectOption("sf-ferry-building");
+  await pickTerminal(page, "to", "alameda-seaplane");
+  await pickTerminal(page, "from", "sf-ferry-building");
   expect(await stored(page, "wb:trips")).toHaveLength(1);
   await page.evaluate(() => {
     localStorage.removeItem("wb:pick");
@@ -707,8 +711,8 @@ test("Forget my trips in one tab forgets the other's pick too, also one that nev
         // Half of that is tried next.
       }
   });
-  await other.locator("#to").selectOption("oakland");
-  await expect(other.locator("#to")).toHaveValue("oakland");
+  await pickTerminal(other, "to", "oakland");
+  await expect(other.locator("#to")).toHaveAttribute("value", "oakland");
   expect(await stored(other, "wb:pick")).toBeNull();
 
   await page.getByRole("button", { name: "Settings" }).click();
@@ -752,11 +756,11 @@ test("location moves the trip during a visit: `Now showing …` is said, and the
   await serveTravelTable(page);
   await seedStorage(page, tripStorage({ route: { from: "sf-ferry-building", to: "alameda-seaplane" } }));
   await openBoard(page);
-  await expect(page.locator("#from")).toHaveValue("sf-ferry-building");
+  await expectStop(page, "from", "sf-ferry-building");
   await answerFix(page, FAR_SHORE);
   await page.clock.runFor(21_000);
   await answerFix(page, FAR_SHORE);
-  await expect(page.locator("#from")).not.toHaveValue("sf-ferry-building");
+  await expect(page.locator("#from")).not.toHaveAttribute("value", "sf-ferry-building");
   // One write: the new trip first, then the answer. Never the answer alone over the announcement.
   await expect(page.locator("#live")).toHaveText(/^Now showing .+\. .+/);
   const log = await liveLog(page);
@@ -783,14 +787,14 @@ test("between close terminals the first fix settles nothing: `Finding your termi
   await demo(page, "10-finding-terminal");
   await page.clock.runFor(16_000);
   await answerFix(page, AT_GATE);
-  await expect(page.locator("#from")).toHaveValue("sf-ferry-building");
+  await expectStop(page, "from", "sf-ferry-building");
   await expect(page.locator("#loc-note")).toHaveText("");
 });
 
 test("the focus ring on FROM never covers the TO label", async ({ page }) => {
   await stubGeolocation(page, { state: "prompt" });
   await openBoard(page);
-  await ask(page).getByRole("button", { name: "Not now" }).click();
+  await ask(page).getByRole("button", { name: "Not now" }).press("Enter");
   await expect(page.locator("#from")).toBeFocused();
   const box = await page.evaluate(() => {
     const stop = document.querySelector("#from")!.closest(".stop")!;
@@ -810,13 +814,13 @@ test("Closest to me while the browser blocks location: one line, nothing asked, 
   await serveNearTable(page, { synthetic: false });
   await seedStorage(page, tripStorage({ on: false, route: { from: "sf-ferry-building", to: "alameda-seaplane" } }));
   await openBoard(page);
-  await page.locator("#from").selectOption({ value: "__closest" });
+  await pickTerminal(page, "from", null);
   await expect(page.locator("#loc-note")).toHaveText("Location is off for WhenBoat");
   await demo(page, "11-closest-blocked");
   expect(await geoCalls(page)).toEqual([]);
   expect(((await stored(page, "wb:prefs")) as { useLocation: boolean }).useLocation).toBe(false);
   // A terminal picked by hand clears the line.
-  await page.locator("#from").selectOption("sf-ferry-building");
+  await pickTerminal(page, "from", "sf-ferry-building");
   await expect(page.locator("#loc-note")).toHaveText("");
 });
 
@@ -840,7 +844,7 @@ test("`Not your trip? Tap to change.` under a trip the board picked, until the f
   }
   // The fourth visit: a trip on screen, and no hint.
   await page.reload();
-  await expect(page.locator("#from")).not.toHaveValue("");
+  await expect(page.locator("#from")).not.toHaveAttribute("value", "");
   await expect(hint).toBeHidden();
   expect(await stored(page, "wb:hint")).toEqual({ visits: 3, done: false });
 });

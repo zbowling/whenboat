@@ -42,8 +42,6 @@
     <!-- TalkBack state of a route picker row (the current terminal has its radio filled). -->
     <string name="state_selected">Selected</string>
     <string name="state_not_selected">Not selected</string>
-    <string name="pick_from">Leaving from</string>
-    <string name="pick_to">Going to</string>
     <string name="back">Back</string>
 
     <!-- Reminder sheet -->
@@ -242,11 +240,9 @@
     <string name="trip_pick_far">You\'re a long way from the ferry right now. Pick the terminal you\'ll use.</string>
     <string name="trip_pick_footer">You can change this any time by tapping the route.</string>
     <string name="trip_closest">Closest to me</string>
-    <string name="trip_closest_off">Location is off</string>
     <string name="trip_closest_not_found">Not found yet</string>
     <string name="trip_use_estimate">Use WhenBoat\'s estimate</string>
     <string name="trip_near_you">Near you</string>
-    <string name="trip_all_terminals">All terminals</string>
     <string name="trip_hint">Not your trip? Tap to change.</string>
     <string name="trip_pace">Your pace</string>
     <string name="trip_pace_footer">How fast you get to the terminal. %1$s</string>
