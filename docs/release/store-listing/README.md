@@ -8,20 +8,20 @@ These files hold the listing text for **WhenBoat** (iPhone, iPad, Apple
 Watch, Mac and Android) and **Woodstock by WhenBoat** (iPhone, iPad and
 Android). Each file's `version` says which release it describes.
 
-The text names what 1.3 adds:
+The text names what 1.4 adds:
 
-- **the 3D map**: dawn, daylight, dusk and night, and a map that follows
-  the picked boat. The Mac copy says it needs Apple silicon;
-- **Live boats** for Golden Gate Ferry as well as San Francisco Bay Ferry,
-  and **sharing a boat** (Woodstock: the shuttle);
-- **route alerts**, turned on per route;
-- **suspended service**: the countdown stops and those boats are marked;
-- **opt-in sharing**: crash reports, usage counts and, in WhenBoat with a
-  location, a rough distance to the terminal. So the copy says "Nothing
-  shared unless you choose to", and no longer "no analytics".
+- **arrive by** and **leaving from**, with a typed address or a pin;
+- **`Your ferries`**, the bell beside a route and the terminal map;
+- **late and cancelled boats** of San Francisco Bay Ferry, and how full its
+  boats usually are;
+- **the 3D map** drawn from laser scans. The Mac copy says it needs Apple
+  silicon;
+- **more exact times**: location stays on the device unless the rider turns
+  them on. The Mac has no location, so its copy doesn't name them.
 
-The Mac text also names leaving from and arrive by, how full San Francisco
-Bay Ferry's boats usually are, and the 3D map drawn from laser scans.
+It keeps what 1.3 added: Live boats for both operators, sharing a boat, route
+alerts, suspended service and opt-in sharing, so the copy says "Nothing shared
+unless you choose to".
 
 The Google Play text is the App Store text with Android's own surfaces: the
 countdown in notifications, the home screen widget, the Quick Settings tile

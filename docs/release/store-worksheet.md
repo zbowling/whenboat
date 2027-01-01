@@ -31,24 +31,24 @@ distributing a build that contains the study.
 The full notes for each App Store version. The copies under
 [Listing copy](#listing-copy) are the 1.0 text.
 
-### WhenBoat, iOS (3964/4000)
+### WhenBoat, iOS (3969/4000)
 
 ```text
 No account, sign-in or demo login is needed: everything works on first launch. No in-app purchases.
 
 SEE THE MAIN FEATURE
-1. Open WhenBoat. The first screen asks "Where are you leaving from?". Tap "Pick a terminal myself" and choose San Francisco Ferry Building.
-2. The main screen answers, for example "Leave here in 12 min", with the boat's arrival, then a table of the next boats. Tap a terminal to change the trip.
+1. Open WhenBoat. Tap "Continue". If you refuse location, pick San Francisco Ferry Building from the list. The next screens (ferries to pin, sharing, tips) can be skipped.
+2. The main screen answers, for example "Leave here in 12 min", with the boat's arrival, then the next boats.
 Times are Pacific Time. After the last boat of the day it shows tomorrow's first boats.
 
 REMIND ME TO LEAVE
 Tap "Remind me to leave" (for another boat, tap it in the list first), then "Set leave alert", and allow notifications. 5 minutes before the leave time (or at it, if less is left) the device plays a boat horn ("Quiet" is silent). To hear it soon, raise the travel time until "Alert at" is a minute away. It's local; the app can be closed.
 
 LIVE ACTIVITIES (iPHONE AND iPAD)
-A leave alert also starts a Live Activity counting down to the leave time. "Show on Lock Screen" there starts one without an alert. "Stop" on it, or "Remove from Lock Screen" in the app, ends it. Local updates only.
+A leave alert also starts a Live Activity counting down to the leave time. "Show on Lock Screen" there starts one without an alert. "Stop" on it ends it. Local updates only.
 
 ON MY WAY, AND WHY THERE IS A BACKGROUND LOCATION MODE
-For a boat leaving within 90 minutes, the main screen (and the leave alert) offers "On my way". The Live Activity then shows "You have 14 min" to reach the terminal and, with location on, whether the rider will make it. From late evening to early morning no boat is that close, so it isn't offered. Far from the Bay Area location still runs, but "on track" needs a nearby terminal. On iPad it is a countdown without location, though the shared Info.plist declares the mode.
+For a boat leaving within 90 minutes, the main screen (and the leave alert) offers "On my way". The Live Activity then shows "You have 14 min" to reach the terminal and, with location on, whether the rider will make it. Late at night there is none. Far from the Bay Area, "on track" isn't shown. On iPad it is a countdown without location.
 The "location" background mode is for this one feature only:
 • A trip starts only from the rider's tap in the app. No widget, Siri intent, notification or background task can start one.
 • During it, location keeps updating while the phone is locked, in a CLBackgroundActivitySession, so iOS shows its location indicator.
@@ -57,13 +57,13 @@ The "location" background mode is for this one feature only:
 The "fetch" mode only refreshes public data and widgets.
 
 LOCATION, PLAINLY
-• Optional, asked when the rider taps "Use my location". Without it, the rider picks a terminal and sets their own minutes.
+• Optional, asked after "Continue" on the first screen or from Settings. Without it, the rider picks a terminal and sets their own minutes.
 • Used to find the closest terminal, pick the likely trip and estimate the walk, bike ride or drive from a built-in table. Outside On my way, read only while the app is on screen.
 • "More exact times" is off until the rider says yes. It sends the position, rounded to about 50 m, to our server to time the way. The server doesn't keep it; the device keeps those points up to 30 days. The exact position is never saved, logged or sent.
 • Trip memory keeps only which terminal was nearest and how many minutes away, on the device.
 
 WHAT ELSE IS SENT
-• An address the rider types to find a place, and the pin's position, rounded to about 50 m, to time the way. Our server keeps neither.
+• "Set where you're leaving from" and "Set arrive by time" (new): the address typed, to find it, and the place's position, rounded to about 50 m, to time the way. Our server keeps neither.
 • Settings > Route alerts, off until turned on: our server keeps the push token and the routes picked, to send service notices. Turning it off deletes both.
 • "Help improve WhenBoat?" asks about crash reports (Firebase Crashlytics), feature counts and a rough distance to the terminal when On my way starts. Nothing is sent before a yes. No tracking, no ads.
 Other requests to our server fetch public ferry data and map files.
@@ -72,18 +72,18 @@ LIVE BOATS
 This tab shows where San Francisco Bay Ferry's and Golden Gate Ferry's boats are, in 3D or on Apple Maps. Positions load only while it is open. Late at night there may be none.
 
 DATA
-Timetables are the ferry operators' public feeds and posted schedules, built in and refreshed from api.whenboat.com. Travel estimates use OpenStreetMap data (ODbL). WhenBoat isn't affiliated with or endorsed by any operator. A delay never adds time to a leave time.
+Timetables are the operators' public feeds and schedules, built in and refreshed from api.whenboat.com. Travel estimates use OpenStreetMap data (ODbL). WhenBoat isn't affiliated with or endorsed by any operator. Late and cancelled San Francisco Bay Ferry boats are marked (511.org). A delay never adds time; a suspension stops the countdown. How full a boat usually is comes from past counts.
 ```
 
-### WhenBoat, macOS (3997/4000)
+### WhenBoat, macOS (3989/4000)
 
 ```text
 No account, sign-in or demo login is needed: everything works on first launch. No in-app purchases.
 
 WHENBOAT ON THE MAC LIVES IN THE MENU BAR
 After launch there's no Dock icon and no window yet. Look for the small boat icon in the menu bar, at the top right of the screen.
-1. Click the boat, then "Open WhenBoat". On a first launch the window asks "Where do you catch the boat?": choose any terminal, such as San Francisco Ferry Building.
-2. The window shows the answer, for example "Leave here in 12 min", the boat it's for and its arrival, beside the full timetable with each boat's leave time and arrival. Clicking the boat in the menu bar shows the same answer in a small window, and when there's a boat to leave for, the menu bar shows a short countdown next to the boat, such as "12 min" or "Leave 5:00".
+1. Click the boat, then "Open WhenBoat". On a first launch the window asks "Where do you catch the boat?": choose any terminal, such as San Francisco Ferry Building. The next screens can be skipped.
+2. The window shows the answer, for example "Leave here in 12 min", the boat it's for and its arrival, then the next few boats. "Full timetable" opens every boat. Clicking the boat in the menu bar shows the same answer in a small window, and when there's a boat to leave for, the menu bar shows a short countdown next to the boat, such as "12 min" or "Leave 5:00".
 3. Right-click the boat for Settings. "Show in Dock" makes WhenBoat a regular app with a Dock icon and a window at launch.
 Times are Pacific Time (the app says so on a Mac in another zone). After the last boat of the day it shows tomorrow's first boats.
 
@@ -91,7 +91,7 @@ REMIND ME TO LEAVE
 Click "Remind me to leave". For another boat, click it in the list or in Full Timetable (⌘T) first. Click "Set leave alert" and allow notifications. 5 minutes before the leave time (or at it, if less is left) macOS shows a notification with a short boat-horn sound, a real recording ("Quiet" gives a silent one). To see it soon, raise the travel time until "Alert at" is a minute or two from now.
 
 WIDGETS
-Desktop and Notification Center widgets are in the gallery under WhenBoat.
+Desktop and Notification Center widgets are in the gallery.
 
 LOCATION
 The Mac app never asks for location and never uses it. The location purpose string and background modes in the app's shared Info.plist apply only to iPhone and iPad, and the Mac sandbox has no location entitlement. Apart from a search, a pin and the two options below, our server gets only requests for public ferry data and map files.
@@ -109,10 +109,10 @@ LIVE BOATS
 This view shows where San Francisco Bay Ferry's and Golden Gate Ferry's boats are, in 3D (Macs with Apple silicon) or on Apple Maps, and in a list. A boat can be shared as a picture and a link. Positions load from our server only while it is open. They never change a leave time. Late at night there may be none. Zoomed in, the 3D map downloads finer map models from our server.
 
 DATA
-Timetables are the public GTFS feeds of San Francisco Bay Ferry and Golden Gate Ferry and the posted schedules of Angel Island Tiburon Ferry and Treasure Island Ferry. A copy is built into the app, and it refreshes from our own server (api.whenboat.com). WhenBoat is independent and isn't affiliated with or endorsed by any operator; the app says so in Settings. A delay never adds time. A suspension notice stops the countdown. How full a San Francisco Bay Ferry boat usually is comes from past passenger counts; Dec 24 to Jan 1 shows none.
+Timetables are the public GTFS feeds of San Francisco Bay Ferry and Golden Gate Ferry and the posted schedules of Angel Island Tiburon Ferry and Treasure Island Ferry. A copy is built in and refreshes from api.whenboat.com. WhenBoat is independent and isn't affiliated with or endorsed by any operator; the app says so in Settings. Late and cancelled boats are marked (511.org). A delay never adds time; a suspension stops the countdown. How full a San Francisco Bay Ferry boat usually is comes from past passenger counts.
 ```
 
-### Woodstock, iOS (3512/4000)
+### Woodstock, iOS (3583/4000)
 
 ```text
 No account, no sign-in and no demo login are needed: everything works on first launch. There are no in-app purchases.
@@ -120,15 +120,15 @@ No account, no sign-in and no demo login are needed: everything works on first l
 Woodstock by WhenBoat is a small companion to WhenBoat for one route only: the Oakland–Alameda Water Shuttle, between Alameda Landing and Jack London Square. Woodstock is the name of the shuttle's boat.
 
 SEE THE MAIN FEATURE (ABOUT 10 SECONDS)
-1. Open Woodstock. The first screen asks "Which side are you on?". Tap "I'll pick" to go straight to the main screen, or "Use my location" to let the app find the closer dock.
+1. Open Woodstock. Tap "Continue" on the first screen. If you refuse location, you switch sides yourself on the main screen. The next screens (the shuttle's alerts, sharing) can be skipped.
 2. The main screen shows when to leave for the next boat, for example "Leave here in 12 min", then a table of the boats after it. Switch direction with "Towards Oakland" and "Towards Alameda".
-Times are Pacific Time. The shuttle doesn't run on Mondays or on December 25: on those days the app says "No boats today" with the next boat, and "Full timetable" lists the next day's boats.
+Times are Pacific Time. The shuttle doesn't run on Mondays, December 25 or January 1: on those days the app says "No boats today" with the next boat, and "Full timetable" lists the next day's boats.
 
 REMIND ME TO LEAVE
 Tap "Remind me to leave". For another boat, tap it in the list or in "Full timetable" first. Tap "Set leave alert" and allow notifications. 5 minutes before the leave time (or at it, if less is left) the phone plays a short boat horn, a real recording ("Quiet" gives a silent alert). To hear it soon, raise the travel time until "Alert at" is a minute or two from now. It's a local notification, so it works with the app closed.
 
 LOCATION, PLAINLY
-• Optional. Asked only when the rider taps "Use my location" (first launch or Settings), While Using the App only. Declining is fine: the rider picks the direction and sets their own minutes.
+• Optional. Asked only after "Continue" on the first screen or from Settings, While Using the App only. Declining is fine: the rider picks the direction and sets their own minutes.
 • Used to tell which dock is closer and to estimate the walk, bike ride or drive there from a travel-time table built into the app.
 • With location in use, a row of icons picks walk, bike, drive or a custom time. The choice is remembered for each dock, on the device. Nothing about it is sent.
 • Read only while the app is on screen. Woodstock has no background location mode, no Live Activity and no On my way. Its only background mode, "fetch", refreshes the public timetable and widgets.
@@ -141,10 +141,10 @@ WHAT ELSE IS SENT, ONCE THE RIDER TURNS IT ON
 Other requests to our server fetch public ferry data and map files.
 
 LIVE BOATS
-This tab shows where the shuttle is, between its two docks, in 3D or on Apple Maps, and in a list. Positions load from our server only while the tab is open. They never change a leave time. On those days, or outside service hours, the boat may not be shown.
+This tab shows where the shuttle is, between its two docks, in 3D or on Apple Maps, and in a list. Positions load from our server only while the tab is open. They never change a leave time. When the shuttle isn't running, the boat may not be shown.
 
 DATA
-The timetable is the public GTFS feed that San Francisco Bay Ferry publishes. A copy is built into the app, and it refreshes from our own server (api.whenboat.com). Travel-time estimates come from OpenStreetMap data (© OpenStreetMap contributors, ODbL), credited in the app. Woodstock by WhenBoat is independent and isn't affiliated with or endorsed by San Francisco Bay Ferry. A delay never adds time to a leave time.
+The timetable is the public GTFS feed that San Francisco Bay Ferry publishes. A copy is built into the app, and it refreshes from our own server (api.whenboat.com). Travel-time estimates come from OpenStreetMap data (© OpenStreetMap contributors, ODbL), credited in the app. Woodstock by WhenBoat is independent and isn't affiliated with or endorsed by San Francisco Bay Ferry. Late and cancelled boats are marked, from 511.org. A delay never adds time; a suspension stops the countdown.
 ```
 
 ## Listing copy
@@ -751,7 +751,7 @@ Named after the shuttle’s boat. Woodstock by WhenBoat is an independent projec
 ferry,boat,Jack London Square,Landing,estuary,timetable,schedule,next,leave,reminder,crossing
 ```
 
-- **App Review notes:** [Woodstock, iOS](#woodstock-ios-35124000).
+- **App Review notes:** [Woodstock, iOS](#woodstock-ios-35834000).
 
 - **Privacy policy, support:** `https://whenboat.com/privacy` and
   `https://whenboat.com/support`, which name Woodstock.
@@ -784,7 +784,7 @@ Use WhenBoat's answers, with these differences:
 
 ### Reviewer notes
 
-App Store: [Woodstock, iOS](#woodstock-ios-35124000) under App Review notes for 1.4.
+App Store: [Woodstock, iOS](#woodstock-ios-35834000) under App Review notes for 1.4.
 Play: the same, when the Android app is submitted.
 
 ### Screenshots to shoot
