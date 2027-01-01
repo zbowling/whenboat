@@ -1607,7 +1607,7 @@ tile, the shortcuts or the live countdown, which stay on the next boat: only
 - **`Custom time` beside a saved place** opens the sheet's minutes, 5 to 90.
   Until the rider picks some the way in use stays, unless they gave that place
   minutes before (`MainUiState.placeMinutes`).
-- **`Where you are now`** with location off asks for it. Where Android won't ask
+- **`Current location`** with location off asks for it. Where Android won't ask
   again, or the phone's location is off, the sheet with the steps opens.
 - **Tests:** `TripEndsTest`, `EndsScreenTest` (with the `ends_*` goldens) and
   the `ends-*`, `leaving-from` and `arrive-by` scenes of the accessibility
@@ -1983,7 +1983,7 @@ place the rider).
 - **Settings, `Use my location`** (`TimingSection`, `ui/TripSettings.kt`).
   Off by default. The OS prompt (coarse + fine together, from `MainActivity`'s
   `RequestMultiplePermissions`) comes only after a tap: this switch, the first
-  run's ask, the location sheet, `Where you are now` in the `Leaving from`
+  run's ask, the location sheet, `Current location` in the `Leaving from`
   sheet, or `Closest to me` in the terminal picker. A precise grant is never
   asked for again. Whatever the answer, the section says
   what's off, with `Open Settings`: `Location is off for WhenBoat` (no
@@ -2245,7 +2245,7 @@ Symbols `directions`, drawn in the house line style), `ink2`, no label.
 | `RECEIVE_BOOT_COMPLETED` | Re-arm alerts, the widget refresh and the countdown after a reboot. |
 | `POST_PROMOTED_NOTIFICATIONS` | Android 16+: lets the leave countdown (and a trip) show as a Live Update (status-bar chip). A normal permission granted at install; riders can switch Live Updates off per app. WhenBoat only: Woodstock's manifest removes it while its countdown is off. |
 | `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_LOCATION` | WhenBoat only: the On my way trip's one `location` foreground service, started from the visible app after the rider's tap, stopped by the gate. Woodstock's manifest removes both. Play's foreground-service declaration is still to write. |
-| `ACCESS_COARSE_LOCATION` + `ACCESS_FINE_LOCATION` | `Use my location` (`Estimate from my location` before the commute model), off by default: asked together, only after a tap (setup's `Use my location`, the switch in Settings, the location sheet, `Where you are now` in the `Leaving from` sheet, or `Closest to me` in the terminal picker), never at launch. One-shot fixes while the app is visible; in WhenBoat, also continuous fixes during an On my way trip the rider started (the `location` foreground service above). Precise location is needed for walking: approximate (about 3 km²) always fails the 300 m radius. Both flavors. |
+| `ACCESS_COARSE_LOCATION` + `ACCESS_FINE_LOCATION` | `Use my location` (`Estimate from my location` before the commute model), off by default: asked together, only after a tap (setup's `Use my location`, the switch in Settings, the location sheet, `Current location` in the `Leaving from` sheet, or `Closest to me` in the terminal picker), never at launch. One-shot fixes while the app is visible; in WhenBoat, also continuous fixes during an On my way trip the rider started (the `location` foreground service above). Precise location is needed for walking: approximate (about 3 km²) always fails the 300 m radius. Both flavors. |
 
 `uses-feature` `android.hardware.location.gps` and `.network` are
 `required="false"`. Never `ACCESS_BACKGROUND_LOCATION`, no location

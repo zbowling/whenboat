@@ -29,7 +29,7 @@ answer, or on a widget, the watch, the Live Activity or an intent
 - **Journey line**
   ([commute-model.md](../../../docs/domain/commute-model.md#the-journey-line)):
   the words are `ClockState.youLine(from:)`, the engine's `Journey.youLine`.
-  WhenBoat shows them under `Where you are now` (`EndsRoute`). Woodstock draws
+  WhenBoat shows them under `Current location` (`EndsRoute`). Woodstock draws
   them with `YouRow`, and has `FadingDots` after TO
   ([platforms/apple.md](../../../docs/platforms/apple.md#the-journey-line)).
   In WhenBoat the line is a button that speaks its own words, and FROM speaks

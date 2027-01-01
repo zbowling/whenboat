@@ -7,7 +7,7 @@ The rules are in [travel-time.md](../../../../../../../../../docs/domain/travel-
 
 ## Privacy
 
-- Location is off until the rider turns it on (`useLocation`). Android's question, for approximate and precise together, comes only after a tap: `Use my location` in setup, the switch in Settings, the location sheet, `Where you are now` in the `Leaving from` sheet, or `Closest to me` in the terminal picker.
+- Location is off until the rider turns it on (`useLocation`). Android's question, for approximate and precise together, comes only after a tap: `Use my location` in setup, the switch in Settings, the location sheet, `Current location` in the `Leaving from` sheet, or `Closest to me` in the terminal picker.
 - Never `ACCESS_BACKGROUND_LOCATION`, and no Google Play services for location.
 - Single readings, only while the app is visible. The one exception is a trip the rider started, inside `TripService`.
 - [LocationSource.kt](LocationSource.kt) is the only file that sees `android.location.Location`.

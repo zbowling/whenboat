@@ -999,7 +999,7 @@ browser unless you turn on More exact times.`, `Use my location` and
   it. Either button records `wb:asked` and the card never returns. A visit
   from a share link shows no card, only `Set where you're leaving from`
   above FROM (`#set-from`). `Use my location` (`#use-location`) shows on a page with no trip yet. A migrated rider whose location was off sees the card once.
-- **Fallbacks.** Refused: nothing asks again by itself. `Where you are now` in the
+- **Fallbacks.** Refused: nothing asks again by itself. `Current location` in the
   `Leaving from` sheet, and the greyed mode row beside a typed time, open the location sheet
   ([mode-picker.md](../design/mode-picker.md#with-location-off)); Settings shows `Location is off for WhenBoat` with the help line.
   A long way from every terminal, or outside the table: after the rider's

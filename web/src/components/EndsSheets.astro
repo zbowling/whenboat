@@ -111,27 +111,29 @@ const sheets = [
       <h3 class="group-h ends-ask" data-i18n={`engine:${s.where}`}>
         {t(s.where)}
       </h3>
-      <ul class="places" data-places />
-      <button type="button" class="pin-row" data-pin>
-        <svg
-          width="20"
-          height="20"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="1.9"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-          aria-hidden="true"
-        >
-          <path d="M12 21s7-6.2 7-11.5a7 7 0 1 0-14 0C5 14.8 12 21 12 21Z" />
-          <circle cx="12" cy="9.5" r="2.5" />
-        </svg>
-        <span data-i18n="engine:ends.findPlace">{t("ends.findPlace")}</span>
-      </button>
-      <p class="ends-offline" data-offline data-i18n="engine:ends.offline" hidden>
-        {t("ends.offline")}
-      </p>
+      <div class="place-group">
+        <ul class="places" data-places />
+        <button type="button" class="pin-row" data-pin>
+          <svg
+            width="20"
+            height="20"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.9"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M12 21s7-6.2 7-11.5a7 7 0 1 0-14 0C5 14.8 12 21 12 21Z" />
+            <circle cx="12" cy="9.5" r="2.5" />
+          </svg>
+          <span data-i18n="engine:ends.findPlace">{t("ends.findPlace")}</span>
+        </button>
+        <p class="ends-offline" data-offline data-i18n="engine:ends.offline" hidden>
+          {t("ends.offline")}
+        </p>
+      </div>
       {s.id === "by" && (
         <div class="ends-result" data-result role="status">
           <p>

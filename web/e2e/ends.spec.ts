@@ -1065,7 +1065,7 @@ for (const { width, text } of [
     await openBoard(page, { path: LINK });
     await answerFix(page, NEAR_GATE);
     await page.evaluate((px) => document.documentElement.style.setProperty("font-size", `${px}px`, "important"), text);
-    await expect(page.locator("#from-end")).toContainText("Where you are now");
+    await expect(page.locator("#from-end")).toContainText("Current location");
     await expect(page.locator("#you > #directions")).toBeVisible();
     const hits = await page.evaluate(() => {
       const grid = (id: string, inset: number) => {

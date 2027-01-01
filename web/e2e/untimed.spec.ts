@@ -49,7 +49,7 @@ test("a boat's estimate is heard before its arrival, which is all its row says",
   );
 });
 
-test("no modes and no dots until they set an end; `Where you are now` asks, inside the tap", async ({ page }) => {
+test("no modes and no dots until they set an end; `Current location` asks, inside the tap", async ({ page }) => {
   await stubGeolocation(page, { state: "prompt" });
   await serveTravelTable(page);
   await openBoard(page, { path: LINK, unset: true });
@@ -57,9 +57,10 @@ test("no modes and no dots until they set an end; `Where you are now` asks, insi
   await expect(page.locator("#you")).toBeHidden();
   expect(await geoCalls(page)).toEqual([]);
   await setFrom(page).click();
-  await leaving(page)
-    .getByRole("button", { name: /^Where you are now/ })
-    .click();
+  const here = leaving(page).getByRole("button", { name: /^Current location/ });
+  await expect(here).toHaveAttribute("aria-pressed", "false");
+  await here.click();
+  await expect(here).toHaveAttribute("aria-pressed", "true");
   await expect.poll(() => geoCalls(page)).toHaveLength(1);
   expect((await geoCalls(page))[0]!.activation).toBe(true);
   await answerFix(page, NEAR_GATE);
@@ -70,14 +71,14 @@ test("no modes and no dots until they set an end; `Where you are now` asks, insi
   );
 });
 
-test("refused in the browser: `Where you are now` says how to allow it, and doesn't ask", async ({ page }) => {
+test("refused in the browser: `Current location` says how to allow it, and doesn't ask", async ({ page }) => {
   await stubGeolocation(page, { state: "denied" });
   await seedStorage(page, tripStorage({ route: ROUTE }));
   await openBoard(page);
   await expect(headline(page)).toHaveText("Departs in 32 min");
   await setFrom(page).click();
   await leaving(page)
-    .getByRole("button", { name: /^Where you are now/ })
+    .getByRole("button", { name: /^Current location/ })
     .click();
   await expect(page.locator("#location-how")).toBeVisible();
   await expect(sheet(page).getByRole("button", { name: "Use my location" })).toBeHidden();

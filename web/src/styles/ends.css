@@ -162,28 +162,37 @@
 }
 
 /* ---------- the sheets ---------- */
+/* The places are one group: each has a radio mark. Finding another is the
+   last row, in blue with a pin, since it is an action and not a choice. */
+.place-group {
+  margin-top: 10px;
+  padding-inline: 14px;
+  border-radius: 14px;
+  background: var(--panel);
+}
+
 .ends .pin-row {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
   width: 100%;
-  min-height: 48px;
-  margin-top: 10px;
-  padding: 0 14px;
+  min-height: 52px;
+  padding: 6px 0;
   border: 0;
-  border-radius: 14px;
-  background: var(--panel);
+  background: none;
   color: var(--blue);
   font: inherit;
   font-weight: 600;
   text-align: start;
 }
 
+.pin-row svg {
+  flex: none;
+  width: 22px;
+}
+
 .ends-offline {
-  margin-top: 10px;
-  padding: 12px 14px;
-  border-radius: 14px;
-  background: var(--panel);
+  padding: 12px 0;
   line-height: 1.4;
 }
 
@@ -196,7 +205,12 @@
 .places li {
   display: flex;
   align-items: center;
-  border-bottom: 1px solid var(--rule);
+}
+
+.places li + li,
+.places:not(:empty) ~ .pin-row,
+.places:not(:empty) ~ .ends-offline {
+  border-top: 1px solid var(--rule);
 }
 
 .places .icon-btn {
@@ -208,8 +222,9 @@
   position: relative;
   flex: 1;
   min-width: 0;
-  min-height: 50px;
-  padding: 6px 28px 6px 0;
+  min-height: 52px;
+  padding-block: 6px;
+  padding-inline: 34px 8px;
   border: 0;
   background: none;
   color: var(--ink);
@@ -232,17 +247,21 @@
   font-size: 0.8125rem;
 }
 
-/* The chosen one's check, drawn: the button says it is pressed. */
-.place[aria-pressed="true"]::after {
+/* The radio mark, drawn: the button says whether it is pressed. */
+.place::before {
   content: "";
   position: absolute;
-  inset-inline-end: 8px;
-  top: calc(50% - 9px);
-  width: 6px;
-  height: 12px;
-  border: solid var(--blue);
-  border-width: 0 2.5px 2.5px 0;
-  transform: rotate(45deg);
+  inset-inline-start: 0;
+  top: calc(50% - 11px);
+  box-sizing: border-box;
+  width: 22px;
+  height: 22px;
+  border: 2px solid var(--control);
+  border-radius: 50%;
+}
+
+.place[aria-pressed="true"]::before {
+  border: 7px solid var(--blue);
 }
 
 .ends-modes {

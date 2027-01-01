@@ -712,7 +712,7 @@
     "ends.setBy": "Set arrive by time",
     "ends.from": "Leaving from",
     "ends.by": "Arrive by",
-    "ends.here": "Where you are now",
+    "ends.here": "Current location",
     "ends.hereTurnsOn": "Turns on location",
     "ends.ownTime": "Your own time",
     "ends.pinned": "Pinned spot",

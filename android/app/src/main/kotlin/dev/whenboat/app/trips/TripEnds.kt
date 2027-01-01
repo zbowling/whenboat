@@ -65,7 +65,7 @@ data class PlaceChoice(
     val minutes: Int? = null,
 )
 
-/** What the rider chose above a FROM terminal. No choice is `Where you are now`, or their typed time. */
+/** What the rider chose above a FROM terminal. No choice is `Current location`, or their typed time. */
 sealed interface FromChoice {
     /** The ×: no place and no time, until they choose again. */
     data object None : FromChoice

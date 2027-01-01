@@ -154,7 +154,7 @@ test("far from every grid: counts to the boat, the distance with no leg, no dire
   await expect(page.locator("#directions")).toBeHidden();
   await expect(youText(page)).toHaveText("You · 7.1 mi away");
   // The pin on the row above stands for the rider.
-  await expect(page.locator("#from-end-title")).toHaveText("Where you are now");
+  await expect(page.locator("#from-end-title")).toHaveText("Current location");
   await expect(you(page).locator(".you-leg")).toBeHidden();
   await expect(from(page)).toHaveAccessibleDescription("7.1 miles away in a straight line");
   // The reminder sheet says why too, never `Time to leave now` for a boat out of reach.
