@@ -92,7 +92,7 @@ class EndsController(
         update { it.leaving(from, choice) }
     }
 
-    /** `Where you are now`; the screen turns location on when it is off. */
+    /** `Current location`; the screen turns location on when it is off. */
     fun leaveFromHere() {
         val from = from ?: return
         leave(null)

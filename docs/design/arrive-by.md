@@ -48,15 +48,15 @@ One choice per FROM terminal, kept on the device:
 
 | Choice | Row | Minutes | Headline |
 |---|---|---|---|
-| Where you are now | `Where you are now`, with the `You` line's distance and directions | The estimate from the fix, as before | `Leave here in` |
+| Current location | `Current location`, with the `You` line's distance and directions | The estimate from the fix, as before | `Leave here in` |
 | A saved place | Its name, or `Pinned spot` | `placeMinutes`, `to` | `Leave Home in`, or `Leave in` |
 | Their own minutes | `Your own time` | The terminal's typed time, as in Settings | `Leave here in` |
 | Their usual time | `Your usual time` | The time learned from their trips, with location off and none typed | `Leave here in` |
 | Cleared (×) | The blue text | None: the untimed answer | `Departs in` |
 
-- With location in use and nothing chosen, the row is `Where you are now`.
+- With location in use and nothing chosen, the row is `Current location`.
   With location off and no typed or learned time, it is the blue text: that
-  opens the sheet, whose `Where you are now` row turns location on. The greyed
+  opens the sheet, whose `Current location` row turns location on. The greyed
   mode row shows only once FROM has a typed or learned time.
 - `Custom time` chosen with nothing typed counts with the default 10 minutes
   while location is on, as Settings shows it.
@@ -121,6 +121,10 @@ place back.
 
 Each sheet asks in the order a rider decides.
 
+The places are one group, each with a radio mark: a ring, filled for the one in
+use. With nothing set every ring is empty. `Find an address or drop a pin` is the group's last row, in
+blue with a pin and no ring, since it is an action and not a choice.
+
 In **Leaving from** each tap applies at once. **Arrive by** is a draft until
 `Done`: Close, Esc or Back puts back the time, the place and the minutes there
 were. A pin added or a place removed in the sheet stays. `Done` is off while the
@@ -128,7 +132,7 @@ chosen place has no minutes.
 
 **Leaving from.** First `How are you getting to the ferry?`: `Walk`, `Bike`,
 `Drive` or `Custom time`, each glyph over its label. Then `Where are you leaving
-from?`: `Where you are now`, the saved places, `Find an address or drop a pin`. The way
+from?`: `Current location`, the saved places, `Find an address or drop a pin`. The way
 sets the words and the minutes of every place in the list, the place chosen next
 and a new pin. A place with no walking time says `Too far to walk` when another way
 has one, else `Set the minutes`.

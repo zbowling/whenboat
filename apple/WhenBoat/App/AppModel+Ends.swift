@@ -133,7 +133,7 @@ extension AppModel {
         updateEnds { $0.leave(from: from, choice) }
     }
 
-    /// `Where you are now`: a tap that may turn location on and ask for it.
+    /// `Current location`: a tap that may turn location on and ask for it.
     func leaveFromHere() {
         leave(nil)
         guard let from = state?.from.id else { return }

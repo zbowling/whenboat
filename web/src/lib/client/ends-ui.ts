@@ -81,7 +81,7 @@ export interface EndsDeps {
   /** The time to offer when the one set can't be met. */
   instead(arriveBy: ArriveBy): number | null;
   location: { supported: boolean; on(): boolean };
-  /** `Where you are now`, inside the tap: the browser may ask only now. */
+  /** `Current location`, inside the tap: the browser may ask only now. */
   useHere(): void;
   /** The rider's setting for getting to a terminal, and a new one. */
   way(terminal: string): string;

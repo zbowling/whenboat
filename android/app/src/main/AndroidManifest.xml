@@ -18,7 +18,7 @@
     <uses-permission android:name="android.permission.POST_PROMOTED_NOTIFICATIONS" />
     <!-- `Use my location` (docs/domain/travel-time.md, "Opt-in and permissions"): optional,
          and Android's own question comes only after a tap (setup's `Use my location`, the
-         switch in Settings, the location sheet, `Where you are now` in the `Leaving from`
+         switch in Settings, the location sheet, `Current location` in the `Leaving from`
          sheet or `Closest to me`). One-shot fixes while the app is visible, from the platform
          LocationManager (no Play services); the position stays in memory and is never stored
          or logged. It is sent only with `More exact

@@ -75,7 +75,7 @@ public struct PlaceChoice: Codable, Hashable, Sendable {
     }
 }
 
-/// What the rider chose above a FROM terminal. No choice is `Where you are now`, or their typed time.
+/// What the rider chose above a FROM terminal. No choice is `Current location`, or their typed time.
 public enum FromChoice: Codable, Hashable, Sendable {
     /// The ×: no place and no time, until they choose again.
     case none

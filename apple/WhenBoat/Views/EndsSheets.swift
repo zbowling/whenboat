@@ -112,8 +112,7 @@ struct LeavingFromSheet: View {
         Section {
             if model.location.available {
                 EndChoiceRow(
-                    title: tr("ends.here"), detail: model.locationOn ? nil : tr("ends.hereTurnsOn"), symbol: "location.fill",
-                    selected: from == .here
+                    title: tr("ends.here"), detail: model.locationOn ? nil : tr("ends.hereTurnsOn"), selected: from == .here
                 ) {
                     if way == .other { picked = nil } else { model.chooseGettingThere(way) }
                     model.leaveFromHere()
@@ -334,11 +333,10 @@ struct ArriveBySheet: View {
             }
             if let usual {
                 EndChoiceRow(
-                    title: tr("ends.usual"), detail: tr("ends.usualFrom", ["n": "\(usual)"]), symbol: "clock.arrow.circlepath",
-                    selected: choice == .usual
+                    title: tr("ends.usual"), detail: tr("ends.usualFrom", ["n": "\(usual)"]), selected: choice == .usual
                 ) { choice = .usual }
             }
-            EndChoiceRow(title: tr("ends.terminal"), detail: tr("ends.noTime"), symbol: "ferry", selected: choice == .terminal) {
+            EndChoiceRow(title: tr("ends.terminal"), detail: tr("ends.noTime"), selected: choice == .terminal) {
                 choice = .terminal
             }
             .accessibilityIdentifier("ends-terminal")
@@ -471,7 +469,7 @@ private struct PinRow: View {
                     .accessibilityIdentifier("ends-offline")
             } else if !places.isFull {
                 let title = L10n.tr(model.lang, model.findsPlaces ? "ends.findPlace" : "ends.dropPin")
-                EndChoiceRow(title: title, symbol: "mappin.and.ellipse", selected: false, action: action)
+                EndChoiceRow(title: title, selected: nil, action: action)
                     .accessibilityIdentifier("ends-drop-pin")
             }
         }
@@ -490,7 +488,7 @@ private struct PlaceRow: View {
     var body: some View {
         let name = place.label(model.lang)
         HStack(spacing: 4) {
-            EndChoiceRow(title: name, detail: detail, symbol: "mappin", selected: selected, action: action)
+            EndChoiceRow(title: name, detail: detail, selected: selected, action: action)
                 .accessibilityIdentifier("place-\(name)")
             Button {
                 model.removePlace(place.id)
@@ -505,22 +503,23 @@ private struct PlaceRow: View {
     }
 }
 
+/// One of the choices, with a radio mark. `selected` nil: the pin row, an action in the accent color.
 private struct EndChoiceRow: View {
     @Environment(AppModel.self) private var model
     let title: String
     var detail: String?
-    let symbol: String
-    let selected: Bool
+    let selected: Bool?
     let action: () -> Void
 
     var body: some View {
         Button(action: action) {
             HStack(spacing: 12) {
                 // Stops growing at xxxLarge, as the way's glyphs do, to stay clear of the words.
-                Image(systemName: symbol).foregroundStyle(WB.accent).dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+                Image(systemName: symbol).font(.title3).foregroundStyle(selected == false ? WB.ink2 : WB.accent)
+                    .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
                     .frame(width: 24).accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(title).foregroundStyle(WB.ink)
+                    Text(title).foregroundStyle(selected == nil ? WB.accent : WB.ink)
                     if let detail {
                         Text(detail).font(.wbZone).foregroundStyle(WB.ink2)
                             .accessibilityLabel(EndsText.heard(detail, lang: model.lang))
@@ -528,15 +527,16 @@ private struct EndChoiceRow: View {
                 }
                 .fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 8)
-                if selected { Image(systemName: "checkmark").foregroundStyle(WB.accent).accessibilityHidden(true) }
             }
             .frame(maxWidth: .infinity, minHeight: WB.Metric.tapTarget, alignment: .leading)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(selected ? [.isButton, .isSelected] : .isButton)
+        .accessibilityAddTraits(selected == true ? [.isButton, .isSelected] : .isButton)
     }
+
+    private var symbol: String { selected.map { $0 ? "largecircle.fill.circle" : "circle" } ?? "mappin.and.ellipse" }
 }
 
 /// The minutes the rider sets, under what they are for.

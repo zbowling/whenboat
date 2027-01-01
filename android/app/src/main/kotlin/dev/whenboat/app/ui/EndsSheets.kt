@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
@@ -27,6 +26,8 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TimePicker
@@ -44,7 +45,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -97,7 +97,7 @@ data class EndsSheetUi(
     val now: Instant,
     val clock: ClockFormat,
     val deviceZone: String,
-    /** This device has location, so `Where you are now` can be offered. */
+    /** This device has location, so `Current location` can be offered. */
     val canLocate: Boolean = false,
     val online: Boolean = true,
     /** The pin's map has the address field. */
@@ -328,7 +328,6 @@ internal fun LeavingFromContent(
                 ChoiceRow(
                     tr(lang, "ends.here"),
                     tr(lang, "ends.hereTurnsOn").takeIf { ui.main.locationOff },
-                    WhenBoatIcons.Heading,
                     from == FromEnd.Here,
                     {
                         if (way == GettingThere.Other) picked = null else actions.onWay(way)
@@ -511,7 +510,7 @@ internal fun ArriveByContent(
                 RowRule()
             }
             ui.usual?.let {
-                ChoiceRow(tr(lang, "ends.usual"), tr(lang, "ends.usualFrom", "n" to it), WhenBoatIcons.Clock, choice == ToChoice.Usual, {
+                ChoiceRow(tr(lang, "ends.usual"), tr(lang, "ends.usualFrom", "n" to it), choice == ToChoice.Usual, {
                     draft = ToChoice.Usual
                 })
                 RowRule()
@@ -519,7 +518,6 @@ internal fun ArriveByContent(
             ChoiceRow(
                 tr(lang, "ends.terminal"),
                 tr(lang, "ends.noTime"),
-                WhenBoatIcons.Ferry,
                 choice == ToChoice.Terminal,
                 { draft = ToChoice.Terminal },
                 Modifier.testTag("ends-terminal"),
@@ -777,7 +775,7 @@ private fun PinRow(
 
         else -> {
             val label = tr(lang, if (ui.searches) "ends.findPlace" else "ends.dropPin")
-            ChoiceRow(label, null, WhenBoatIcons.Map, null, onPin, Modifier.testTag("ends-drop-pin"))
+            ChoiceRow(label, null, null, onPin, Modifier.testTag("ends-drop-pin"))
         }
     }
 }
@@ -812,7 +810,6 @@ private fun Places(
             ChoiceRow(
                 name,
                 time.minutes?.let { EndsText.minutes(it, time.mode, leg, lang) } ?: tr(lang, ui.noTime(place, time.mode, leg)),
-                WhenBoatIcons.PinFilled,
                 chosen == place.id,
                 { onChoose(place) },
                 Modifier.weight(1f).testTag("place-$name"),
@@ -829,12 +826,11 @@ private fun Places(
     }
 }
 
-/** [selected] null: a button, not one of the choices. */
+/** One of the choices, with a radio mark. [selected] null: the pin row, an action in blue. */
 @Composable
 private fun ChoiceRow(
     title: String,
     detail: String?,
-    icon: ImageVector,
     selected: Boolean?,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -854,9 +850,19 @@ private fun ChoiceRow(
             .padding(vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(icon, contentDescription = null, tint = WB.colors.blue, modifier = Modifier.size(ROW_ICON))
+        if (selected == null) {
+            Icon(WhenBoatIcons.Map, contentDescription = null, tint = WB.colors.blue, modifier = Modifier.size(ROW_ICON))
+        } else {
+            // The row is the radio button.
+            RadioButton(
+                selected,
+                onClick = null,
+                Modifier.size(ROW_ICON),
+                colors = RadioButtonDefaults.colors(selectedColor = WB.colors.blue, unselectedColor = WB.colors.ink2),
+            )
+        }
         Column(Modifier.weight(1f).padding(start = ICON_TO_TEXT), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(title, style = WB.type.body, color = WB.colors.ink)
+            Text(title, style = WB.type.body, color = if (selected == null) WB.colors.blue else WB.colors.ink)
             detail?.let {
                 Text(
                     it.forWrapping(),
@@ -865,11 +871,6 @@ private fun ChoiceRow(
                     color = WB.colors.ink2,
                 )
             }
-        }
-        if (selected == true) {
-            Icon(WhenBoatIcons.Check, contentDescription = null, tint = WB.colors.blue, modifier = Modifier.size(22.dp))
-        } else {
-            Spacer(Modifier.width(22.dp))
         }
     }
 }

@@ -712,7 +712,7 @@
     "ends.setBy": "设置到达时间",
     "ends.from": "出发地点",
     "ends.by": "最晚到达",
-    "ends.here": "你现在的位置",
+    "ends.here": "当前位置",
     "ends.hereTurnsOn": "会开启定位",
     "ends.ownTime": "自定义时间",
     "ends.pinned": "标记的地点",

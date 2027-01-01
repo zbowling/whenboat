@@ -152,7 +152,7 @@ final class LocationTests: XCTestCase, UITestSupport {
         for b in row.buttons.allElementsBoundByIndex {
             XCTAssertTrue(row.frame.insetBy(dx: -1, dy: -1).contains(b.frame), "\(b.label) is spoken where it is drawn: \(b.frame)")
         }
-        XCTAssertTrue(app.buttons["leaving-from"].label.contains("Where you are now"))
+        XCTAssertTrue(app.buttons["leaving-from"].label.contains("Current location"))
         // Directions end the You line.
         let directions = app.buttons["directions"].frame
         XCTAssertGreaterThanOrEqual(directions.height, 43.5)
@@ -391,7 +391,7 @@ final class LocationTests: XCTestCase, UITestSupport {
     }
 
     /// Location refused and no time set (docs/design/mode-picker.md "With
-    /// location off"): the answer counts to the boat, `Where you are now` and
+    /// location off"): the answer counts to the boat, `Current location` and
     /// On my way say what they need, `Open Settings` opens the Settings app,
     /// and the rider's own minutes bring the leave time back.
     func testLocationOffInvitesAndKeepsCustomTime() throws {

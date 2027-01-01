@@ -26,7 +26,7 @@ Spec: [travel-time.md](../../../docs/domain/travel-time.md). Detail:
 - iPhone and iPad only, in WhenBoat and Woodstock. Never the Mac.
 - Only a rider's tap raises the system's question, and always by turning
   `Use my location` on: on the first run, in Settings, in the location sheet, with
-  `Closest to me` or with `Where you are now`.
+  `Closest to me` or with `Current location`.
 - When In Use only. Background location runs only during a WhenBoat trip the
   rider started with On my way.
 - Outside On my way, each fix is one ask, and only while the main screen or the

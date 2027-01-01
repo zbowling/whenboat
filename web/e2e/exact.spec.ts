@@ -114,7 +114,7 @@ test("the question hides while the trip starts from a saved place, and comes bac
   await expect(page.locator("#from-end")).toContainText("Home");
   await expect(card(page)).toBeHidden();
   await page.locator("#from-end-open").click();
-  await from.getByRole("button", { name: /^Where you are now/ }).click();
+  await from.getByRole("button", { name: /^Current location/ }).click();
   await from.getByRole("button", { name: "Done" }).click();
   await expect(card(page)).toBeVisible();
 });
