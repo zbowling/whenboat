@@ -1,6 +1,6 @@
 // How a hand lets go of the 3D Bay, and wheel events from fingers and from a mouse wheel (bay-flick.ts).
 import { describe, expect, test } from "vitest";
-import { Flick, pinched, pinches, scrolls, turned } from "../src/lib/client/bay-flick";
+import { Flick, nearer, pinched, pinches, scrolls, slidden, turned } from "../src/lib/client/bay-flick";
 
 /** A hand that moves right at 600 pixels a second, heard of at uneven times. */
 function thrown(times: number[], at = (t: number) => t * 0.6) {
@@ -77,6 +77,18 @@ describe("zooming", () => {
     const one = Array.from({ length: 20 }, () => pinched(pinch((1 / 3) ** (1 / 20)))).reduce((a, b) => a + b);
     expect(1536 * Math.exp(4 * one)).toBeLessThan(0.75);
     expect(1536 * Math.exp(one)).toBeGreaterThan(100);
+  });
+  test("a zoom in goes as far near the ground as high above it", () => {
+    for (const far of [2, 20, 2000]) {
+      // As the controls move: a share of the way down to the closest they come.
+      expect(far - nearer(Math.log(1.44), far, 1) * (far - 1)).toBeCloseTo(far / 1.44);
+      expect(far - nearer(-Math.log(1.44), far, 1) * far).toBeCloseTo(far * 1.44);
+    }
+    expect(nearer(1, 1.2, 1)).toBe(1);
+    expect(nearer(1, 1, 1)).toBeLessThan(1);
+  });
+  test("fingers that slide with Command held zoom", () => {
+    expect(slidden({ deltaY: -9 })).toBeCloseTo(0.045);
   });
   test("a wheel's notch zooms by a step that shows, in any unit", () => {
     expect(turned({ deltaY: -100, deltaMode: 0 })).toBeCloseTo(0.25);

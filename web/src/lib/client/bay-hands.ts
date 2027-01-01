@@ -4,7 +4,7 @@
 import { MathUtils, Raycaster, Vector2, Vector3 } from "three";
 import { EnvironmentControls } from "3d-tiles-renderer/three";
 import { type BayCamera, LOWEST, OVER } from "./bay-camera";
-import { Flick, pinched, pinches, scrolls, turned } from "./bay-flick";
+import { Flick, nearer, pinched, pinches, scrolls, slidden, turned } from "./bay-flick";
 
 /** The controls' own numbers for what a hand is doing. */
 const [NONE, DRAG, ROTATE] = [0, 1, 2];
@@ -16,7 +16,7 @@ const STILL = 1e-6;
 const HALVES = 0.23;
 /** Half of what a wheel turns is zoomed in this many seconds: its notches are far apart. */
 const EASE = 0.04;
-/** The controls zoom by this share of the distance for each of their units. */
+/** The controls zoom by this share of the way for each of their units. */
 const UNIT = 0.0025;
 /** Nearer the horizon than this, a pixel is too much ground to move by. */
 const LEVEL = 0.1;
@@ -86,7 +86,8 @@ export function handle(canvas: HTMLCanvasElement, eye: BayCamera, hands: Hands, 
     controls.maxDistance = eye.away(eye.minZoom);
     if (pinch || wheel) {
       const now = reduced() || Math.abs(wheel) < 2e-3 ? wheel : wheel * (1 - 2 ** (-seconds / EASE));
-      controls.zoomDelta += (1 - Math.exp(-pinch - now)) / UNIT;
+      const far = before.target.distanceTo(position);
+      controls.zoomDelta += nearer(pinch + now, far, controls.minDistance) / UNIT;
       controls.needsUpdate = true;
       pinch = 0;
       wheel -= now;
@@ -162,6 +163,7 @@ export function handle(canvas: HTMLCanvasElement, eye: BayCamera, hands: Hands, 
     needsUpdate: boolean;
     readonly pivotPoint: Vector3;
     readonly pointerTracker: { setHoverEvent: (e: MouseEvent) => void };
+    _cancelDoubleTapZoom: () => void;
     _applyRotation: (x: number, y: number, around: Vector3) => void;
   };
   controls.dampingFactor = HALVES;
@@ -238,9 +240,12 @@ export function handle(canvas: HTMLCanvasElement, eye: BayCamera, hands: Hands, 
       e.stopImmediatePropagation();
       hands.start();
       const pinching = pinches(e);
-      if (pinching || !sliding(e)) {
+      const slides = !pinching && sliding(e);
+      if (!slides || e.metaKey) {
+        controls._cancelDoubleTapZoom();
         controls.pointerTracker.setHoverEvent(e);
         if (pinching) pinch += pinched(e);
+        else if (slides) pinch += slidden(e);
         else wheel += turned(e);
       } else {
         const { right, down } = slid ?? { right: 0, down: 0 };
