@@ -59,6 +59,9 @@ def check():
     assert not kinds(one(door="guessed", parts=[["door", 1, 2, 0, 2.2]])[0])["door"], "a guess that nothing leads to"
     assert not any(kinds(one(door="guessed", parts=[["door", 1, 2, 1.1, 3.2]])[0]).values()), "nor does it get steps of its own"
     assert kinds(one(parts=[["win", 1, 2, 1, 2.5], ["win", 3, 9, 1, 2.5]])[0])["win"] == 2
+    assert kinds(one(parts=[["garage", 1, 4, 0, 2.2, "aaaaaa"], ["garage", 1, 4, .5, 2.2, "bbbbbb"]])[0])["garage"] == 1, "one garage read twice"
+    assert kinds(one(sure=[0], parts=[["door", 1, 2, 0, 2.2, "101010"], ["door", 2.2, 3.2, 0, 2.2, "dddddd"]])[0])["door"] == 2, "a dark door that a second look confirmed"
+    assert kinds(one(door="guessed", sure=[0], parts=[["door", 1, 2, 0, 2.2]])[0])["door"] == 1
     many = {k: front(c, Mesh()) for k, c in CASES.items()}
     assert max(many.values()) < MOST, many
     # Each window that was read on a bay is drawn once, and none by rule.

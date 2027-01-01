@@ -169,7 +169,7 @@ def test(queue, work, out, *names):
         if job.sha(checked / f"{n}.py") != job.read(queue / n)["drawing"]:
             sys.exit(f"{n} changed while it was tested")
     running = build(work, old, squares, []) + build(work, new, squares, [checked])
-    if any(p.wait() for p in running):
+    if any([p.wait() for p in running]):  # all of them, so that none still writes when this ends
         sys.exit(f"a build failed: see the .log files in {old} and {new}")
     tiles = [f"{a}-{i}-{j}" for a, i, j in squares]
     report = dict(names=list(marks), returned=wrong, tiles={})
