@@ -35,3 +35,32 @@ with tempfile.TemporaryDirectory() as tmp:
     assert [t["seed"] for t in forms] == [1, 2, 3, 4, 5] and all(t["moved"] == 1 for t in forms), forms
     homes.compare(out, "some/model:7b")
 print("homes: ok")
+
+import numpy as np, shapely as sh
+import frame as f, homefronts
+foot = np.array(f.table(-122.25, 37.77))
+
+
+def block(x, y, wide=8., deep=12.):
+    q = sh.box(foot[0] + x, foot[1] + y, foot[0] + x + wide, foot[1] + y + deep)
+    return dict(kind="flat", seed=int(x), outline=q, parts=[(q, 0., 6., "ffffff")], middle=(q.centroid.x, q.centroid.y))
+
+
+row = [block(n * 9., 0.) for n in range(4)]
+walls = [next((a, c) for a, c, _ in homefronts.sides(b) if a[1] == c[1] == foot[1]) for b in row]
+form = dict(GOOD, a=walls[2][0].tolist(), b=walls[2][1].tolist(), ends=[-1, 7], foot=-.5, door="guessed", parts=[["win", 1, 2, 1, 2], ["door", 3, 4, 0, 2, "112233"]])
+told = homefronts.entry(form)
+assert told["parts"] == [["win", 2, 3, 1.5, 2.5]] and told["wall"] == "aabbcc" and told["faces"] == 180, told
+box = (foot[0] - 50, foot[1] - 50, foot[0] + 50, foot[1] + 50)
+# A scan may lie a little beside the map, and a wall around the corner isn't the one.
+moved = [dict(b, middle=(b["middle"][0] + 1, b["middle"][1]), parts=[(sh.transform(b["parts"][0][0], lambda p: p + [1, .5]), *b["parts"][0][1:])]) for b in row]
+for found in (row, moved):
+    assert ["seen" in b for b in homefronts.mark(found, box, [told])] == [False, False, True, False]
+assert not any("seen" in b for b in homefronts.mark(row, box, [dict(told, faces=90)]))
+assert homefronts.mark(row, (0, 0, 1, 1), [told]) == row
+again = dict(told, wall="000000")
+assert homefronts.merged([told], [again]) == [again] and len(homefronts.merged([told], [dict(again, faces=0)])) == 2
+with tempfile.TemporaryDirectory() as tmp:
+    homefronts.save([told], Path(tmp) / "homes.json")
+    assert homefronts.load(Path(tmp) / "homes.json") == [{k: told[k] for k in homefronts.LINE}]
+print("the generator's file: ok")

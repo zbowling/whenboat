@@ -58,6 +58,7 @@ Then pack the tiles for the apps ([how](../../../../domain/content-packs.md#chan
 | `fronts.py` | The fronts of a building: what it is, its windows, shopfronts, awnings, cornices and rooftop units |
 | `close.py` | A tile's four close models: the fronts, lamps, signals, parking lines and fuller trees |
 | [`review/squares.py`](review/squares.md) | Pictures of whole squares beside the aerial photo, to look for mistakes |
+| [`homefronts.py`](homefronts.py) | The real fronts of the homes in [`seen/homes.json`](photos/README.md#onto-the-map) |
 | `highways.py` | Raised roads, on the deck heights of the scan |
 | `bridge.py` | The Bay Bridge |
 | `crossings.py` | The Park Street, Fruitvale, High Street, Dennison Street and Bay Farm bridges, at the real road's width, height and bends |
@@ -193,6 +194,15 @@ python3 facades.py write LOTS WORK   # write web/brand/bay/tiles/fronts/, about 
 
 `lots.py` names the files in LOTS and the fields it uses: a lot's shape, use, year
 and floors. WORK is a scratch folder. Add tile names to do only those.
+
+After a change to a few buildings of a tile, the lots aren't needed. Run `city.mjs`, copy `city`, `detail` and `tiles` of `web/brand/bay` to OLD, pack
+the new tile, run `city.mjs` again, and then:
+
+```bash
+python3 facades.py keep OLD al-12--19   # each wall that didn't move keeps its entry
+```
+
+Run `city.mjs` once more to pack it. Walls with a paint of their own, as on landmarks and the homes of `seen/homes.json`, have their windows in the model and get none from the shader.
 
 - **Walls.** Triangles in one plane that touch or overlap are one wall, with its gable.
   A side that a neighbor covers by more than half is blank. The door is on the narrower
