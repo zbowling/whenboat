@@ -264,15 +264,17 @@ Build 4's sets were made by hand and are listed in
 
 [`web/brand/store`](../../web/brand/store) sets those screenshots in device
 frames under a headline, with the app's 3D bay behind them. `pieces.mjs`
-lists every picture: seven for iPhone, three for iPad, four for Mac, the App
+lists every picture: seven for iPhone, six for iPhone Duo (2007 × 2853),
+three for iPad, four for Mac, the App
 Store search result (3840 × 2560) and product page header (3840 × 1646),
 and Google Play's feature graphic. The words are English only.
-The `woodstock-` pictures are Woodstock's: six for iPhone, three for iPad,
+The `woodstock-` pictures are Woodstock's: six for iPhone, five for iPhone
+Duo, three for iPad,
 the search result, the header and the feature graphic, with the shuttle's
 own 3D model on the estuary.
 
-The search results and headers draw the web map's own tiles (`scan` in
-`pieces.mjs`). The finest ones come from the public API, so the script needs
+The search results, headers and iPhone Duo pictures draw the web map's own
+tiles (`scan` in `pieces.mjs`). The finest ones come from the public API, so the script needs
 a network. It prints each tile that isn't there: that picture is plainer
 than it should be.
 
@@ -286,7 +288,8 @@ the file names the scripts give (`iphone/01-answer.png`).
 `iphone/07-live-boats.png`, the Live boats tab in 3D, is taken by hand.
 So are `mac/04-map.png` (the map) and `mac/05-arrive-by.png` (Arrive by).
 Woodstock's are under `woodstock/`. Its `iphone/05-live-boats.png` and
-`iphone/06-widgets.png` are taken by hand too.
+`iphone/06-widgets.png` are taken by hand too. So are both apps' iPhone Duo
+shots, `duo/` and `woodstock/duo/`.
 
 Apple's sizes and safe areas:
 [creative assets](https://developer.apple.com/help/app-store-connect/reference/app-information/creative-assets-specifications/).
