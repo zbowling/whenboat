@@ -3,7 +3,8 @@
 homes.py flat WORK AREA I,J OUT VIDEO [from=S] [to=S] [mount=D] [lean=D] [most=N] [keep=yes]   sheets of fronts along a part of a drive, in seconds: OUT/sheet-N.jpg and OUT/homes.json.
                                                                         keep=yes saves the cut views, to put sheets together again without the video
 homes.py flat WORK AREA I,J OUT PHOTOS [most=N]                          the same from street.py's folder of public photos
-homes.py read OUT MODEL [at=N]                                          asks a model for each sheet, N at once, and writes OUT/forms.json and what it cost
+homes.py read OUT MODEL [at=N]                                          asks a model for each sheet, N at once, and writes OUT/read.json, what it cost, and OUT/forms.json
+homes.py place OUT                                                      OUT/forms.json again from OUT/read.json, without asking: each form at the home it really shows
 homes.py draw WORK AREA I,J OUT TILES                                   builds the square with those fronts in a scratch folder, TILES, and without them in TILES-before
 homes.py show WORK AREA I,J OUT TILES [most=N] [blur=yes]               OUT/show.jpg: the photo, the map before and the map after, side by side.
                                                                         Blur people and vehicles in any picture that leaves the project
@@ -354,12 +355,24 @@ def read(out, model, *rest):
         for told in lines:
             if (t := homes.get((s, told.get("n")))) and told.get("ends") and told["ends"][1] - told["ends"][0] > 2 and told.get("top", 0) - told.get("foot", 0) > 1.5:
                 forms.append(dict(told, seed=t["seed"], a=t["a"], b=t["b"], tall=t["tall"], sheet=s))
-    (out / "forms.json").write_text("[\n" + ",\n".join(json.dumps(t) for t in forms) + "\n]\n")
+    (out / "read.json").write_text("[\n" + ",\n".join(json.dumps(t) for t in forms) + "\n]\n")
     keys = "input_tokens", "cache_creation_input_tokens", "cache_read_input_tokens", "output_tokens"
     used = {k: sum(u.get(k) or 0 for _, u in made) for k in keys}
     total = dict(model=model, sheets=len(pages), homes=len(homes), read=len(forms), **used, tokens=sum(used.values()), dollars=round(sum(u["dollars"] or 0 for _, u in made), 4), seconds=round(time.time() - began, 1))
     (out / "cost.json").write_text(json.dumps(total) + "\n")
     print(json.dumps(total))
+    place(out)
+
+
+def place(out):
+    """Gives each form the home it really shows, and leaves out those that could be a neighbor's."""
+    import row
+    out = Path(out).resolve()
+    homes, forms = json.loads((out / "homes.json").read_text()), json.loads((out / "read.json").read_text())
+    kind = {b["seed"]: b["kind"] for p in out.glob("buildings-*.pkl") for b in pickle.loads(p.read_bytes())}
+    kept = row.settle([dict(t, roof="flat" if kind.get(t["seed"]) == "flat" else "pitched") for t in homes], forms)
+    (out / "forms.json").write_text("[\n" + ",\n".join(json.dumps(t) for t in kept) + "\n]\n")
+    print(len(kept), "of", len(forms), "forms surely belong to a home,", sum(t["seed"] != next(u["seed"] for u in homes if (u["sheet"], u["n"]) == (t["sheet"], t["n"])) for t in kept), "of them to another than the camera's place said")
 
 
 def dress(m, b, t):
@@ -446,6 +459,6 @@ def show(work, area, square, out, tiles, *rest):
 
 
 if __name__ == "__main__":
-    if len(sys.argv) < 4:
+    if len(sys.argv) < 3:
         sys.exit(__doc__)
-    dict(flat=flat, read=read, draw=draw, show=show)[sys.argv[1]](*sys.argv[2:])
+    dict(flat=flat, read=read, place=place, draw=draw, show=show)[sys.argv[1]](*sys.argv[2:])
