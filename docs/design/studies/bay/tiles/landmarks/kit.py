@@ -64,6 +64,12 @@ class Model:
         return [(x + r * math.cos(math.radians(start) + 2 * math.pi * i / n),
                  y + r * math.sin(math.radians(start) + 2 * math.pi * i / n), z) for i in range(n)]
 
+    def machine(self, x, y, wide, deep, low, high):
+        """A machine on a roof, as the generator's: a box with a pale lid and a dark fan."""
+        self.box(x, y, wide, deep, low - .2, high - .15, "988e7e")
+        self.box(x, y, wide + .3, deep + .3, high - .15, high, "deddd3")
+        self.box(x, y, wide * .5, deep * .5, high, high + .15, "615e55")
+
     def taper(self, x, y, r0, r1, low, high, color, n=12, start=0, top=None):
         """A round or many-sided tower, cone or spire. `r1` = 0 is a point."""
         a, b = self.ring(x, y, r0, low, n, start), self.ring(x, y, max(r1, 1e-6), high, n, start)
