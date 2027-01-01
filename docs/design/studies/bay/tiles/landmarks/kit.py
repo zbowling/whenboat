@@ -282,6 +282,8 @@ class Wall:
     def words(self, text, spot, wide, tall, color):
         """Block letters in a box: as large as fit, in rows at each line break, one below the other if the box is narrow and tall."""
         rows = [r.strip() for r in str(text).upper().split("\n")]
+        if not any(rows):
+            return
         if tall > 2.2 * wide and len(rows) == 1:
             rows = list(rows[0].replace(" ", ""))
         most = max(len(r) for r in rows)

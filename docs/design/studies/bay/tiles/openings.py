@@ -13,7 +13,7 @@ def check(t):
     """The parts as dicts, in metres on the ruler with z from the ground: kind, x0, x1, z0, z1, color and `sure`. Then the remarks, as (code, words, the part as it was read)."""
     parts, said = [], []
     for n, p in enumerate(t["parts"]):
-        q = dict(kind=p[0], x0=min(p[1:3]), x1=max(p[1:3]), z0=min(p[3:5]) - t["foot"], z1=max(p[3:5]) - t["foot"], color=p[5] if len(p) > 5 else None, sure=True, twice=n in t.get("sure", []))
+        q = dict(kind=p[0], x0=min(p[1:3]), x1=max(p[1:3]), z0=min(p[3:5]) - t["foot"], z1=max(p[3:5]) - t["foot"], color=p[5] if len(p) > 5 else None, sure=True, twice=n in t.get("sure", []), n=n)
         q["kind"] = "brick" if q["kind"] == "band" else q["kind"]  # both are another color on a part of the wall
         q["x0"], q["x1"] = max(q["x0"], t["ends"][0]), min(q["x1"], t["ends"][1])
         if q["x1"] - q["x0"] >= .2 and q["z1"] - q["z0"] >= .15 and q["kind"] in KINDS | {"entry"}:
@@ -50,6 +50,8 @@ def check(t):
             if q is not p and q["kind"] in ("door", "garage") and (p["kind"] != "garage" or q["kind"] == "garage") and "gone" not in q and shared(p, q) > .6 * area(p) and (p["kind"] in ("win", "arch") and not passage(p, parts) or p["kind"] == q["kind"] and area(p) <= area(q)):
                 say("twice", p, f"left out, a {q['kind']} is there")
                 p["gone"] = True
+                if p["kind"] == "win":
+                    q["hides"] = p
                 break
     parts = [p for p in parts if "gone" not in p]
     some = lambda *kinds: [p for p in parts if p["kind"] in kinds]
@@ -90,6 +92,8 @@ def check(t):
         for p in [p for p in some("door") if not p["twice"] and p["by"] != "steps" and not under(p, some("porch"))]:
             say("door-guess", p, "left out, nothing shows it")
             parts.remove(p)
+            if "hides" in p:
+                parts.append(p["hides"])  # the window that was read there too
         for p in [p for p in some("door") if not p["twice"]]:
             say("door-guess", p, "drawn as a recess")
             p["kind"] = "entry"

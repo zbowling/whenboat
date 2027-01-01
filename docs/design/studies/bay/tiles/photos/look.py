@@ -31,7 +31,7 @@ def doubts(t):
             middle = (p["x0"] + p["x1"]) / 2
             box = [middle - .7, middle + .7, high, min(high + 2.3, t["top"])]
         else:
-            n = min(range(len(t["parts"])), key=lambda k: abs(sum(t["parts"][k][1:3]) - p["x0"] - p["x1"]) + abs(sum(t["parts"][k][3:5]) - low - high))
+            n = p["n"]
             box = [p["x0"], p["x1"], low, high]
         if all(n is None or n != m for _, m in out):
             out.append((box, n))

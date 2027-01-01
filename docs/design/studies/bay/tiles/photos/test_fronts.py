@@ -57,6 +57,8 @@ def check():
     assert kinds(one(parts=[["door", 1, 2, 0, 2.2], ["door", 5, 6, 1.1, 3.2]])[0])["door"] == 1, "a raised door without a way to it, where another has one"
     assert kinds(one(parts=[["door", 1, 2, 1.1, 3.2]])[0])["steps"] == 1, "the only door gets steps"
     assert not kinds(one(door="guessed", parts=[["door", 1, 2, 0, 2.2]])[0])["door"], "a guess that nothing leads to"
+    both = kinds(one(door="guessed", parts=[["win", 1, 2, 0, 2.2], ["door", 1, 2, 0, 2.2]])[0])
+    assert both["win"] == 1 and not both["door"], "the window read at the same place stays when the guess goes"
     assert not any(kinds(one(door="guessed", parts=[["door", 1, 2, 1.1, 3.2]])[0]).values()), "nor does it get steps of its own"
     assert kinds(one(parts=[["win", 1, 2, 1, 2.5], ["win", 3, 9, 1, 2.5]])[0])["win"] == 2
     assert kinds(one(parts=[["garage", 1, 4, 0, 2.2, "aaaaaa"], ["garage", 1, 4, .5, 2.2, "bbbbbb"]])[0])["garage"] == 1, "one garage read twice"

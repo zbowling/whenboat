@@ -517,8 +517,7 @@ def submit(queue, work, name, *facts):
     told["spot"] = spot(mark, height, told["title"])
     told["score"] = {k: score[k] for k in ("triangles", "far_triangles", "height", "scan_height", "footprint_match", "height_error")}
     told["drawing"] = sha(job / f"{name}.py")
-    if "tokens" in facts:
-        told.setdefault("spent", []).append(dict(at=time.time(), by=by, tokens=int(facts["tokens"])))
+    told.setdefault("spent", []).append(dict(at=time.time(), by=by, tokens=int(facts["tokens"]) if "tokens" in facts else None))
     import plan
     # Whoever hands out jobs sees the old state with the claim, or the new one without.
     with plan.alone(queue):

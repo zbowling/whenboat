@@ -76,12 +76,14 @@ def claimed(folder):
 
 
 def spent(queue, since):
-    return sum(t["tokens"] for told in jobs(queue).values() for t in told.get("spent", []) if t["at"] >= since)
+    """The tokens since then. A drawing handed in without a count takes what a job usually does."""
+    told = jobs(queue)
+    return sum(usual(told) if t["tokens"] is None else t["tokens"] for v in told.values() for t in v.get("spent", []) if t["at"] >= since)
 
 
 def usual(told):
     """What a job takes, from those with a count, returns included."""
-    some = [sum(t["tokens"] for t in v["spent"]) for v in told.values() if v.get("spent")]
+    some = [sum(t["tokens"] for t in v["spent"]) for v in told.values() if v.get("spent") and all(t["tokens"] is not None for t in v["spent"])]
     return round(sum(some) / len(some)) if len(some) > 3 else TYPICAL
 
 

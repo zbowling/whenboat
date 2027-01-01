@@ -39,10 +39,10 @@ python3 T/photos/homes.py show WORK AREA I,J OUT TILES only=2-4,5-2             
 3. **Judge.** `homes.py compare OUT MODEL` shows what each model read, used, and how often it agrees with MODEL. That isn't proof. `python3 T/photos/versus.py list` and `show` put two readings side by side, the
    homes that differ most first, and `mark` and `score` keep what you saw: [Comparing two readings](../../../docs/design/studies/bay/tiles/photos/README.md#comparing-two-readings). Open at least two sheets beside `read-MODEL.json` and count for each home:
    the right house or a neighbor; door, garage and large window on the right side; gables and attic windows; a color you would call the same. Look at the doors first: the usual
-   mistakes are a tall window read as a door, and a door that was missed. More rules about doors in the question didn't help. Correct them in the form by hand where it matters.
+   mistakes are a tall window read as a door, and a door that was missed. More rules about doors in the question didn't help. Leave such a home out in step 6: a form is never corrected by hand.
 4. **`draw` and `show`** use `OUT/forms.json`, which is from the last model read. `homes.py place OUT MODEL` switches to another one without asking it again.
 5. **Look at `OUT/show.jpg`**: photo, map before, map after. Use `blur=yes` for a picture that anyone outside the project sees.
-6. **`homes.py add OUT [out=6-5,7-1]`**, when asked to put them on the map, after every home was looked at. `out=` leaves out those that stand on the wrong house. What comes after it is in
+6. **`homes.py add OUT [out=6-5,7-1]`**, when asked to put them on the map, after every home was looked at. `out=` leaves out those that stand on the wrong house or came out wrong. What comes after it is in
    [Onto the map](../../../docs/design/studies/bay/tiles/photos/README.md#onto-the-map).
 
 ## What to report
