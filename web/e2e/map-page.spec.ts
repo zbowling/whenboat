@@ -113,6 +113,31 @@ test("fingers that slide on a trackpad move the map, and a pinch or a mouse whee
   await expect(zoomOut).toBeEnabled();
 });
 
+test("a few pinches go from a street to the whole Bay", async ({ page }) => {
+  await page.goto("/map/sf?at=-0.0230,-0.0583,300,40,0");
+  const map = page.getByRole("img", { name: "3D map of San Francisco Bay" });
+  await expect(map).toBeVisible({ timeout: 25_000 });
+  const zoomOut = page.getByRole("button", { name: "Zoom out" });
+  await expect(zoomOut).toBeEnabled();
+  // As Chrome sends fingers that come together to a third of their distance: each step is marked as a whole notch.
+  for (let n = 0; n < 4; n++)
+    await map.evaluate(async (el) => {
+      const r = el.getBoundingClientRect();
+      for (let i = 0; i < 20; i++) {
+        const init = {
+          deltaY: (100 * Math.log(3)) / 20,
+          wheelDeltaY: -120,
+          ctrlKey: true,
+          bubbles: true,
+          cancelable: true,
+        };
+        el.dispatchEvent(new WheelEvent("wheel", { ...init, clientX: r.x + r.width / 2, clientY: r.y + r.height / 2 }));
+        await new Promise((done) => requestAnimationFrame(done));
+      }
+    });
+  await expect(zoomOut).toBeDisabled();
+});
+
 test("the map page opens on a place, and its buttons and keys move it", async ({ page }) => {
   const problems: string[] = [];
   page.on("pageerror", (e) => problems.push(e.message));

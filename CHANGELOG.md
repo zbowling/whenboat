@@ -700,7 +700,9 @@ Landing → Jack London Square`.
 - 3D map on the web: let go of a drag and the map glides on at the speed of your hand, then slows down evenly. It took the
   speed of one frame, so the same drag could throw it far or hardly at all.
 - 3D map on the web: two fingers that slide on a trackpad move the map, and so does a finger on a Mac's touchscreen in
-  Chrome. Both zoomed it. A pinch and the mouse wheel zoom as before.
+  Chrome. Both zoomed it.
+- 3D map on the web: a pinch on a trackpad or a Mac's touchscreen zooms with your fingers, and a few go from a street to the
+  whole Bay. Each one hardly moved it. The mouse wheel zooms faster too, and smoothly.
 - 3D map on the web: dragging no longer skips frames while closer buildings load.
 - The 3D Bay's streets look more like the real ones. Traffic signals stand on the corners, not in the middle of the street, and
   stop signs, stop lines and crosswalks are where the map has them. Street trees no longer stand in the road.

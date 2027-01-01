@@ -66,3 +66,28 @@ export function scrolls() {
     return slides;
   };
 }
+
+/** A pinch zooms this much further than the fingers go, so that a few go from a street to the whole Bay. */
+const PINCH = 2;
+/** What a wheel zooms by for each CSS pixel, and at least and at most for an event, as logarithms. */
+const [TURN, LEAST_TURN, MOST_TURN] = [0.0025, 0.08, 0.5];
+/** CSS pixels in a line and in a page, for browsers that count in those. */
+const UNITS = [1, 33, 400];
+
+/**
+ * Whether an event is two fingers that pinch on a trackpad or, in Chrome on a Mac, on the screen. Browsers send it as a
+ * wheel with Ctrl held, and Chrome marks each one as a whole notch besides, so only its size tells it from a wheel.
+ */
+export function pinches({ ctrlKey, deltaY, deltaMode }: Wheel & Pick<WheelEvent, "ctrlKey">): boolean {
+  const turns = Math.abs(deltaY) / NOTCH;
+  return (
+    ctrlKey && deltaMode === 0 && Math.abs(deltaY) < JUMP && (turns === 0 || Math.abs(turns - Math.round(turns)) > 1e-6)
+  );
+}
+/** How far a pinch zooms in, as a logarithm: a browser sends -100 times that of the fingers. */
+export const pinched = ({ deltaY }: Pick<WheelEvent, "deltaY">) => (-deltaY / 100) * PINCH;
+/** How far a mouse wheel zooms in, as a logarithm. */
+export function turned({ deltaY, deltaMode }: Pick<WheelEvent, "deltaY" | "deltaMode">) {
+  const by = Math.abs(deltaY) * (UNITS[deltaMode] ?? 1) * TURN;
+  return by && -Math.sign(deltaY) * Math.min(MOST_TURN, Math.max(LEAST_TURN, by));
+}
