@@ -119,14 +119,11 @@ def joined(count, things, ties):
 
 
 def walls(c, n, corners, homes=None):
-    """Which triangles are walls for the shader: in a paint of the map's own, or in the paint of a home of seen/homes.json beside it. The fronts of those homes have their windows in the model."""
-    import frame as f
+    """Which triangles are walls for the shader: those in a paint of the map's own. A home of seen/homes.json has its windows in the model, on the walls in its own paint and on its front in any."""
     import homefronts
     homes = homefronts.load() if homes is None else homes
     up, paint = abs(n[:, 1]) < .12, abs(c[:, None] - WALLS[None]).max(2).min(1) < .004
     middle = corners.mean(1)[:, [0, 2]] * [1, -1]
-    for t in homes:
-        paint |= (abs(c - linear(t["wall"].lstrip("#"))).max(1) < .004) & (np.hypot(*(middle - [float(v) for v in f.table(*t["at"])]).T) < 30)
     return up & paint & ~sh.contains_xy(homefronts.shown(homes), *middle.T)
 
 
@@ -387,7 +384,7 @@ def packed(number, r, crc):
 
 
 def keep(old, names):
-    """A triangle that is where it was keeps its wall, also in another color. The fronts of seen/homes.json have their windows in the model and get none from the shader."""
+    """A triangle that is where it was, in the color that it had, keeps its wall. Repainted homes, as in seen/homes.json, get none from the shader: their models have windows on every wall, and two sets would overlap."""
     import homefronts
     seen = homefronts.shown()
     global BAY
@@ -400,10 +397,10 @@ def keep(old, names):
         p, _, colors, faces, mark = was[name]
         if crc != mark or len(number) != len(faces):
             sys.exit(f"{name}: OLD has no fronts for its own model")
-        key = lambda p, faces: [tuple(sorted(map(tuple, t))) for t in np.round(p * 20)[faces].astype(int).tolist()]
-        of = dict(zip(key(p, faces), number))
+        key = lambda p, colors, faces: [tuple(sorted(map(tuple, t))) for t in np.round(np.concatenate([p * 20, colors * 255], 1)[faces]).astype(int).tolist()]
+        of = dict(zip(key(p, colors, faces), number))
         p, _, colors, faces, mark = unpack(file, part)
-        kept = np.array([of.get(k, 0) for k in key(p, faces)])
+        kept = np.array([of.get(k, 0) for k in key(p, colors, faces)])
         middle = p[faces].mean(1)
         kept[sh.contains_xy(seen, middle[:, 0], -middle[:, 2])] = 0
         used = np.unique(kept[kept > 0])

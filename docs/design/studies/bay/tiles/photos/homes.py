@@ -8,7 +8,8 @@ homes.py read OUT MODEL [at=N] [url=BASE] [key=NAME] [name=LABEL] [answer=short]
                                                                         Without url it runs the `claude` command. With it, any server that speaks OpenAI's chat format,
                                                                         also a local one, with the key from the environment variable NAME.
                                                                         LABEL takes MODEL's place in the files' names, to keep two reads by one model.
-                                                                        answer=short asks the same for a line in a shorter form, and gets another `question` number
+                                                                        answer=short asks the same for a line in a shorter form, answer=full for more kinds of parts;
+                                                                        each has its own `question` number
 homes.py ask OUT                                                        OUT/ask.txt, for an agent that reads the sheets itself and writes OUT/answers/sheet-N.txt
 homes.py take OUT MODEL                                                 the same files as `read`, out of OUT/answers
 homes.py compare OUT [MODEL]                                            what each model read and used, and how often it agrees with MODEL
@@ -62,7 +63,18 @@ n: the number of the home. x0 x1: its ends. roof: f flat, g gable, h hip. door: 
 Letters of parts: w win, a arch, d door, g garage, b bay, p porch, s steps, k brick, and ^ for a gable with only x0 x1 peak. Give a color to d, g and k only.
 Example: 3 20 790 0 620 g s d8cfc0 ffffff; ^ 20 790 890; s 90 250 0 110; d 120 215 110 330 5a2b1c; w 340 520 120 270
 """)
-QUESTIONS = dict(long=ASK, short=SHORT)
+# The same question with more to tell: a wall that hides the roof, other paint on a part of the wall, moldings, balconies and awnings.
+FULL = ASK
+for was, now in (('"roof":"flat|gable|hip",', '"roof":"flat|gable|hip","front":"plain|false","skin":"boards|shingles|stucco|brick",'),
+                 ('["brick",x0,x1,z0,z1,"rrggbb"]', '["band",x0,x1,z0,z1,"rrggbb"],["balcony",x0,x1,z0,z1],["awning",x0,x1,z0,z1,"rrggbb"],["cornice",x0,x1,z0,z1]'),
+                 ("parts: go through", """front: "false" where the wall goes up past the roof behind it to a level edge, often with a heavy molding, so that the roof can't be seen: top is then that edge. Else "plain".
+skin: what most of the wall is made of.
+parts: go through"""),
+                 (" Put parts that a tree", """ A band is a part of the wall, such as the whole ground floor, in a clearly different paint or material than "wall": a brick base, a shingled or darker upper floor. Shade is no band. A balcony is an open floor upstairs, from its floor to the top of its rail. A porch of two stories is a balcony and two porches, one roof over each floor. An awning is cloth or metal over a window or a shop's door. A cornice is a heavy molding at the top of the wall or between two floors; leave out thin ones. Put parts that a tree"""),
+                 ("at most 20", "at most 24")):
+    assert FULL.count(was) == 1, was
+    FULL = FULL.replace(was, now)
+QUESTIONS = dict(long=ASK, short=SHORT, full=FULL)
 LETTERS = dict(w="win", a="arch", d="door", g="garage", b="bay", p="porch", s="steps", k="brick")
 
 

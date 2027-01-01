@@ -98,5 +98,6 @@ assert sh.contains_xy(ground, *mid) and sh.contains_xy(ground, *(walls[2][0] * .
 import facades
 at, out = np.array([float(v) for v in homefronts.f.table(*told["at"])]), np.array([math.sin(math.radians(told["faces"])), math.cos(math.radians(told["faces"]))])
 spots = np.array([[[x, 0, -y]] * 3 for x, y in (at, at - 6 * out, at - 60 * out)])
-assert facades.walls(np.array([facades.linear(told["wall"].lstrip("#"))] * 3), np.array([[1, 0, 0]] * 3), spots, [told]).tolist() == [False, True, False], "its other walls keep the map's windows"
+look = lambda color: facades.walls(np.array([color] * 3), np.array([[1, 0, 0]] * 3), spots, [told]).tolist()
+assert look(facades.linear("123456")) == [False] * 3 and look(facades.WALLS[0]) == [False, True, True], "no second set of windows on a home that was seen"
 print("the generator's file: ok")

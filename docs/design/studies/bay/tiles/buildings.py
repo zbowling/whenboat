@@ -384,7 +384,7 @@ def pitched(m, b, z, side):
     x0, y0, x1, y1 = b["box"]
     ox, oy = b["middle"]
     c, s = math.cos(b["turn"]), math.sin(b["turn"])
-    low, high, over, color = z(b["eaves"]), z(b["eaves"] + b["rise"]), .35, b["roof"]
+    low, high, over, color = z(b["eaves"]), z(b["eaves"] + b["rise"]), 0 if b.get("flush") else .35, b["roof"]
 
     def at(x, y, h):
         return ox + (x - ox) * c - (y - oy) * s, oy + (x - ox) * s + (y - oy) * c, h

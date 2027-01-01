@@ -84,6 +84,16 @@ def check():
     assert drawn(parts=[["porch", 2, 7, 3.3, 4.4], ["win", 2.5, 4, 4.6, 5.6]])[0] == ["porch-blind"], "a porch whose door is hidden"
     low, high = (drawn(parts=[["win", 1, 2, 1, 2.5], ["win", 4, 5, z, z + 1.1]]) for z in (5.4, 6.2))
     assert low[0] == [] and len(low[1]) > len(high[1]) and high[0] == ["win-high"], "a window across the eaves"
+    # The fuller answer: an upper floor of a porch has a way to its door, a roof on posts and a rail, and a wall that hides the roof goes up past it.
+    two = [["porch", 0, 6, 2.9, 3.2], ["door", 4, 5, 0, 2.4, "112233"], ["door", 4, 5, 3.3, 5.3, "112233"]]
+    assert kinds(one(parts=two)[0])["door"] == 1 and kinds(one(parts=[*two, ["balcony", 0, 6, 3.3, 4.3]])[0])["door"] == 2, "a door to a balcony"
+    assert drawn(parts=[["band", 0, 10, 0, 2, "884433"], ["awning", 1, 4, 2.2, 2.8, "226644"], ["cornice", 0, 10, 5.4, 5.9]])[0] == []
+    highs = []
+    for front_ in ("plain", "false"):
+        m = Mesh()
+        front(dict(CASES["6-5", "G"], ends=[0, 8], foot=0, top=8, tall=6, over=[1.5, 0], front=front_, gables=[], parts=[]), m)
+        highs.append(np.concatenate(m.p).reshape(-1, 3)[:, 2].max() * f.SCALE / f.TALL if m.p else 0)
+    assert highs[0] == 0 and abs(highs[1] - 8) < .01, highs
     print("fronts: ok,", sum(many.values()) // len(many), "triangles each,", max(many.values()), "at most")
 
 

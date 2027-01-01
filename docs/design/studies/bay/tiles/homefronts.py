@@ -9,7 +9,8 @@ import dress, frame as f, fronts
 
 FILE = Path(__file__).resolve().parent / "seen/homes.json"
 NEAR, TURN = 3., 12  # a wall fits within this many metres and degrees
-LINE = ["at", "faces", "wide", "top", "roof", "wall", "trim", "door", "sure", "gables", "parts"]
+SKINS = {"boards", "shingles", "stucco", "brick"}  # what a wall is made of, which nothing draws yet
+LINE = ["at", "faces", "wide", "top", "roof", "front", "skin", "wall", "trim", "door", "sure", "gables", "parts"]
 
 
 def entry(form):
@@ -22,7 +23,8 @@ def entry(form):
     told = dict(at=[round(float(v), 6) for v in f.degrees(*(a + b) / 2)], faces=round(math.degrees(math.atan2(along[1], -along[0])) % 360), wide=r(x1 - x0), top=r(form["top"] - low),
                 roof=form.get("roof", "flat"), wall=(form.get("wall") or "e3dccf").lstrip("#"), trim=(form.get("trim") or "e3dccf").lstrip("#"),
                 gables=[[r(g[0] - x0), r(g[1] - x0), r(g[2] - low)] for g in form.get("gables", [])], parts=parts)
-    return told | ({"door": "guessed"} if form.get("door") == "guessed" else {}) | ({"sure": form["sure"]} if form.get("sure") else {})
+    return told | ({"door": "guessed"} if form.get("door") == "guessed" else {}) | ({"sure": form["sure"]} if form.get("sure") else {}) | (
+        {"front": "false"} if form.get("front") == "false" else {}) | ({"skin": form["skin"]} if form.get("skin") in SKINS else {})
 
 
 def load(path=None):
@@ -89,6 +91,8 @@ def mark(found, box, homes=None):
         # A corner house can have two fronts. The first paints the walls that no front shows.
         before = out[n].get("seen", [])
         out[n] = dict(out[n], side=before[0]["wall"] if before else t["wall"], seen=[*before, dict(t, a=a, b=c, tall=high, ends=[0, t["wide"]], foot=0)])
+        if t.get("front") == "false":
+            out[n]["flush"] = True  # no eaves that would stick out of a wall that hides the roof
     return out
 
 

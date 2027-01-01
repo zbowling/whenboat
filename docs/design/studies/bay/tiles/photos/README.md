@@ -166,6 +166,7 @@ Two models that agree can both be wrong, so the photo decides. `test_look.py` ch
 Both are experiments, and a normal run uses neither.
 
 - `homes.py read OUT MODEL name=LABEL answer=short` asks the same question for a shorter answer: whole centimetres in a fixed order, and a letter for each kind of part. Code turns it into the usual form. `cost-LABEL.json` counts the letters of the answers and the lines that couldn't be used.
+- `answer=full` asks for more: a wall that hides the roof, another color on a part of the wall, moldings, balconies, awnings, and what the wall is made of.
 - [`look.py`](look.py) cuts a small picture of each opening that `openings.py` changed or couldn't explain, puts up to 40 on one sheet, and asks for one letter each. What the model can't tell stays as it was, and the first reading is kept.
 
 ### Onto the map
@@ -177,6 +178,7 @@ beside its photo first, correct it in `OUT/forms.json`, and take out a front tha
 |---|---|
 | `at`, `faces` | The middle of the wall as longitude and latitude, and the compass direction it faces. A build takes the nearest wall within 3 m and 12 degrees, and prints a line when there is none |
 | `wide`, `top`, `roof` | How wide the front was read, and how high its eaves are over the ground, in metres |
+| `front`, `skin` | `false` where the wall hides the roof behind it, and what the wall is made of, which nothing draws yet |
 | `wall`, `trim` | Colors |
 | `door` | `guessed` if nobody saw the front door |
 | `sure` | The numbers of parts, from 0, that a second look confirmed. `openings.py` doesn't change what they are |
