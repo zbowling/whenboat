@@ -1,3 +1,4 @@
+import CoreGraphics
 import Foundation
 
 // Where each dot and name goes on the terminal picker's map: which terminals
