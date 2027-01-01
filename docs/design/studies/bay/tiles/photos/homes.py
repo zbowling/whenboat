@@ -16,6 +16,8 @@ homes.py show WORK AREA I,J OUT TILES [most=N | only=S-N,S-N] [blur=yes]   OUT/s
                                                                         for some homes or for the ones named by sheet and number.
                                                                         Blur people and vehicles in any picture that leaves the project
 
+homes.py add OUT                                                        puts OUT/forms.json in seen/homes.json, which every build of the map reads
+
 README.md beside this file has the form. Homes within 400 m of a drive's first and last point, and of the parts that VIDEO's .skip.json hides, are left out: a drive often starts at somebody's home."""
 import base64, json, math, os, pickle, re, subprocess, sys, tempfile, time, zlib
 from concurrent.futures import ThreadPoolExecutor
@@ -24,7 +26,7 @@ import cv2, numpy as np, shapely as sh
 
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE.parent), str(HERE), str(HERE.parent / "review")]
-import buildings, frame as f, front, job
+import frame as f, front, homefronts, job
 
 front.PX, front.OVER = 32, 2.5  # a home needs fewer pixels than a shop, and more around it: a camera's place is off by metres
 AWAY = 400  # metres from a drive's ends, and from the parts that its .skip.json hides
@@ -51,66 +53,38 @@ Colors are the paint in sunlight, not in shade. Leave out a home whose front is 
 Before you answer, check each line: no door with wall under it, no window that reaches the ground, no garage narrower than 2 m, and every part between the ends."""
 
 
-def built(work, area, square, out, tiles=None, change=None):
-    """Runs build.py on one square. Without `tiles` it stops once it knows the buildings and returns them."""
+def built(work, area, square, out, tiles=None, homes=None):
+    """Runs build.py on one square, with the homes of a file like seen/homes.json, or with that one. Without `tiles` it stops once it knows the buildings and returns them."""
     path = out / f"buildings-{area}-{square.replace(',', '-')}.pkl"
     if tiles is None and path.exists():
         return pickle.loads(path.read_bytes())
-    code = ("import sys,runpy;sys.path[:0]=[{0!r},{1!r}];import homes;homes.hook({2!r},{3});sys.argv=['build.py',{4!r},{5!r},{6!r},{7!r},{8!r}];"
-            "runpy.run_path({0!r}+'/build.py',run_name='__main__')").format(str(HERE.parent), str(HERE), str(path), repr(str(change)) if change else None, str(work / "data"), str(work / "scans"), str(tiles or out / "none"), area, square)
+    code = ("import sys,runpy;sys.path[:0]=[{0!r},{1!r}];import homes;{2};sys.argv=['build.py',{3!r},{4!r},{5!r},{6!r},{7!r}];"
+            "runpy.run_path({0!r}+'/build.py',run_name='__main__')").format(str(HERE.parent), str(HERE), "pass" if tiles else f"homes.stop({str(path)!r})", str(work / "data"), str(work / "scans"), str(tiles or out / "none"), area, square)
     (tiles or out / "none").mkdir(parents=True, exist_ok=True)
     if not (edge := work / "data/inland.wkt").exists():
         # Only make.py, with every area's maps, can tell where land goes on without tiles. This says nowhere near; make.py writes over it.
         edge.write_text("MULTILINESTRING ((900000 900000, 900100 900000))")
-    done = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True)
-    if not path.exists() or done.returncode:
+    done = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, env=dict(os.environ, BAY_HOMES=str(homes or homefronts.FILE)))
+    if done.returncode or tiles is None and not path.exists():
         sys.exit(done.stderr[-2000:])
+    print("".join(line + "\n" for line in done.stdout.splitlines() if line.startswith("no wall")), end="")
     return pickle.loads(path.read_bytes()) if tiles is None else None
 
 
-def hook(path, change):
-    """Inside build.py: saves its buildings and stops, or draws the fronts that were read."""
+def stop(path):
+    """Inside build.py: saves its buildings and ends."""
     import close
-    if change is None:
-        def stop(world, grid, box, found, *rest):
-            Path(path).write_bytes(pickle.dumps(found))
-            os._exit(0)
-        close.build = stop
-        return
-    told, plain_draw = {t["seed"]: t for t in json.loads(Path(change).read_text())}, buildings.draw
 
-    def draw(m, b, plain=False):
-        t = told.get(b["seed"])
-        plain_draw(m, dict(b, side=t["wall"]) if t else b, plain)
-        if t and not plain:
-            dress(m, b, t)
-    buildings.draw = draw
-    import fronts
-    plain_dress = fronts.dress
-
-    def closer(m, put, b, kind, grid, level, over, facing, shops=()):
-        if not (t := told.get(b["seed"])):
-            return plain_dress(m, put, b, kind, grid, level, over, facing, shops)
-        line = sh.LineString([t["a"], t["b"]]).buffer(2)
-        # No windows by rule on the wall that was read, and no door by rule anywhere.
-        return plain_dress(m, put, dict(b, side=t["wall"]), kind, grid, level, lambda b, x, y: np.where(sh.contains_xy(line, x, y), 999, over(b, x, y)), lambda *a: False, shops)
-    fronts.dress = closer
-
-
-def sides(b):
-    """A building's walls as (left end, right end, foot, top), seen from outside."""
-    import fronts
-    for area, low, high, _ in fronts.pieces(b):
-        ring = np.asarray(sh.orient_polygons(area).exterior.coords)[:, :2]
-        for a, c in zip(ring[:-1], ring[1:]):
-            if low < 1 and math.hypot(*(c - a)) > 3.5:
-                yield a, c, high
+    def build(world, grid, box, found, *rest):
+        Path(path).write_bytes(pickle.dumps(found))
+        os._exit(0)
+    close.build = build
 
 
 def street_side(b, path, shapes):
     """The wall that the drive passes: the one nearest to it that faces it with nothing in between."""
     best = None
-    for a, c, high in sides(b):
+    for a, c, high in homefronts.sides(b):
         middle, along = (a + c) / 2, (c - a) / np.linalg.norm(c - a)
         out = np.array([along[1], -along[0]])
         away = path - middle
@@ -479,116 +453,20 @@ def compare(out, base="claude-sonnet-5-6"):
         print(f"{m:32}{c['read']:>6}{len(placed(out, m)[0]):>8}{c['tokens'] or '-':>9}{'-' if c['dollars'] is None else c['dollars']:>9}{c['seconds'] or '-':>9}  {agree}")
 
 
-def over(b, a, c):
-    """What the map has above the wall from a to c: how high the triangle of wall on it is, or 0, and the slope of a roof that leans back from it."""
-    middle, along = (a + c) / 2, (c - a) / np.linalg.norm(c - a)
-    for p in b["parts"] if b["kind"] == "home" else []:
-        x0, y0, x1, y1 = p["box"]
-        cos, sin = math.cos(b["turn"]), math.sin(b["turn"])
-        d = middle - b["middle"]
-        x, y = d[0] * cos + d[1] * sin + b["middle"][0], d[1] * cos - d[0] * sin + b["middle"][1]
-        ends, sides = min(abs(y - y0), abs(y - y1)) < .2 and x0 < x < x1, min(abs(x - x0), abs(x - x1)) < .2 and y0 < y < y1
-        if ends or sides:
-            if p["kind"] == ("x" if ends else "y"):
-                return p["rise"], 0.
-            return 0., p["rise"] / (min(x1 - x0, y1 - y0) / 2 if p["kind"] == "hip" else (y1 - y0 if ends else x1 - x0) / 2)
-    return 0., 0.
-
-
-def gable(wall, u0, u1, low, rise, slope, paint, roof, here):
-    """A triangle of wall over the eaves, just before their edge, with a small roof that runs back into the one behind it. On a flat roof it stands free, and before a wider gable it is only as deep as it stands out."""
-    out, deep, mid, edge = .4, 0. if here else min(6., rise / slope) if slope else 1.5, (u0 + u1) / 2, .25
-    at, face = wall.at, wall.m.face
-    face([at(u0, low, out), at(u1, low, out), at(mid, low + rise, out)], paint)
-    face([at(u1, low, -deep), at(u0, low, -deep), at(mid, low + rise, -deep)], paint)
-    face([at(u0, low, 0), at(u1, low, 0), at(u1, low, out), at(u0, low, out)], paint)
-    drop = edge * rise / (mid - u0)
-    face([at(u0 - edge, low - drop, out + edge), at(mid, low + rise + .05, out + edge), at(mid, low + rise + .05, -deep), at(u0 - edge, low - drop, -deep)], roof)
-    face([at(mid, low + rise + .05, out + edge), at(u1 + edge, low - drop, out + edge), at(u1 + edge, low - drop, -deep), at(mid, low + rise + .05, -deep)], roof)
-
-
-def dress(m, b, t):
-    """The parts of a front on the wall it was read for."""
-    from landmarks import kit
-    a, c = np.array(t["a"]), np.array(t["b"])
-    foot = float(f.stand(*b["middle"], b["base"]))
-    wall = kit.Wall(kit.Model(m, 0, 0, foot, 0), a, c)
-    (x0, x1), low, top = t["ends"], t["foot"], t["top"]
-    x = lambda v: min(1, max(0, (v - x0) / (x1 - x0))) * wall.long
-    here, slope = over(b, a, c)
-    grow = t["tall"] / (top - low)
-    if t.get("gables") and not here and not slope:
-        grow = min(1.1, grow)  # the scan has the wall behind a free gable as high as the gable is, or nearly
-    eaves = min(t["tall"], (top - low) * grow)
-    z = lambda v: max(0, (v - low) * grow)
-    trim, paint = t.get("trim") or "f0ebe0", t["wall"]
-    # Each gable: its ends, its height over the eaves as read and as drawn, and the wall that its windows lie on.
-    gables = []
-    for g0, g1, peak in t.get("gables", []):
-        u0, u1 = x(g0), x(g1)
-        if here and u1 - u0 > .6 * wall.long:
-            gables.append((0, wall.long, peak - top, here, wall))
-        elif u1 - u0 > 1.2:
-            rise = min((peak - top) * grow, .6 * (u1 - u0))
-            gable(wall, u0, u1, eaves, rise, slope, paint, b.get("roof") or b["parts"][0][3], here)
-            gables.append((u0, u1, peak - top, rise, kit.Wall(wall.m, a + wall.n * .4, c + wall.n * .4)))
-    gables.sort(key=lambda g: g[1] - g[0])  # a window goes on the smallest gable around it
-    parts = sorted((p for p in t["parts"] if len(p) > 4 and not (p[0] == "door" and t.get("door") == "guessed")), key=lambda p: p[0] not in ("brick", "bay"))
-    bays = [(x(p[1]), x(p[2]), z(p[3]), z(p[4])) for p in parts if p[0] == "bay"]
-    for kind, p0, p1, q0, q1, *color in parts:
-        u0, u1, v0, v1 = x(p0), x(p1), z(q0), z(q1)
-        color = color[0].lstrip("#") if color else trim
-        if u1 - u0 < .2 or v1 - v0 < .15:
-            continue
-        if kind == "door" and (q1 - q0 < 1.5 or p1 - p0 < .5):
-            kind = "win"
-        if kind in ("win", "arch") and (q0 + q1) / 2 > top:
-            for g0, g1, read, rise, plane in gables:
-                mid, half = (g0 + g1) / 2, (g1 - g0) / 2
-                if g0 < (u0 + u1) / 2 < g1:
-                    v0, v1 = (eaves + max(.15, (q - top) / read * rise) for q in (q0, q1))
-                    # Not past the slanted edges.
-                    v1 = min(v1, eaves + rise * (1 - (max(abs(u0 - mid), abs(u1 - mid)) + .2) / half))
-                    if v1 - v0 > .3:
-                        plane.windows(dict(frame=trim), u0, u1, v0, v1, False)
-                    break
-            continue
-        if kind in ("win", "arch"):
-            if any(p < (u0 + u1) / 2 < q and r < (v0 + v1) / 2 < s for p, q, r, s in bays):
-                continue
-            wall.windows(dict(frame=trim, arch=.5 * (u1 - u0) if kind == "arch" else 0), u0, u1, v0, min(v1, t["tall"] - .1), False)
-        elif kind == "door":
-            wall.flat(u0 - .12, u1 + .12, v0, min(v1 + .12, t["tall"]), trim, 1)
-            wall.flat(u0, u1, v0, min(v1, t["tall"] - .1), color, 2)
-        elif kind == "garage":
-            wall.flat(u0 - .12, u1 + .12, 0, v1 + .12, trim, 1)
-            wall.flat(u0, u1, 0, v1, color, 2)
-        elif kind == "bay":
-            wall.bay(dict(color=paint, rows=max(1, round((v1 - v0) / 3)), n=2), u0, u1, v0, min(v1, t["tall"] - .1), False)
-        elif kind == "porch":
-            # A thin roof however tall it was read, on two posts. What hangs over a shop is an awning and has none.
-            wall.block(u0, u1, v0, min(max(v1, v0 + .2), v0 + .35), 1.4, trim)
-            for u in (u0 + .1, u1 - .1) if t.get("roof") != "flat" else ():
-                wall.m.box(*wall.at(u, 0, 1.3)[:2], .16, .16, -.3, v0, trim)
-        elif kind == "steps":
-            n = max(1, min(6, round((v1 - v0) / .3)))
-            for k in range(n):
-                wall.block(u0, u1, -.3, (v1 - v0) * (k + 1) / n, .3 * (n - k) + .3, "cfc8b9")
-        elif kind == "brick":
-            wall.flat(u0, u1, v0, v1, color, .5)
-
-
 def draw(work, area, square, out, tiles):
     work, out, tiles = (Path(p).resolve() for p in (work, out, tiles))
-    clean = json.loads((out / "forms.json").read_text())
-    for t in clean:
-        for k in ("wall", "trim"):
-            t[k] = (t.get(k) or "e3dccf").lstrip("#")
-    (out / "clean.json").write_text(json.dumps(clean))
-    (out / "none.json").write_text("[]")
+    mine = [homefronts.entry(t) for t in json.loads((out / "forms.json").read_text())]
+    homefronts.save(homefronts.merged(homefronts.load(), mine), out / "seen.json")
     with ThreadPoolExecutor(2) as pool:
-        list(pool.map(lambda a: built(work, area, square, out, *a), ((tiles, out / "clean.json"), (Path(f"{tiles}-before"), out / "none.json"))))
-    print(len(clean), "fronts drawn")
+        list(pool.map(lambda a: built(work, area, square, out, *a), ((tiles, out / "seen.json"), (Path(f"{tiles}-before"), None))))
+    print(len(mine), "fronts drawn")
+
+
+def add(out):
+    """Puts the forms in the file that the generator reads, in place of what it has for the same walls."""
+    mine, there = [homefronts.entry(t) for t in json.loads((Path(out) / "forms.json").read_text())], homefronts.load(homefronts.FILE)
+    homefronts.save(homefronts.merged(there, mine))
+    print(len(mine), "homes added to the", len(there), "in", homefronts.FILE)
 
 
 def show(work, area, square, out, tiles, *rest):
@@ -632,4 +510,4 @@ def show(work, area, square, out, tiles, *rest):
 if __name__ == "__main__":
     if len(sys.argv) < 3:
         sys.exit(__doc__)
-    dict(flat=flat, read=read, ask=asked, take=take, compare=compare, place=place, draw=draw, show=show)[sys.argv[1]](*sys.argv[2:])
+    dict(flat=flat, read=read, ask=asked, take=take, compare=compare, place=place, draw=draw, show=show, add=add)[sys.argv[1]](*sys.argv[2:])
