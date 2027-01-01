@@ -24,7 +24,7 @@ with tempfile.TemporaryDirectory() as tmp:
         ask("free", queue, name)
     ask("rank", queue, "low", 100)
     assert ask("next", queue, "by=x") == "low", "a pinned job"
-    ask("run", queue, "tokens=400000")
+    ask("run", queue, "tokens=500000")
     assert ask("next", queue, "by=x") == "high"
     assert "this run is done" in ask("next", queue, "by=x"), "two under way and a third don't fit"
     ask("free", queue, "low"), ask("free", queue, "high")

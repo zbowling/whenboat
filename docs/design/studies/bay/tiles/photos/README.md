@@ -48,7 +48,7 @@ The queue is a folder, and [`plan.py`](plan.py) decides what comes next:
 - Each job has a `priority`. It starts from [`levels.py`](levels.py): 90 on Park and Webster Streets, 85 on a historic register, 75 for public buildings, 40 for large stores and 10 for the
   rest. `plan.py rank` sets another, and 100 goes before all of them. Jobs under way aren't disturbed.
 - `plan.py next` gives an agent the most important free job. Only one agent can get a job, and a claim ends after two hours.
-- `plan.py run QUEUE tokens=NUMBER` sets a limit for a run. `next` stops when the tokens reported with `submit`, with 160,000 for each job under way, would pass it.
+- `plan.py run QUEUE tokens=NUMBER` sets a limit for a run. `next` stops when the tokens reported with `submit`, with what a job usually takes for each one under way, would pass it. That is 240,000 until four jobs have a count.
 
 [`test_plan.py`](test_plan.py) checks the order, the claims and the limit. Every agent has to see the same folder, so one computer is enough until a second one should take jobs.
 
@@ -106,6 +106,7 @@ the scan agrees with it, change the photo's `at` or `fov` and not the building.
 | Sharpness | Window panes can be counted on both test buildings at 25 mph. The shutter went from 1/500 s at 4:20 PM to 1/120 s at 4:55 PM, which smears a wall by 9 cm at that speed |
 | Photos cut of two buildings | 8 of 11 useful: level, and within 4 degrees of the middle. A tree hid the building in two, and one nearly repeated another |
 | Time | About 7 seconds a photo on a Mac, each the sharpest of three |
+| Four shops drawn from it, at the same time | 6 to 13 minutes and 236,000 tokens each, a redo of one included. The measurements passed a sign that nobody could read, so a tester has to look |
 
 ## Homes and corners
 
