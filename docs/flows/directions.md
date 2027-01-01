@@ -19,7 +19,8 @@ Full rules: [directions.md](../design/directions.md). Fixtures:
 ### Hide it when there's no way
 
 A fresh fix with no route in the rider's way hides the button. Location off,
-or a fix too old to count, keeps it.
+or a fix too old to count, keeps it. So does a pair whose boats use another
+operator's gates, which never has an estimate from here.
 [Rules](../design/directions.md#when-theres-no-button).
 
 <!-- code -->

@@ -30,7 +30,8 @@ Fixtures: `service/fixtures/reminders/`.
 ### Start from the right minutes
 
 The sheet opens with the usual time, or the armed alert's own minutes. An
-estimate from here can only make the alert earlier.
+estimate from here can only make the alert earlier, and at the terminal there is
+none.
 [Rules](../domain/travel-time.md#the-reminder-sheet-pinned-in-reminders).
 
 <!-- code -->

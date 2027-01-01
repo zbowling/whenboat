@@ -207,13 +207,14 @@ The rider starts it; it's never automatic in v1.
 | Arming a leave alert (reminder sheet, alternatives, Remind Me to Leave, the control) | iOS; Android (its live countdown) | built |
 | **Show on Lock Screen** in the reminder sheet, opened from the answer (`Remind me to leave`), for a boat within 8 hours; no alert needed | iOS; Android | built |
 | An alert armed earlier, when its boat comes within 8 hours and WhenBoat is in the foreground (`showDue`) | iOS | built |
-| An alert armed earlier, 3 hours before its leave-by, from an alarm, for the soonest alert only | Android | built |
+| An alert armed earlier, 3 hours before its leave-by, from an alarm | Android | built |
 | **Show on Lock Screen** under the Woodstock answer (the next shuttle) | Woodstock iOS, Android | built, off on both (`LiveFeatures.woodstockCountdown`, `WOODSTOCK_COUNTDOWN`): [woodstock.md](../design/woodstock.md#pending-owner-decisions) |
 
 The sailing it follows first is `follow.picked`: the answer's primary,
 the tapped row, or the alert's sailing. Arming an alert starts it, as
 today, and the leave alert notification gains an **On my way** action
-([Layer 2](#starting-a-trip)).
+([Layer 2](#starting-a-trip)). With several alerts set, only one gets a
+countdown ([One countdown at a time](#one-countdown-at-a-time)).
 
 **Not automatic.** Starting by itself (for example when the main screen
 is open near leave-by, or when the phone starts moving toward the
@@ -222,6 +223,44 @@ something on the Lock Screen, or turn on the location indicator, without
 a tap. Moving detection would also need background location or motion
 data, both excluded ([Why GPS only](#why-gps-only)). It's under
 [Later](#later) and owner decision 9.
+
+### One countdown at a time
+
+One pure function, `countdownAlert(alerts, showing, busyUntil, now) → key |
+null`, picks the alert whose countdown may show. It is the same on iOS and
+Android and pinned by `service/fixtures/live/holder.json`.
+
+- **What the rider started comes first.** While the boat of an `On my way` trip
+  or of `Show on Lock Screen` is ahead (`busyUntil`), no alert's countdown shows,
+  and one that was up gives way. For a trip, that boat is the one it is on. For
+  `Show on Lock Screen`, it is the one it was opened for, not one it rolled on
+  to.
+- **Then the soonest alert:** the soonest leave-by, then the soonest departure,
+  then the key, among the alerts that haven't sounded.
+- **An alert that sounded with its countdown up** still counts, by the same
+  order, until its own boat leaves. One that sounded with no countdown up never
+  gets one.
+- **A sooner alert set after another** takes its place. The countdown it replaced
+  can come back while its own alert is still ahead.
+- **The place is free** as soon as the first alert is removed or its boat leaves.
+  With no alert waiting, a countdown that rolled on to the next boat stays with
+  that boat ([The next-boat switch](#the-next-boat-switch-missed)).
+- **A countdown the rider swiped away or stopped** doesn't come back for its
+  boat, nor for one it had rolled on to, unless that boat's alert is set again.
+  Its alert keeps its turn until it sounds.
+- **An alert set again with other minutes** changes the countdown it has up at
+  once: the leave-by follows the alert's own travel time and `Arrive early`.
+- Woodstock's alerts start no countdown.
+
+The function says whose turn it is, not when to start. Known limits:
+
+- **The lead differs.** iOS starts a countdown for a boat within 8 hours, when
+  its alert is set or WhenBoat is next opened. Android starts it 3 hours before
+  the leave-by, by itself.
+- **On iOS the next alert's countdown waits for the app.** After the first boat
+  leaves, it appears when WhenBoat is next opened: only the app in the foreground
+  can start one. The alert itself sounds on time either way. Android sets an
+  alarm for the next alert's turn.
 
 ### The instants
 
@@ -611,6 +650,10 @@ run over 3 m/s on walk, a rough fix). In every case:
   are not stale but `none`: the same timetable content, at once.
 
 ### Ending a trip
+
+While a trip runs, the main screen keeps its FROM and TO, and a trip opened from
+outside doesn't end it
+([commute-model.md "While a trip runs"](commute-model.md#while-a-trip-runs)).
 
 | Event | Location | Activity afterwards |
 |---|---|---|
@@ -1321,8 +1364,9 @@ data refresh (`reconcile`), when WhenBoat comes to the foreground, when
 the rider taps the alert, and from a background refresh requested for the
 earlier of `nextChangeAt` and `endAt` (iOS may defer or skip it). When it
 runs at or after `endAt` it ends the activity with final content, and at
-or after `dismissAt` it ends it at once. It requests a start only for a
-boat under 8 hours away (as built). Between updates the system timers,
+or after `dismissAt` it ends it at once. It requests a start only for the
+alert whose turn it is ([One countdown at a time](#one-countdown-at-a-time))
+and a boat under 8 hours away. Between updates the system timers,
 the bar and the ring keep moving, and at `staleAt` the view switches to
 the fallback by itself, **once**. That one switch is the only change iOS
 guarantees, so the fallback is written to stay true afterwards (the
@@ -1906,8 +1950,7 @@ more than the evidence supports. Each is pinned by a test on each platform
 
 | | iOS | Android |
 |---|---|---|
-| When a countdown starts | at arming, for a boat within 8 hours (the OS limit) | 3 hours before leave-by |
-| How many at once | one per boat (two alerts, two activities) | one countdown, the soonest alert's; `Show on Lock Screen` on another boat replaces it |
+| When a countdown starts | at arming, or when WhenBoat is next opened, for a boat within 8 hours (the OS limit) | at arming or from an alarm, 3 hours before leave-by |
 | `On my way` on the Lock Screen | opens the reminder sheet (a URL never starts location) | starts the trip at once (an explicit, immutable intent to the visible app) |
 | `Stop` on the Lock Screen | on every countdown and trip | on every trip; a countdown is swiped away |
 | The bar's boat | the fill moves by itself | moves only when the notification is reposted (at most once a minute on a trip, at `nextChangeAt` otherwise) |

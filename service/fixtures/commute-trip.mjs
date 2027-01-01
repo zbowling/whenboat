@@ -1,7 +1,7 @@
 // trip/cases.json: which trip is on screen (docs/domain/commute-model.md
 // sections 1 and 2, fixture plan C): chooseTrip, the manual pick, the trip
-// memory, the default destination, the last departure, the captions and the
-// one spoken announcement.
+// memory, the default destination, picking one terminal, the last departure,
+// the captions and the one spoken announcement.
 //
 // Hand-written, like everything build.mjs emits: every expectation below was
 // worked out from the spec's rules, with the reason in its note. Nothing here
@@ -101,6 +101,9 @@ const CAPTIONS = {
 const shows = (from, to, source, caption, nextChange = null, guessed = false) => ({ from, to, source, guessed, caption: CAPTIONS[caption][0], spokenCaption: CAPTIONS[caption][1], nextChange });
 const ct = (id, note, now, input, expect) => ({ id, note, input: { catalog: CATALOG, boards: W0, timeZone: PT, now, trip: null, pick: null, located: null, memory: [], seed: null, ...input }, expect });
 
+// pickStop: Monday 5 PM on the weekday boards unless a case says otherwise. From F: V 8, S 5, M 3.
+const ps = (id, note, shown, stop, terminal, expect, over = {}) => ({ id, note, catalog: CATALOG, boards: W0, shown, stop, terminal, now: at("17:00"), timeZone: PT, ...over, expect });
+
 const look = (near, from, to, over = {}) => ({ near, from, to, picked: false, guessed: false, boatAt: null, est: null, replaces: null, ...over });
 const rl = (id, note, memory, lk, now, expect) => ({ id, note, memory, look: lk, now, timeZone: PT, expect });
 
@@ -153,6 +156,8 @@ export function tripFixtures(h) {
   // No service from the Ferry Building back to Main Street (a one-way call): the pair F → M is not in the catalog.
   const NO_F_TO_M = { ...CATALOG, pairs: CATALOG.pairs.filter((p) => !(p.from === F && p.to === M)) };
   const W0_NO_F_TO_M = W0.filter((b) => !(b.from === F && b.to === M));
+  // A terminal the timetable has boats to and none from.
+  const NOTHING_FROM_V = { ...CATALOG, pairs: CATALOG.pairs.filter((p) => p.from !== V) };
   const OLD = "alameda-seaplane-old";
   const GONE = "gone-terminal";
   const SHUTTLE = [days(BOHOL, JLS, [service(TUE, 30, "19:48")]), days(JLS, BOHOL, [service(TUE, 30, "19:30")])];
@@ -391,6 +396,8 @@ export function tripFixtures(h) {
 
         // Rule 1: a trip in progress.
         ct("trip-pins", "On the way: neither location nor a pick changes the trip.", at("17:05"), { trip: pair(F, S), located: loc(S), pick: pickOf(S, F, at("17:00"), [S]) }, shows(F, S, "trip", "trip")),
+        ct("trip-pins-closest-to-me", "On the way with no pick (`Closest to me`), found at Main Street: still the trip, and the caption is the trip's, never `NEAR YOU`.", at("17:05"), { trip: pair(F, S), located: loc(M) }, shows(F, S, "trip", "trip")),
+        ct("trip-over-the-clock", "On the way at 8:30 PM, after today's last F → S (8:10 PM). With no trip the time of day would show this morning's S → F again.", at("20:30"), { trip: pair(F, S), memory: [entry(MON, S, S, F, "07:30")] }, shows(F, S, "trip", "trip")),
 
         // Rule 4: no located terminal.
         ct("recent", "Looked at S → F at 7:30. At 8:10 with no location (off, on the boat, far away): the trip they last looked at, until 9:30.", at("08:10"), { memory: [TODAY_OUT] }, shows(S, F, "recent", "none", at("09:30"))),
@@ -1039,10 +1046,35 @@ export function tripFixtures(h) {
         { id: "nothing-known-is-catalog-order", note: "No boards at all: the first destination in the catalog's order.", catalog: CATALOG, boards: [], terminal: F, now: at("17:00"), timeZone: PT, expect: S },
         { id: "not-covered-today", note: "Today isn't covered for any pair from F; tomorrow is.", catalog: CATALOG, boards: world([MON, TUE], { [`${F}>${S}`]: { [MON]: day(MON, "notCovered", 0, null) }, [`${F}>${M}`]: { [MON]: day(MON, "notCovered", 0, null) }, [`${F}>${V}`]: { [MON]: day(MON, "notCovered", 0, null) } }), terminal: F, now: at("17:00"), timeZone: PT, expect: V },
         { id: "terminal-date-not-the-phones", note: "1:30 AM Tuesday in New York is 10:30 PM Monday Pacific: Monday's counts (V 8), not Tuesday's (where V has 1 and S 5).", catalog: CATALOG, boards: world([MON, TUE], { [`${F}>${V}`]: { [TUE]: service(TUE, 1, "21:00") } }), terminal: F, now: "2026-12-08T01:30:00-05:00", timeZone: PT, expect: V },
-        { id: "no-pair-from-it", note: "A terminal with no service from it.", catalog: { ...CATALOG, pairs: CATALOG.pairs.filter((p) => p.from !== V) }, boards: W0, terminal: V, now: at("17:00"), timeZone: PT, expect: null },
+        { id: "no-pair-from-it", note: "A terminal with no service from it.", catalog: NOTHING_FROM_V, boards: W0, terminal: V, now: at("17:00"), timeZone: PT, expect: null },
         { id: "retired-terminal", note: "Asked by an id the feed has retired: followed to its replacement, whose only destination is F.", catalog: RETIRED, boards: W0, terminal: OLD, now: at("08:00"), timeZone: PT, expect: F },
         { id: "unknown-terminal", note: "An id the catalog doesn't know at all.", catalog: CATALOG, boards: W0, terminal: GONE, now: at("08:00"), timeZone: PT, expect: null },
         { id: "woodstock", note: "Two docks: always the other one.", catalog: DOCKS, boards: SHUTTLE, terminal: JLS, now: at("13:00", TUE), timeZone: PT, expect: BOHOL },
+      ],
+    },
+
+    pickStop: {
+      description:
+        "pickStop(catalog, boards, shown, stop, terminal, now, timeZone) → { from, to } | null: the trip after the rider picks one terminal, `Leaving from` (stop `from`) or `Going to` (stop `to`), while `shown` ({ from, to }, or null for no trip) is on screen (commute-model.md \"The one-tap override\"). Null changes nothing. terminal, shown.from and shown.to are followed through catalog.replacedBy first. A pair is served when the catalog has it, whatever today's boats are; boards and the clock only choose `defaultDestination`. stop from: terminal = shown.to → the trip swapped, when the way back is served; else TO stays, when terminal → shown.to is served; else terminal and its defaultDestination; else null (no boats from it to anywhere). stop to: nothing shown → null; terminal = shown.from → the trip swapped, when the way back is served; else FROM stays, when shown.from → terminal is served; else null. The result is a manual pick like any other (`pickTrip`), also when it is the pair already shown.",
+      cases: [
+        ps("from-is-todays-to", "Leaving from the terminal the trip goes to: the way back, not F's busiest destination (V 8).", pair(S, F), "from", F, pair(F, S)),
+        ps("from-is-todays-to-other-way", "The same from the other end.", pair(F, S), "from", S, pair(S, F)),
+        ps("from-keeps-to", "M has boats to F too: only FROM changes.", pair(S, F), "from", M, pair(M, F)),
+        ps("from-with-no-boat-to-to", "No boats from M to S: M's only destination.", pair(F, S), "from", M, pair(M, F)),
+        ps("from-is-todays-to-no-way-back", "No boats from F to M, so nothing to swap to: F's busiest destination.", pair(M, F), "from", F, pair(F, V), { catalog: NO_F_TO_M, boards: W0_NO_F_TO_M }),
+        ps("swap-with-no-boats-today", "The timetable has F → S, with no boats on it today: still the way back, as a flip shows.", pair(S, F), "from", F, pair(F, S), { boards: BACK_NO_SERVICE }),
+        ps("from-unchanged", "The FROM already shown: the same trip, and still a pick.", pair(F, S), "from", F, pair(F, S)),
+        ps("from-goes-nowhere", "No boats from V to anywhere: nothing changes.", pair(F, V), "from", V, null, { catalog: NOTHING_FROM_V }),
+        ps("to-changes-alone", "Going to V: FROM stays.", pair(F, S), "to", V, pair(F, V)),
+        ps("to-is-todays-from", "Going to the terminal the trip leaves from (an old list): the way back.", pair(F, S), "to", F, pair(S, F)),
+        ps("to-is-todays-from-no-way-back", "No boats from F to M: nothing changes.", pair(M, F), "to", M, null, { catalog: NO_F_TO_M, boards: W0_NO_F_TO_M }),
+        ps("to-with-no-boat", "No boats from S to V (an old list): nothing changes.", pair(S, F), "to", V, null),
+        ps("to-with-no-boats-today", "The timetable has F → S, with no boats on it today: a TO needs the pair, not a boat today.", pair(F, V), "to", S, pair(F, S), { boards: BACK_NO_SERVICE }),
+        ps("nothing-shown", "No trip on screen: F and its busiest destination.", null, "from", F, pair(F, V)),
+        ps("nothing-shown-to", "No trip on screen, so no FROM to go from.", null, "to", F, null),
+        ps("retired-from", "The pick names S by an id the feed has retired: S already is FROM's other end, so the trip swaps.", pair(F, S), "from", OLD, pair(S, F), { catalog: RETIRED }),
+        ps("retired-shown", "The trip on screen names S by its old id: the way back is F → S (not V, F's busiest), with the current ids.", pair(OLD, F), "from", F, pair(F, S), { catalog: RETIRED }),
+        ps("woodstock", "Two docks: the other way.", pair(JLS, BOHOL), "from", BOHOL, pair(BOHOL, JLS), { catalog: DOCKS, boards: SHUTTLE, now: at("13:00", TUE) }),
       ],
     },
 
@@ -1194,6 +1226,10 @@ export function tripFixtures(h) {
     c.input = { ...c.input, catalog: name("catalogs", c.input.catalog, c.id), boards: name("boards", c.input.boards, c.id) };
   }
   for (const c of out.defaultDestination.cases) {
+    c.catalog = name("catalogs", c.catalog, c.id);
+    c.boards = name("boards", c.boards, c.id);
+  }
+  for (const c of out.pickStop.cases) {
     c.catalog = name("catalogs", c.catalog, c.id);
     c.boards = name("boards", c.boards, c.id);
   }

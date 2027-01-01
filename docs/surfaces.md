@@ -55,7 +55,7 @@ surface breaks it. If you add a surface, put it in every row.
 | **Age range** ([flows/age.md](flows/age.md)) | The iPhone, iPad, Mac App Store and Android apps, WhenBoat and WS: asked of the store at launch, only where it must share one. The system may show its own sheet; the apps show nothing. | The web board, widgets, the watch, the Mac direct download, the Quest app, demo mode. | `age/cases.json` (`AgeRuleTests`, `AgeRuleFixtureTest`), Android `AgeCheckTest` |
 | **Demo marker** | Every surface that can show synthetic data: `Demo timetable` (app, watch, widget third line), `· Demo` (inline), `DEMO` (circular), `Demo · Leave by` or `Demo · Departs at` (watch corner; in a watch countdown `Demo · Leave here in`, then `Leave now · Demo`), `Demo` before the tile subtitle. | Production never serves synthetic data. | `ReminderAcceptanceTests` (demo marker), Android `ScreenshotTest` goldens |
 | **Answer lines under the headline** (`text.notes`, `text.zoneNote`) | Panel surfaces show up to 3 notes then the zone note: iPhone, iPad, the Mac window and popover, WS iOS, the watch app and the Siri snippet (all through `AnswerText`), Android and WS Android (`AnswerText`, `MAX_NOTES = 3`). The web board shows every note (no cap), plus its own notices, then the zone note (`drawAnswer`). whenboat.com shows notes and zone note (`clockView`). Widgets and complications show the zone note **in place of** the next line (`zoneNote ?? next`). The reminder sheet shows the zone note only (Apple `ReminderSheet.swift`, Android `sheetZoneNote`). The Mac menu-bar label has it as a tooltip only. | The Live Activity and On my way, the Android countdown and tile, notifications. | Scenario runners `web/test/engine.test.ts`, `KitTests/FixtureTests.swift`, `android/core/src/test/kotlin/dev/whenboat/core/ScenarioFixtureTest.kt`; `web/site/test/clock.test.ts`, `web/site/e2e/support.ts`. The widget precedence is **not** pinned by a fixture (see the recipe's pitfalls). |
-| **Boarding-line note in the footnote** (`boarding line may be long at this time`, [travel-time.md](domain/travel-time.md#driver-defaults-provisional)) | Wherever the footnote shows: the app screens on Apple, Android and the web board, when the answer's sailing is in its terminal's line window (Alameda Seaplane, weekday departures 6:00–9:30), for every way of getting there. It never changes the answer, the rows, a reminder or the track. | Every surface without a footnote; Woodstock (no line windows). | labels `lineNote` and the `line-*` scenarios in all three engines; Swift `DriverDefaultsTests`, Android `DriverDefaultsTest`, `web/test/driver-defaults.test.ts` |
+| **Boarding-line note in the footnote** (`boarding line may be long at this time`, [travel-time.md](domain/travel-time.md#driver-defaults-provisional)) | Wherever the footnote shows, except in the at-the-terminal answer: the app screens on Apple, Android and the web board, when the answer's sailing is in its terminal's line window (Alameda Seaplane, weekday departures 6:00–9:30), for every way of getting there. It never changes the answer, the rows, a reminder or the track. | Every surface without a footnote; Woodstock (no line windows). | labels `lineNote` and the `line-*` scenarios in all three engines; Swift `DriverDefaultsTests`, Android `DriverDefaultsTest`, `web/test/driver-defaults.test.ts` |
 | **`Your usual` in the footnote** (and the journey line's leg, which follows it) | A learned usual time whose dates before today give the same number in the same mode (`pastDate`); else the same number as `{n} min to the terminal`. The app screens (Apple, Android, web) and every Android surface work it out from the trip memory with the clock's now on each render. Apple surfaces that read only the decision file (widgets, the watch, intents) take the decision leg's `pastDate`, dated at the leg's start (so tomorrow morning's leg counts today's looks): a leg still showing on a later day than its start keeps the plain words until the app writes the next decision. Words only; the minutes never lag. | Any surface for a number resting on today's looks alone. | `fx/pace/` (`usual`, `footnote`); `TripAnswerTests.yourUsualNeedsADateBeforeToday`, `TripAnswerTests.eachLegDatesTheMemoryAtItsStart`, Android `TripModelTest` (`yourUsualNeedsADateBeforeToday`, `aLegsLongerNumberIsNeverYourUsual`), `web/test/commute-answer.test.ts` |
 | **Spoken text** | Every surface speaks the engine's `spoken` sentence (`Answer.spoken`, `spokenAnswer`, `spokenGlance`), never a re-read of the visible text. A panel that draws the track speaks `track.panelSpoken` instead: `Answer.spoken` with the boarding sentence inserted after the notes and before the zone note (`withSentence` in `engine/track.ts`, `Kit/Track.swift`, `core/Track.kt`). The web board puts the same sentence in a visually hidden note. A widget or a complication is one stop, `spokenGlance`'s lines: the title, the detail (then where the boat goes in `leave`, `leaveNow` and `untimed`), the zone note or else the next line, and `Demo timetable` with demo data. The flip button, the route and a large widget's rows stay their own stops. | — | scenario fixtures (`spoken`), `fx/track/` (`panelSpoken`), `fx/glance/` |
 | **Refresh** | Every surface wakes at the engine's next text change (`nextTextChange`, `glanceNextChange`, `ClockState.nextRefresh`), which includes terminal-local midnight. | Nothing ticks every second. Countdowns outside the app are system timers. | `RefreshTests`, `fx/scenarios` `nextChange` |
@@ -96,7 +96,9 @@ Views render `ClockState` and `Answer`; they never compute.
   Your timing → `Directions open in`; docs/design/directions.md), the answer panel (headline,
   detail, next line, up to 3 notes, zone note), the track, the next rows, the departed
   row, the footnote, the advisory banner. A tapped row's boat
-  ([leave-time.md](domain/leave-time.md#a-picked-sailing)). Sheets: full timetable, reminder
+  ([leave-time.md](domain/leave-time.md#a-picked-sailing)). While On my way runs,
+  the route is the trip's and can't be changed
+  ([While a trip runs](domain/commute-model.md#while-a-trip-runs)). Sheets: full timetable, reminder
   sheet, notices, settings, first-run setup and the trip picker. The tabs and
   [Live boats](#live-boats-and-the-tabs-every-app) have a section of their own.
 - **Engine:** `ClockState.make` / `ClockState.tripLocated` (`Kit/ClockState.swift`,
@@ -335,9 +337,13 @@ as on iPhone, and so does the mode row (in the left column's route). Screenshots
   20 s; buttons `apple/Shared/Widgets/LiveButton.swift`, `Stop` on every countdown and trip through
   `StopTripIntent` (`apple/Shared/App/LiveTripIntents.swift`).
 - **Starts:** from the reminder sheet (arming, or Show on Lock Screen), the
-  control or `RemindMeToLeaveIntent`, for a boat within 8 hours. On my way
-  starts only when the rider taps the answer panel button, the reminder
+  control or `RemindMeToLeaveIntent`, for a boat within 8 hours. With several
+  alerts, one countdown shows
+  ([One countdown at a time](domain/live-activity.md#one-countdown-at-a-time)).
+  On my way starts only when the rider taps the answer panel button, the reminder
   sheet button or the leave alert action. Links only navigate.
+- **While On my way runs,** the main screen keeps the trip's FROM and TO. Another
+  trip opened from outside shows for a moment, with `Back to my trip`.
 - **Colors:** one `LivePalette` per presentation (WhenBoatUI), never a
   `WB.*` token; the Lock Screen paints its own ground; the island, Always-On
   and the watch draw the dark set ([domain/live-activity.md "Colors"](domain/live-activity.md#colors)).
@@ -500,6 +506,8 @@ Roborazzi goldens: `android/app/src/test/screenshots/` and
   answer panel (headline, detail,
   next, up to 3 notes, zone note; the private `AnswerText` in
   `MainScreen.kt`), track, rows, departed row, footnote, advisory banner.
+  While On my way runs, the route is the trip's and can't be changed
+  ([While a trip runs](domain/commute-model.md#while-a-trip-runs)).
   The tabs and [Live boats](#live-boats-and-the-tabs-every-app) have a section
   of their own.
 - **Engine:** `core/Answer.kt` (`computeAnswer`, `evaluate`,
@@ -589,7 +597,7 @@ Roborazzi goldens: `android/app/src/test/screenshots/` and
 - **Code:** `app/ui/SettingsScreen.kt`, `SettingsSections.kt`,
   `SettingsEditor.kt`, `TripSettings.kt`, `TripMemoryScreen.kt` (the
   page `Trips WhenBoat remembers` opens), `TripSetup.kt`; storage
-  `app/settings/` (schema 10; `tripModel` is true in every stored file, new
+  `app/settings/` (schema 11; `tripModel` is true in every stored file, new
   or migrated).
 - **Engine:** `operatorRanges` (About); the pace and trip-memory words
   from `core/PaceText.kt` and `TripMemory.kt`.
@@ -653,8 +661,10 @@ Roborazzi goldens: `android/app/src/test/screenshots/` and
 - **Too far:** `LiveUpdate.refresh` ends a countdown (not an On my way trip) while the [too-far flag](domain/travel-time.md#the-too-far-flag) is fresh for its FROM and way, as `LiveUpdate.end` does: the alert stays armed and the countdown isn't started again for that boat.
 - **Code:** `app/reminders/LiveUpdate.kt`, `LiveNotification.kt`
   (`LiveNotification.parts`), `LiveSession.kt`.
-- **Starts:** when an alert is set, or 3 hours before leave-by, for the
-  soonest alert; or Show on Lock Screen. This differs from iOS (8 hours).
+- **Starts:** when an alert is set, or 3 hours before leave-by; or Show on Lock
+  Screen. With several alerts, one countdown shows, picked as on iOS
+  ([One countdown at a time](domain/live-activity.md#one-countdown-at-a-time)).
+  The lead differs from iOS (8 hours before the boat).
 - **Tests:** `LiveNotificationTest`, `LiveNotificationScreenshotTest`
   (`live_*`), `GlanceSurfacesTest`; WS `WoodstockLiveTest`.
 - **WS:** built but off (`WOODSTOCK_COUNTDOWN = false`); the WS manifest
@@ -663,6 +673,8 @@ Roborazzi goldens: `android/app/src/test/screenshots/` and
 ### On my way trip notification (WhenBoat only)
 
 - **Shows:** the same words as the iOS Live Activity trip (`liveContent`).
+- **The main screen** keeps the trip's FROM and TO until it ends. A link, a
+  shortcut or an alert for another trip opens over it and never ends it.
 - **Code:** `app/live/LiveTrips.kt` (trip in memory), `TripGate.kt`,
   `TripService.kt` (`location` foreground service, `START_NOT_STICKY`),
   `TripReceiver.kt`, `LiveTripMode.kt`; the non-exported `.OnMyWay`

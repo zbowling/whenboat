@@ -1,0 +1,587 @@
+{
+  "description": "Which leave alert's countdown is on the Lock Screen (docs/domain/live-activity.md \"One countdown at a time\"). countdownAlert(alerts, showing, busyUntil, now) → key | null. alerts are the armed leave alerts, in any order: { key, leaveBy, fireAt (when it sounds), departure }. showing is the key of the alert whose countdown is up, or null; it may name an alert that no longer exists. busyUntil is the departure of the boat the rider's own countdown is for (an On my way trip, or Show on Lock Screen), or null. busyUntil after now → null. Else the candidates are the alerts whose fireAt is after now, and the alert that is showing while its departure is after now; the answer is the candidate with the soonest leaveBy, then the soonest departure, then the key that sorts first (code units). No candidate → null. Every time is compared as an instant, and `after` is strict. How early the countdown may start, and whether the rider removed it, are the platform's.",
+  "cases": [
+    {
+      "id": "no-alerts",
+      "description": "Nothing is set.",
+      "now": "2026-12-07T09:00:00-08:00",
+      "showing": null,
+      "busyUntil": null,
+      "alerts": [],
+      "expect": null
+    },
+    {
+      "id": "one-alert",
+      "description": "",
+      "now": "2026-12-07T09:00:00-08:00",
+      "showing": null,
+      "busyUntil": null,
+      "alerts": [
+        {
+          "key": "a-1720",
+          "leaveBy": "2026-12-07T17:00:00-08:00",
+          "fireAt": "2026-12-07T16:55:00-08:00",
+          "departure": "2026-12-07T17:20:00-08:00"
+        }
+      ],
+      "expect": "a-1720"
+    },
+    {
+      "id": "tomorrows-alert",
+      "description": "The evening before. The rule has no lead: each platform decides how early the countdown may start.",
+      "now": "2026-12-07T20:00:00-08:00",
+      "showing": null,
+      "busyUntil": null,
+      "alerts": [
+        {
+          "key": "c-0710",
+          "leaveBy": "2026-12-08T06:50:00-08:00",
+          "fireAt": "2026-12-08T06:45:00-08:00",
+          "departure": "2026-12-08T07:10:00-08:00"
+        }
+      ],
+      "expect": "c-0710"
+    },
+    {
+      "id": "two-out-of-order",
+      "description": "The soonest leave-by, whatever the order they come in.",
+      "now": "2026-12-07T09:00:00-08:00",
+      "showing": null,
+      "busyUntil": null,
+      "alerts": [
+        {
+          "key": "b-1900",
+          "leaveBy": "2026-12-07T18:40:00-08:00",
+          "fireAt": "2026-12-07T18:35:00-08:00",
+          "departure": "2026-12-07T19:00:00-08:00"
+        },
+        {
+          "key": "a-1720",
+          "leaveBy": "2026-12-07T17:00:00-08:00",
+          "fireAt": "2026-12-07T16:55:00-08:00",
+          "departure": "2026-12-07T17:20:00-08:00"
+        }
+      ],
+      "expect": "a-1720"
+    },
+    {
+      "id": "leave-by-before-departure",
+      "description": "Leave by 4:50 for the 5:45 comes before leave by 5:00 for the 5:20: the leave-by decides, not the departure.",
+      "now": "2026-12-07T09:00:00-08:00",
+      "showing": null,
+      "busyUntil": null,
+      "alerts": [
+        {
+          "key": "a-1720",
+          "leaveBy": "2026-12-07T17:00:00-08:00",
+          "fireAt": "2026-12-07T16:55:00-08:00",
+          "departure": "2026-12-07T17:20:00-08:00"
+        },
+        {
+          "key": "e-1745",
+          "leaveBy": "2026-12-07T16:50:00-08:00",
+          "fireAt": "2026-12-07T16:45:00-08:00",
+          "departure": "2026-12-07T17:45:00-08:00"
+        }
+      ],
+      "expect": "e-1745"
+    },
+    {
+      "id": "same-leave-by",
+      "description": "Both leave by 5:00: the boat that departs first, though its key sorts last.",
+      "now": "2026-12-07T09:00:00-08:00",
+      "showing": null,
+      "busyUntil": null,
+      "alerts": [
+        {
+          "key": "a-1720",
+          "leaveBy": "2026-12-07T17:00:00-08:00",
+          "fireAt": "2026-12-07T16:55:00-08:00",
+          "departure": "2026-12-07T17:20:00-08:00"
+        },
+        {
+          "key": "z-1710",
+          "leaveBy": "2026-12-07T17:00:00-08:00",
+          "fireAt": "2026-12-07T16:55:00-08:00",
+          "departure": "2026-12-07T17:10:00-08:00"
+        }
+      ],
+      "expect": "z-1710"
+    },
+    {
+      "id": "same-times",
+      "description": "The same leave-by and departure: the key that sorts first.",
+      "now": "2026-12-07T09:00:00-08:00",
+      "showing": null,
+      "busyUntil": null,
+      "alerts": [
+        {
+          "key": "a-1720-other-route",
+          "leaveBy": "2026-12-07T17:00:00-08:00",
+          "fireAt": "2026-12-07T16:55:00-08:00",
+          "departure": "2026-12-07T17:20:00-08:00"
+        },
+        {
+          "key": "a-1720",
+          "leaveBy": "2026-12-07T17:00:00-08:00",
+          "fireAt": "2026-12-07T16:55:00-08:00",
+          "departure": "2026-12-07T17:20:00-08:00"
+        }
+      ],
+      "expect": "a-1720"
+    },
+    {
+      "id": "same-times-showing",
+      "description": "Showing doesn't break a tie: the order is the same however the two were set.",
+      "now": "2026-12-07T16:00:00-08:00",
+      "showing": "a-1720-other-route",
+      "busyUntil": null,
+      "alerts": [
+        {
+          "key": "a-1720-other-route",
+          "leaveBy": "2026-12-07T17:00:00-08:00",
+          "fireAt": "2026-12-07T16:55:00-08:00",
+          "departure": "2026-12-07T17:20:00-08:00"
+        },
+        {
+          "key": "a-1720",
+          "leaveBy": "2026-12-07T17:00:00-08:00",
+          "fireAt": "2026-12-07T16:55:00-08:00",
+          "departure": "2026-12-07T17:20:00-08:00"
+        }
+      ],
+      "expect": "a-1720"
+    },
+    {
+      "id": "instants-not-text",
+      "description": "A's times in UTC are Tuesday's by their text, and still 15 minutes before D's.",
+      "now": "2026-12-07T09:00:00-08:00",
+      "showing": null,
+      "busyUntil": null,
+      "alerts": [
+        {
+          "key": "d-1735",
+          "leaveBy": "2026-12-07T17:15:00-08:00",
+          "fireAt": "2026-12-07T17:10:00-08:00",
+          "departure": "2026-12-07T17:35:00-08:00"
+        },
+        {
+          "key": "a-1720",
+          "leaveBy": "2026-12-08T01:00:00Z",
+          "fireAt": "2026-12-08T00:55:00Z",
+          "departure": "2026-12-08T01:20:00Z"
+        }
+      ],
+      "expect": "a-1720"
+    },
+    {
+      "id": "first-shows-second-waits",
+      "description": "",
+      "now": "2026-12-07T16:00:00-08:00",
+      "showing": "a-1720",
+      "busyUntil": null,
+      "alerts": [
+        {
+          "key": "a-1720",
+          "leaveBy": "2026-12-07T17:00:00-08:00",
+          "fireAt": "2026-12-07T16:55:00-08:00",
+          "departure": "2026-12-07T17:20:00-08:00"
+        },
+        {
+          "key": "b-1900",
+          "leaveBy": "2026-12-07T18:40:00-08:00",
+          "fireAt": "2026-12-07T18:35:00-08:00",
+          "departure": "2026-12-07T19:00:00-08:00"
+        }
+      ],
+      "expect": "a-1720"
+    },
+    {
+      "id": "sooner-alert-set-later",
+      "description": "B's countdown is up when the 5:20's alert is set: A takes its place.",
+      "now": "2026-12-07T14:30:00-08:00",
+      "showing": "b-1900",
+      "busyUntil": null,
+      "alerts": [
+        {
+          "key": "b-1900",
+          "leaveBy": "2026-12-07T18:40:00-08:00",
+          "fireAt": "2026-12-07T18:35:00-08:00",
+          "departure": "2026-12-07T19:00:00-08:00"
+        },
+        {
+          "key": "a-1720",
+          "leaveBy": "2026-12-07T17:00:00-08:00",
+          "fireAt": "2026-12-07T16:55:00-08:00",
+          "departure": "2026-12-07T17:20:00-08:00"
+        }
+      ],
+      "expect": "a-1720"
+    },
+    {
+      "id": "just-before-it-sounds",
+      "description": "A's alert is still ahead by a millisecond.",
+      "now": "2026-12-07T16:54:59.999-08:00",
+      "showing": null,
+      "busyUntil": null,
+      "alerts": [
+        {
+          "key": "a-1720",
+          "leaveBy": "2026-12-07T17:00:00-08:00",
+          "fireAt": "2026-12-07T16:55:00-08:00",
+          "departure": "2026-12-07T17:20:00-08:00"
+        },
+        {
+          "key": "b-1900",
+          "leaveBy": "2026-12-07T18:40:00-08:00",
+          "fireAt": "2026-12-07T18:35:00-08:00",
+          "departure": "2026-12-07T19:00:00-08:00"
+        }
+      ],
+      "expect": "a-1720"
+    },
+    {
+      "id": "sounds-never-shown",
+      "description": "The instant A's alert sounds with no countdown up: A has lost its place.",
+      "now": "2026-12-07T16:55:00-08:00",
+      "showing": null,
+      "busyUntil": null,
+      "alerts": [
+        {
+          "key": "a-1720",
+          "leaveBy": "2026-12-07T17:00:00-08:00",
+          "fireAt": "2026-12-07T16:55:00-08:00",
+          "departure": "2026-12-07T17:20:00-08:00"
+        },
+        {
+          "key": "b-1900",
+          "leaveBy": "2026-12-07T18:40:00-08:00",
+          "fireAt": "2026-12-07T18:35:00-08:00",
+          "departure": "2026-12-07T19:00:00-08:00"
+        }
+      ],
+      "expect": "b-1900"
+    },
+    {
+      "id": "sounds-while-showing",
+      "description": "The same instant with A's countdown up: it stays.",
+      "now": "2026-12-07T16:55:00-08:00",
+      "showing": "a-1720",
+      "busyUntil": null,
+      "alerts": [
+        {
+          "key": "a-1720",
+          "leaveBy": "2026-12-07T17:00:00-08:00",
+          "fireAt": "2026-12-07T16:55:00-08:00",
+          "departure": "2026-12-07T17:20:00-08:00"
+        },
+        {
+          "key": "b-1900",
+          "leaveBy": "2026-12-07T18:40:00-08:00",
+          "fireAt": "2026-12-07T18:35:00-08:00",
+          "departure": "2026-12-07T19:00:00-08:00"
+        }
+      ],
+      "expect": "a-1720"
+    },
+    {
+      "id": "sounded-never-shown-alone",
+      "description": "",
+      "now": "2026-12-07T16:56:00-08:00",
+      "showing": null,
+      "busyUntil": null,
+      "alerts": [
+        {
+          "key": "a-1720",
+          "leaveBy": "2026-12-07T17:00:00-08:00",
+          "fireAt": "2026-12-07T16:55:00-08:00",
+          "departure": "2026-12-07T17:20:00-08:00"
+        }
+      ],
+      "expect": null
+    },
+    {
+      "id": "sounded-past-the-leave-by",
+      "description": "5:10: A's leave-by has passed too, and its boat is still ahead.",
+      "now": "2026-12-07T17:10:00-08:00",
+      "showing": "a-1720",
+      "busyUntil": null,
+      "alerts": [
+        {
+          "key": "a-1720",
+          "leaveBy": "2026-12-07T17:00:00-08:00",
+          "fireAt": "2026-12-07T16:55:00-08:00",
+          "departure": "2026-12-07T17:20:00-08:00"
+        },
+        {
+          "key": "b-1900",
+          "leaveBy": "2026-12-07T18:40:00-08:00",
+          "fireAt": "2026-12-07T18:35:00-08:00",
+          "departure": "2026-12-07T19:00:00-08:00"
+        }
+      ],
+      "expect": "a-1720"
+    },
+    {
+      "id": "sooner-alert-after-it-sounded",
+      "description": "A has sounded and is showing. An alert set at 4:57 to leave by 4:59 is sooner than A's 5:00.",
+      "now": "2026-12-07T16:57:00-08:00",
+      "showing": "a-1720",
+      "busyUntil": null,
+      "alerts": [
+        {
+          "key": "a-1720",
+          "leaveBy": "2026-12-07T17:00:00-08:00",
+          "fireAt": "2026-12-07T16:55:00-08:00",
+          "departure": "2026-12-07T17:20:00-08:00"
+        },
+        {
+          "key": "f-1720",
+          "leaveBy": "2026-12-07T16:59:00-08:00",
+          "fireAt": "2026-12-07T16:58:00-08:00",
+          "departure": "2026-12-07T17:20:00-08:00"
+        }
+      ],
+      "expect": "f-1720"
+    },
+    {
+      "id": "last-instant-before-its-boat-leaves",
+      "description": "",
+      "now": "2026-12-07T17:19:59.999-08:00",
+      "showing": "a-1720",
+      "busyUntil": null,
+      "alerts": [
+        {
+          "key": "a-1720",
+          "leaveBy": "2026-12-07T17:00:00-08:00",
+          "fireAt": "2026-12-07T16:55:00-08:00",
+          "departure": "2026-12-07T17:20:00-08:00"
+        },
+        {
+          "key": "b-1900",
+          "leaveBy": "2026-12-07T18:40:00-08:00",
+          "fireAt": "2026-12-07T18:35:00-08:00",
+          "departure": "2026-12-07T19:00:00-08:00"
+        }
+      ],
+      "expect": "a-1720"
+    },
+    {
+      "id": "its-boat-leaves",
+      "description": "5:20:00 exactly: A's boat has left, and the place is B's.",
+      "now": "2026-12-07T17:20:00-08:00",
+      "showing": "a-1720",
+      "busyUntil": null,
+      "alerts": [
+        {
+          "key": "a-1720",
+          "leaveBy": "2026-12-07T17:00:00-08:00",
+          "fireAt": "2026-12-07T16:55:00-08:00",
+          "departure": "2026-12-07T17:20:00-08:00"
+        },
+        {
+          "key": "b-1900",
+          "leaveBy": "2026-12-07T18:40:00-08:00",
+          "fireAt": "2026-12-07T18:35:00-08:00",
+          "departure": "2026-12-07T19:00:00-08:00"
+        }
+      ],
+      "expect": "b-1900"
+    },
+    {
+      "id": "its-boat-leaves-alone",
+      "description": "",
+      "now": "2026-12-07T17:20:00-08:00",
+      "showing": "a-1720",
+      "busyUntil": null,
+      "alerts": [
+        {
+          "key": "a-1720",
+          "leaveBy": "2026-12-07T17:00:00-08:00",
+          "fireAt": "2026-12-07T16:55:00-08:00",
+          "departure": "2026-12-07T17:20:00-08:00"
+        }
+      ],
+      "expect": null
+    },
+    {
+      "id": "sounded-while-waiting",
+      "description": "D sounded at 5:10 behind A's countdown and never showed. At 5:20 the place goes to B, though D's boat leaves at 5:35.",
+      "now": "2026-12-07T17:20:00-08:00",
+      "showing": "a-1720",
+      "busyUntil": null,
+      "alerts": [
+        {
+          "key": "a-1720",
+          "leaveBy": "2026-12-07T17:00:00-08:00",
+          "fireAt": "2026-12-07T16:55:00-08:00",
+          "departure": "2026-12-07T17:20:00-08:00"
+        },
+        {
+          "key": "d-1735",
+          "leaveBy": "2026-12-07T17:15:00-08:00",
+          "fireAt": "2026-12-07T17:10:00-08:00",
+          "departure": "2026-12-07T17:35:00-08:00"
+        },
+        {
+          "key": "b-1900",
+          "leaveBy": "2026-12-07T18:40:00-08:00",
+          "fireAt": "2026-12-07T18:35:00-08:00",
+          "departure": "2026-12-07T19:00:00-08:00"
+        }
+      ],
+      "expect": "b-1900"
+    },
+    {
+      "id": "replaced-one-comes-back",
+      "description": "B gave its place to A at 2:30. A's boat has left and B's alert is still ahead: B again.",
+      "now": "2026-12-07T17:21:00-08:00",
+      "showing": null,
+      "busyUntil": null,
+      "alerts": [
+        {
+          "key": "b-1900",
+          "leaveBy": "2026-12-07T18:40:00-08:00",
+          "fireAt": "2026-12-07T18:35:00-08:00",
+          "departure": "2026-12-07T19:00:00-08:00"
+        }
+      ],
+      "expect": "b-1900"
+    },
+    {
+      "id": "first-alert-removed",
+      "description": "The countdown that is up belongs to an alert that no longer exists: it counts for nothing.",
+      "now": "2026-12-07T16:00:00-08:00",
+      "showing": "a-1720",
+      "busyUntil": null,
+      "alerts": [
+        {
+          "key": "b-1900",
+          "leaveBy": "2026-12-07T18:40:00-08:00",
+          "fireAt": "2026-12-07T18:35:00-08:00",
+          "departure": "2026-12-07T19:00:00-08:00"
+        }
+      ],
+      "expect": "b-1900"
+    },
+    {
+      "id": "only-alert-removed",
+      "description": "",
+      "now": "2026-12-07T16:00:00-08:00",
+      "showing": "a-1720",
+      "busyUntil": null,
+      "alerts": [],
+      "expect": null
+    },
+    {
+      "id": "riders-own-countdown",
+      "description": "The rider's own countdown follows the 4:35: no alert's countdown until it leaves.",
+      "now": "2026-12-07T14:30:00-08:00",
+      "showing": null,
+      "busyUntil": "2026-12-07T16:35:00-08:00",
+      "alerts": [
+        {
+          "key": "a-1720",
+          "leaveBy": "2026-12-07T17:00:00-08:00",
+          "fireAt": "2026-12-07T16:55:00-08:00",
+          "departure": "2026-12-07T17:20:00-08:00"
+        },
+        {
+          "key": "b-1900",
+          "leaveBy": "2026-12-07T18:40:00-08:00",
+          "fireAt": "2026-12-07T18:35:00-08:00",
+          "departure": "2026-12-07T19:00:00-08:00"
+        }
+      ],
+      "expect": null
+    },
+    {
+      "id": "riders-own-over-an-alerts",
+      "description": "On my way for the 5:20 while A's countdown is up: the rider's own has the place.",
+      "now": "2026-12-07T16:50:00-08:00",
+      "showing": "a-1720",
+      "busyUntil": "2026-12-07T17:20:00-08:00",
+      "alerts": [
+        {
+          "key": "a-1720",
+          "leaveBy": "2026-12-07T17:00:00-08:00",
+          "fireAt": "2026-12-07T16:55:00-08:00",
+          "departure": "2026-12-07T17:20:00-08:00"
+        },
+        {
+          "key": "b-1900",
+          "leaveBy": "2026-12-07T18:40:00-08:00",
+          "fireAt": "2026-12-07T18:35:00-08:00",
+          "departure": "2026-12-07T19:00:00-08:00"
+        }
+      ],
+      "expect": null
+    },
+    {
+      "id": "riders-own-last-instant",
+      "description": "",
+      "now": "2026-12-07T16:34:59.999-08:00",
+      "showing": null,
+      "busyUntil": "2026-12-07T16:35:00-08:00",
+      "alerts": [
+        {
+          "key": "a-1720",
+          "leaveBy": "2026-12-07T17:00:00-08:00",
+          "fireAt": "2026-12-07T16:55:00-08:00",
+          "departure": "2026-12-07T17:20:00-08:00"
+        },
+        {
+          "key": "b-1900",
+          "leaveBy": "2026-12-07T18:40:00-08:00",
+          "fireAt": "2026-12-07T18:35:00-08:00",
+          "departure": "2026-12-07T19:00:00-08:00"
+        }
+      ],
+      "expect": null
+    },
+    {
+      "id": "riders-own-boat-leaves",
+      "description": "4:35:00 exactly.",
+      "now": "2026-12-07T16:35:00-08:00",
+      "showing": null,
+      "busyUntil": "2026-12-07T16:35:00-08:00",
+      "alerts": [
+        {
+          "key": "a-1720",
+          "leaveBy": "2026-12-07T17:00:00-08:00",
+          "fireAt": "2026-12-07T16:55:00-08:00",
+          "departure": "2026-12-07T17:20:00-08:00"
+        },
+        {
+          "key": "b-1900",
+          "leaveBy": "2026-12-07T18:40:00-08:00",
+          "fireAt": "2026-12-07T18:35:00-08:00",
+          "departure": "2026-12-07T19:00:00-08:00"
+        }
+      ],
+      "expect": "a-1720"
+    },
+    {
+      "id": "sounded-behind-the-riders-own",
+      "description": "A sounded at 4:55 while the rider's own countdown was up, so it never showed: at 5:05 the place goes to B.",
+      "now": "2026-12-07T17:05:00-08:00",
+      "showing": null,
+      "busyUntil": "2026-12-07T17:05:00-08:00",
+      "alerts": [
+        {
+          "key": "a-1720",
+          "leaveBy": "2026-12-07T17:00:00-08:00",
+          "fireAt": "2026-12-07T16:55:00-08:00",
+          "departure": "2026-12-07T17:20:00-08:00"
+        },
+        {
+          "key": "b-1900",
+          "leaveBy": "2026-12-07T18:40:00-08:00",
+          "fireAt": "2026-12-07T18:35:00-08:00",
+          "departure": "2026-12-07T19:00:00-08:00"
+        }
+      ],
+      "expect": "b-1900"
+    }
+  ]
+}

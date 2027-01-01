@@ -806,6 +806,17 @@ were not re-rendered.
   device with counts shared: open the app from its icon after quitting it, and
   check that one open is counted.
 
+- **Countdowns, trips and the terminal, on real phones.** `live/holder.json`
+  pins whose countdown shows, not what the system does with it.
+  - Two alerts, the first boat gone: on Android the second countdown comes from
+    its alarm with the app closed, also under Doze. On iPhone it comes when the
+    app is next opened.
+  - A sooner alert set later replaces the first alert's countdown.
+  - The main screen during `On my way`: a countdown swiped away gives the flip
+    button and the pickers back.
+  - The track when the rider arrives at the terminal: the buoy goes, no boat
+    moves, and the captions fit at 200 % text in every language.
+
 - **Settings, alerts and widgets on real devices.** Tests cover the rules, not
   what the system does with them.
   - Back online: turn the connection off, open the app with an old timetable,

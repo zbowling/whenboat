@@ -41,6 +41,8 @@ const DRIVE = commute(14, 5, "drive");
 // Custom time: the rider's own minutes to the terminal, no mode of its own.
 const BUS = commute(24, 5, null);
 const SHORT_WALK = commute(3, 2, "walk");
+// A long walk (105 + 5): at 11:00 PM it is already past the leave time of a boat at 12:30 AM.
+const LONG_WALK = commute(105, 5, "walk");
 // A long trip by bus or another way (105 + 5): its buoy sits near the window's edge.
 const LONG_BUS = commute(105, 5, null);
 const WALK_15 = commute(15, 5, "walk");
@@ -48,6 +50,10 @@ const DRIVE_LINE = {
   ...commute(16, 5, "drive", 12),
   line: { timeZone: PT, windows: [{ minutes: 8, days: [1, 2, 3, 4, 5], from: "17:00", to: "17:30" }] },
 };
+/** Custom time again, from a terminal whose boarding line may be long from 5:00 to 5:30 on weekdays. */
+const BUS_LINE = { ...BUS, line: DRIVE_LINE.line };
+/** The minutes of a learned usual time. */
+const LEARNED_21 = commute(21, 5, null);
 const DOCK = {
   accessMinutes: 8,
   marginMinutes: 2,
@@ -89,12 +95,24 @@ const walkHere = (b, held = null) => ({
 
 const MINUTE_WORDS = ["approaching", "arriving", "at the dock", "on its way", "live", "on time", "location", "miss it"];
 
-export function continuumFixtures({ board, sailing, SF, SEA }) {
+export function continuumFixtures({ board, sailing, SF, SEA, footnote, seg, LINE_SEG, OPERATOR_SEG, OSM_SEG }) {
   // ─── Boards ───
   // The rail board (the study's Alameda timetable): Monday 4:35, 5:20, 6:05, 7:00 and 7:45, route FX (B = 10), and
   // Tuesday's 7:10 (another service day: never listed, never in Monday's headway).
   const C = (trip, date = MON) => `fx:${date}:${trip}:${SF.id}:${SEA.id}`;
-  const railBoard = ({ cancel1805 = false, late1720 = false, coverage } = {}) =>
+  // `late1720`: when the 5:20's estimate of 5:30 was seen; `early1720`: the same for one of 5:17; `status1720`: the
+  // 5:20 is `cancelled` or `skipped`; `late1945`: as `late1720`, for the 7:45's of 7:55; `noArrival1805`: the timetable
+  // gives the 6:05 no arrival.
+  const railBoard = ({
+    cancel1805 = false,
+    status1720 = null,
+    late1720 = null,
+    early1720 = null,
+    late1945 = null,
+    noArrival1805 = false,
+    instant1805 = false,
+    coverage,
+  } = {}) =>
     board({
       ...(coverage === null ? { coverage: null } : {}),
       dates:
@@ -109,17 +127,25 @@ export function continuumFixtures({ board, sailing, SF, SEA }) {
             ],
       sailings: [
         sailing(SF, SEA, MON, "C1635", at(MON, "16:35")),
+        sailing(SF, SEA, MON, "C1720", at(MON, "17:20"), {
+          ...(status1720 ? { status: status1720 } : {}),
+          ...(late1720 ? { predicted: at(MON, "17:30"), observed: at(MON, late1720) } : {}),
+          ...(early1720 ? { predicted: at(MON, "17:17"), observed: at(MON, early1720) } : {}),
+        }),
+        {
+          ...sailing(SF, SEA, MON, "C1805", at(MON, "18:05"), cancel1805 ? { status: "cancelled" } : {}),
+          ...(noArrival1805 ? { scheduledArrival: null } : {}),
+          ...(instant1805 ? { scheduledArrival: at(MON, "18:05") } : {}),
+        },
+        sailing(SF, SEA, MON, "C1900", at(MON, "19:00")),
         sailing(
           SF,
           SEA,
           MON,
-          "C1720",
-          at(MON, "17:20"),
-          late1720 ? { predicted: at(MON, "17:30"), observed: at(MON, "16:47") } : {},
+          "C1945",
+          at(MON, "19:45"),
+          late1945 ? { predicted: at(MON, "19:55"), observed: at(MON, late1945) } : {},
         ),
-        sailing(SF, SEA, MON, "C1805", at(MON, "18:05"), cancel1805 ? { status: "cancelled" } : {}),
-        sailing(SF, SEA, MON, "C1900", at(MON, "19:00")),
-        sailing(SF, SEA, MON, "C1945", at(MON, "19:45")),
         sailing(SF, SEA, TUE, "C0710", at(TUE, "07:10")),
       ],
     });
@@ -172,6 +198,45 @@ export function continuumFixtures({ board, sailing, SF, SEA }) {
       ),
     };
   };
+  // Monday's last two boats: 11:20 PM, and 12:30 AM on Tuesday's clock. `late2320`: when the 11:20's estimate of 11:30
+  // was seen.
+  const lateNightBoard = ({ late2320 = null } = {}) =>
+    board({
+      dates: [{ date: MON, status: "service" }],
+      sailings: [
+        sailing(
+          SF,
+          SEA,
+          MON,
+          "C2320",
+          at(MON, "23:20"),
+          late2320 ? { predicted: at(MON, "23:30"), observed: at(MON, late2320) } : {},
+        ),
+        sailing(SF, SEA, MON, "C2430", at(TUE, "00:30")),
+      ],
+    });
+  // The end of a morning: Monday 11:18, 12:03 and 12:48, and Tuesday's 7:10. `late1118`: when the 11:18's estimate of
+  // 11:28 was seen.
+  const middayBoard = ({ late1118 = null } = {}) =>
+    board({
+      dates: [
+        { date: MON, status: "service" },
+        { date: TUE, status: "service" },
+      ],
+      sailings: [
+        sailing(
+          SF,
+          SEA,
+          MON,
+          "C1118",
+          at(MON, "11:18"),
+          late1118 ? { predicted: at(MON, "11:28"), observed: at(MON, late1118) } : {},
+        ),
+        sailing(SF, SEA, MON, "C1203", at(MON, "12:03")),
+        sailing(SF, SEA, MON, "C1248", at(MON, "12:48")),
+        sailing(SF, SEA, TUE, "C0710", at(TUE, "07:10")),
+      ],
+    });
   const twoRoutesBoard = () =>
     board({
       dates: [{ date: MON, status: "service" }],
@@ -265,6 +330,45 @@ export function continuumFixtures({ board, sailing, SF, SEA }) {
         ),
       ),
     departed: (dep) => both((k) => words(`${v(dep, k)} ferry`, "departed", `${s(dep, k)} ferry. Departed.`)),
+    // At the terminal: your boat says the panel's headline, and every other boat its arrival.
+    atTerminal: (dep, headline, heard) =>
+      both((k) => words(`${v(dep, k)} ferry`, headline, `${s(dep, k)} ferry. Your boat. ${heard}.`)),
+    atTerminalFrom3h: (dep) =>
+      both((k) =>
+        words(
+          `${v(dep, k)} ferry`,
+          `Departs at ${v(dep, k)}`,
+          `${s(dep, k)} ferry. Your boat. Departs at ${s(dep, k)}.`,
+        ),
+      ),
+    atTerminalBoarding: (dep, heard) =>
+      both((k) =>
+        words(
+          `${v(dep, k)} ferry`,
+          "your boat · likely boarding",
+          `${s(dep, k)} ferry. Your boat, likely boarding. ${heard}.`,
+        ),
+      ),
+    nextArrives: (dep, arrival) =>
+      both((k) =>
+        words(
+          `${v(dep, k)} ferry`,
+          `arrives ${v(arrival, k)}`,
+          `${s(dep, k)} ferry. Next option. Arrives at ${s(arrival, k)}.`,
+        ),
+      ),
+    arrives: (dep, arrival) =>
+      both((k) =>
+        words(`${v(dep, k)} ferry`, `arrives ${v(arrival, k)}`, `${s(dep, k)} ferry. Arrives at ${s(arrival, k)}.`),
+      ),
+    nextNoArrival: (dep) =>
+      both((k) =>
+        words(
+          `${v(dep, k)} ferry`,
+          `Departs at ${v(dep, k)}`,
+          `${s(dep, k)} ferry. Next option. Departs at ${s(dep, k)}.`,
+        ),
+      ),
     buoy: (leave, dep, plan, planSpoken, noun = "ferry") =>
       both((k) =>
         words(
@@ -278,6 +382,85 @@ export function continuumFixtures({ board, sailing, SF, SEA }) {
   const WALK_33 = ["Walk 33 min + 5 min margin", "Walk 33 minutes, plus 5 minutes' margin"];
   const BIKE_11 = ["Bike 11 min + 5 min margin", "Bike 11 minutes, plus 5 minutes' margin"];
   const BUS_24 = ["24 min to the terminal + 5 min margin", "24 minutes to the terminal, plus 5 minutes' margin"];
+  const LEARNED_21_WORDS = [
+    "21 min to the terminal + 5 min margin",
+    "21 minutes to the terminal, plus 5 minutes' margin",
+  ];
+
+  // ─── The rows and the footnote, as the scenarios' `rows`, `footnoteSegments` and `footnoteSpoken` write them ───
+  const row = (sailingId, status, spoken, arrival) => (k) => ({
+    sailingId,
+    status: status(k),
+    spoken: spoken(k),
+    arrival: arrival && `arrives ${v(arrival, k)}`,
+    arrivalSpoken: arrival && `arrives at ${s(arrival, k)}`,
+  });
+  const same = (text) => () => text;
+  const rowLeave = (id, leave, arrival) =>
+    row(
+      id,
+      (k) => `leave ${v(leave, k)}`,
+      (k) => `leave by ${s(leave, k)}`,
+      arrival,
+    );
+  const rowPast = (id, arrival) => row(id, same("past leave time"), same("past leave time"), arrival);
+  const rowTight = (id, arrival) =>
+    row(id, same("leave now · might make it"), same("leave now, might make it"), arrival);
+  /** At the terminal: the arrival is the status, said once. */
+  const rowArrives = (id, arrival) =>
+    row(
+      id,
+      (k) => `arrives ${v(arrival, k)}`,
+      (k) => `arrives at ${s(arrival, k)}`,
+      null,
+    );
+  /** `cancelled` or `skips this stop`: no arrival. */
+  const rowUnusable = (id, status) => row(id, same(status), same(status), null);
+  /** At the terminal with no arrival in the timetable. */
+  const rowNoWords = (id) => row(id, same(""), same(""), null);
+  const rowsOf = (...list) => both((k) => list.map((r) => r(k)));
+  /** The at-the-terminal answer has no note with a leave time in it, and none about a boat past its time. */
+  const NO_NOTES = { h12: [], h24: [] };
+  /** The at-the-terminal answer's next line, on screen and heard: the boat after it, or none that day. */
+  const then = (dep, arrival) => ({
+    shown: both((k) => `Then ${v(dep, k)} ferry · arrives ${v(arrival, k)}`),
+    heard: (k) => `Then the ${s(dep, k)} ferry arrives at ${s(arrival, k)}.`,
+  });
+  const thenNoArrival = (dep) => ({
+    shown: both((k) => `Then ${v(dep, k)} ferry`),
+    heard: (k) => `Then the ${s(dep, k)} ferry.`,
+  });
+  const LAST_BOAT = { shown: both(() => "Last boat of the day"), heard: () => "Last boat of the day." };
+  /** What the at-the-terminal answer has under its headline: the next line, the notes, and the whole of it heard. */
+  const gateWords = (headline, dep, next, note = null) => ({
+    next: next.shown,
+    notes: note ? both((k) => [note.shown(k)]) : NO_NOTES,
+    spoken: both(
+      (k) =>
+        `${headline}. You're at the terminal for the ${s(dep, k)} ferry. ${next.heard(k)}${note ? ` ${note.heard(k)}` : ""}`,
+    ),
+  });
+  /** The at-the-terminal answer's footnote: no travel words. */
+  const GATE_FOOTNOTE = footnote(OPERATOR_SEG);
+  const usualSeg = (minutes) =>
+    seg(
+      "plan",
+      `${minutes} min to the terminal + 5 min early`,
+      `${minutes} minutes to the terminal, plus 5 minutes early`,
+    );
+  /** An answer with a leave time, or about a boat past it: the usual minutes and the buffer, then `more`. */
+  const usualFootnote = (minutes, ...more) => footnote(usualSeg(minutes), OPERATOR_SEG, ...more);
+  /** The same with a usual time learned from walks on earlier days: its own words, and the travel table's credit. */
+  const learnedFootnote = (minutes) =>
+    footnote(
+      seg(
+        "plan",
+        `Your usual ${minutes} min walk + 5 min early`,
+        `Your usual ${minutes} minutes' walk, plus 5 minutes early`,
+      ),
+      OPERATOR_SEG,
+      OSM_SEG,
+    );
 
   // ─── Boats ───
   const timing = (date, dock, end, dep) => ({
@@ -352,7 +535,15 @@ export function continuumFixtures({ board, sailing, SF, SEA }) {
     boardValue,
     plan,
     expect,
-    { here = null, slowestMinutes = SLOWEST, noun = "ferry" } = {},
+    {
+      here = null,
+      slowestMinutes = SLOWEST,
+      noun = "ferry",
+      atFrom = false,
+      usual = null,
+      heldEstimate = null,
+      picked = null,
+    } = {},
   ) => ({
     id,
     title,
@@ -362,10 +553,18 @@ export function continuumFixtures({ board, sailing, SF, SEA }) {
     here,
     slowestMinutes,
     noun,
+    ...(atFrom ? { atFrom } : {}),
+    ...(usual ? { usual } : {}),
+    ...(heldEstimate ? { heldEstimate } : {}),
+    ...(picked ? { picked } : {}),
     board: boardValue,
     expect,
   });
   const ans = (state, headline) => ({ state, headline });
+  const TYPED = { source: "typed", mode: null, pastDate: false };
+  /** Learned from walks: the dates before today give the same minutes, or today's look is the only one. */
+  const LEARNED = { source: "learned", mode: "walk", pastDate: true };
+  const LEARNED_TODAY = { ...LEARNED, pastDate: false };
 
   const boats0448 = (primary, pastLeave) =>
     primary === "C1720"
@@ -380,6 +579,132 @@ export function continuumFixtures({ board, sailing, SF, SEA }) {
           boat(C("C1900"), "parked", 120, ferry("19:00"), { next: true }),
         ];
   const NEXT_0448 = at(MON, "16:48:00.001");
+  /** At the terminal at 4:48: 5:20 less 4:48 is 32 minutes. The boats are drive-0448's; arrivals are 25 minutes after departure. */
+  const terminal0448 = () => ({
+    answer: {
+      ...ans("leave", "Departs in 32 min"),
+      ...gateWords("Departs in 32 minutes", "17:20", then("18:05", "18:30")),
+    },
+    rail: rail({
+      boats: boats0448("C1720"),
+      marks: [
+        mark(C("C1720"), en.atTerminal("17:20", "Departs in 32 min", "Departs in 32 minutes")),
+        mark(C("C1805"), en.nextArrives("18:05", "18:30")),
+        mark(C("C1900"), en.arrives("19:00", "19:25")),
+      ],
+      nextChange: NEXT_0448,
+    }),
+    layout: layout0448([null, null, null, null, null], "solid", "outline"),
+    ...GATE_FOOTNOTE,
+  });
+  /** The same with the 5:20 not running: the 6:05 is the answer's boat, and `note` says what the 5:20 does. */
+  const terminalWithout1720 = (status, note) => ({
+    answer: {
+      ...ans("leave", "Departs in 1 hr 17 min"),
+      ...gateWords("Departs in 1 hour 17 minutes", "18:05", then("19:00", "19:25"), note),
+    },
+    rail: rail({
+      boats: [
+        boat(C("C1805"), "primary", 67, ferry("18:05")),
+        boat(C("C1900"), "parked", 120, ferry("19:00"), { next: true }),
+      ],
+      marks: [
+        mark(C("C1805"), en.atTerminal("18:05", "Departs in 1 hr 17 min", "Departs in 1 hour 17 minutes")),
+        mark(C("C1900"), en.nextArrives("19:00", "19:25")),
+      ],
+      nextChange: NEXT_0448,
+    }),
+    rows: rowsOf(
+      rowUnusable(C("C1720"), status),
+      rowArrives(C("C1805"), "18:30"),
+      rowArrives(C("C1900"), "19:25"),
+      rowArrives(C("C1945"), "20:10"),
+      rowLeave(C("C0710", TUE), "06:51", "07:35"),
+    ),
+    ...GATE_FOOTNOTE,
+  });
+  /** On the way at 4:48 with Custom time, 24 + 5. */
+  const bus0448 = () => ({
+    answer: ans("leave", "Leave here in 3 min"),
+    rail: rail({
+      buoy: 19,
+      boats: boats0448("C1720"),
+      marks: [
+        mark(C("C1720"), en.primary("17:20", "16:51")),
+        mark("buoy", en.buoy("16:51", "17:20", ...BUS_24)),
+        mark(C("C1805"), en.next("18:05", "17:36")),
+        mark(C("C1900"), en.later("19:00", "18:31")),
+      ],
+      nextChange: NEXT_0448,
+    }),
+    layout: layout0448(BUOY_BUS, "solid", "outline"),
+  });
+  /** On the way at 4:48 with a learned usual time of 21 minutes: 26 with the buffer, so the buoy is at 26 − 10. */
+  const learned0448 = () => ({
+    answer: { ...ans("leave", "Leave here in 6 min"), notes: NO_NOTES },
+    rail: rail({
+      buoy: 16,
+      boats: boats0448("C1720"),
+      marks: [
+        mark(C("C1720"), en.primary("17:20", "16:54")),
+        mark("buoy", en.buoy("16:54", "17:20", ...LEARNED_21_WORDS)),
+        mark(C("C1805"), en.next("18:05", "17:39")),
+        mark(C("C1900"), en.later("19:00", "18:34")),
+      ],
+      nextChange: NEXT_0448,
+    }),
+  });
+  /** At the terminal at 5:22 with the 5:20 still in port. */
+  const lateBoat1722 = () => ({
+    answer: { ...ans("leave", "Departs in 43 min"), notes: NO_NOTES },
+    rail: rail({
+      boats: [
+        boat(C("C1720"), "pastLeave", 0, timing(MON, "17:10", "17:20", "17:30"), { phase: "atDock" }),
+        boat(C("C1805"), "primary", 33, ferry("18:05")),
+        boat(C("C1900"), "later", 88, ferry("19:00"), { next: true }),
+        boat(C("C1945"), "parked", 120, ferry("19:45")),
+      ],
+      marks: [
+        mark(C("C1720"), en.arrives("17:20", "17:45")),
+        mark(C("C1805"), en.atTerminal("18:05", "Departs in 43 min", "Departs in 43 minutes")),
+        mark(C("C1900"), en.nextArrives("19:00", "19:25")),
+        mark(C("C1945"), en.arrives("19:45", "20:10")),
+      ],
+      nextChange: at(MON, "17:22:00.001"),
+    }),
+    rows: rowsOf(
+      rowArrives(C("C1720"), "17:45"),
+      rowArrives(C("C1805"), "18:30"),
+      rowArrives(C("C1900"), "19:25"),
+      rowArrives(C("C1945"), "20:10"),
+      rowLeave(C("C0710", TUE), "06:51", "07:35"),
+    ),
+    ...GATE_FOOTNOTE,
+  });
+
+  /** At the terminal at 11:20 with tomorrow's 7:10 picked and the 11:18 late, on the usual 24 + 5. */
+  const tomorrowPicked1120 = () => ({
+    answer: ans("leave", { h12: "Leave at 6:41", h24: "Leave at 06:41" }),
+    rail: rail({
+      boats: [
+        boat(C("C1118"), "pastLeave", 0, timing(MON, "11:08", "11:18", "11:28"), { phase: "atDock" }),
+        boat(C("C1203"), "later", 33, ferry("12:03")),
+        boat(C("C1248"), "later", 78, ferry("12:48")),
+      ],
+      marks: [
+        mark(C("C1118"), en.arrives("11:18", "11:43")),
+        mark(C("C1203"), en.arrives("12:03", "12:28")),
+        mark(C("C1248"), en.arrives("12:48", "13:13")),
+      ],
+      nextChange: at(MON, "11:20:00.001"),
+    }),
+    rows: rowsOf(
+      rowArrives(C("C1118"), "11:43"),
+      rowArrives(C("C1203"), "12:28"),
+      rowArrives(C("C1248"), "13:13"),
+      rowLeave(C("C0710", TUE), "06:41", "07:35"),
+    ),
+  });
 
   const cases = [
     // ── 1. Mode invariance at 4:48 (the four modes share boats and x; only the buoy, looks, primary and words differ) ──
@@ -455,21 +780,48 @@ export function continuumFixtures({ board, sailing, SF, SEA }) {
       at(MON, "16:48"),
       railBoard(),
       BUS,
+      bus0448(),
+    ),
+    // ── The usual time's own words: a note about the line, and the credit for minutes that came from estimates ──
+    caseOf(
+      "usual-time-line-window-0448",
+      "bus-0448 from a terminal whose boarding line may be long for boats leaving 5:00 to 5:30 on weekdays. The 5:20 is one of them, so the footnote says so after the usual 24 + 5. The rider typed those minutes, so the travel table has no credit. Nothing else changes",
+      at(MON, "16:48"),
+      railBoard(),
+      BUS_LINE,
       {
-        answer: ans("leave", "Leave here in 3 min"),
-        rail: rail({
-          buoy: 19,
-          boats: boats0448("C1720"),
-          marks: [
-            mark(C("C1720"), en.primary("17:20", "16:51")),
-            mark("buoy", en.buoy("16:51", "17:20", ...BUS_24)),
-            mark(C("C1805"), en.next("18:05", "17:36")),
-            mark(C("C1900"), en.later("19:00", "18:31")),
-          ],
-          nextChange: NEXT_0448,
-        }),
-        layout: layout0448(BUOY_BUS, "solid", "outline"),
+        ...bus0448(),
+        ...footnote(usualSeg(24), LINE_SEG, OPERATOR_SEG),
       },
+      { usual: TYPED },
+    ),
+    caseOf(
+      "learned-usual-time-0448",
+      "A usual time of 21 minutes learned from estimates on earlier days, with no location now: 5:20 less 21 + 5 is 4:54, 6 minutes away. The footnote calls it your usual walk. The minutes came from the travel table, so the table is credited, though no estimate from here is on the screen",
+      at(MON, "16:48"),
+      railBoard(),
+      LEARNED_21,
+      {
+        ...learned0448(),
+        rows: rowsOf(
+          rowLeave(C("C1720"), "16:54", "17:45"),
+          rowLeave(C("C1805"), "17:39", "18:30"),
+          rowLeave(C("C1900"), "18:34", "19:25"),
+          rowLeave(C("C1945"), "19:19", "20:10"),
+          rowLeave(C("C0710", TUE), "06:44", "07:35"),
+        ),
+        ...learnedFootnote(21),
+      },
+      { usual: LEARNED },
+    ),
+    caseOf(
+      "learned-usual-time-today-only-0448",
+      "The same 21 minutes from today's look alone: not yet your usual walk, so the footnote reads as for a typed time. The minutes still came from the travel table, so the credit stays",
+      at(MON, "16:48"),
+      railBoard(),
+      LEARNED_21,
+      { ...learned0448(), ...usualFootnote(21, OSM_SEG) },
+      { usual: LEARNED_TODAY },
     ),
     // ── 3, 7. The buoy clamp and Leave now (positions are time only: no boat is held at the buoy) ──
     caseOf(
@@ -1493,6 +1845,684 @@ export function continuumFixtures({ board, sailing, SF, SEA }) {
       },
       { slowestMinutes: null, noun: "shuttle" },
     ),
+    // ── 13. At the terminal: the boats count to their departures, there is no buoy, and nothing says when to leave ──
+    caseOf(
+      "at-the-terminal-drive-0448",
+      "At the terminal at 4:48 with Drive 14 + 5 chosen: Departs in 32 min for the 5:20. The boats are in drive-0448's places, there is no buoy, your boat says the headline and the later ones their arrivals. The countdown is to the boat and uses none of the rider's minutes, so the footnote has no travel words",
+      at(MON, "16:48"),
+      railBoard(),
+      DRIVE,
+      terminal0448(),
+      { atFrom: true },
+    ),
+    caseOf(
+      "at-the-terminal-walk-0448",
+      "The same with Walk 33 + 5, whose usual leave-by for the 5:20 (4:42) has passed: the way chosen changes nothing here, so the 5:20 is still your boat and everything is as with Drive",
+      at(MON, "16:48"),
+      railBoard(),
+      WALK,
+      terminal0448(),
+      { atFrom: true },
+    ),
+    caseOf(
+      "at-the-terminal-line-window-0448",
+      "The same with Custom time, 24 + 5, from a terminal whose boarding line may be long for the 5:20 (usual-time-line-window-0448 is this rider on the way). The note about the line is about leaving early enough, so the footnote doesn't have it at the terminal",
+      at(MON, "16:48"),
+      railBoard(),
+      BUS_LINE,
+      terminal0448(),
+      { atFrom: true },
+    ),
+    caseOf(
+      "at-the-terminal-learned-usual-time-0448",
+      "The same with a usual time learned from estimates, 21 + 5. The countdown uses none of it and nothing on the screen comes from the travel table, so there is no credit",
+      at(MON, "16:48"),
+      railBoard(),
+      LEARNED_21,
+      terminal0448(),
+      { atFrom: true, usual: LEARNED },
+    ),
+    caseOf(
+      "at-the-terminal-cancelled-boat-0448",
+      "At the terminal at 4:48 with the 5:20 cancelled: 6:05 less 4:48 is 77 minutes. A note says what happened to the 5:20, as away from the terminal: it has no leave time in it. Heard, it has its day period. The cancelled boat isn't on the track, and its row says so",
+      at(MON, "16:48"),
+      railBoard({ status1720: "cancelled" }),
+      DRIVE,
+      terminalWithout1720("cancelled", {
+        shown: (k) => `${v("17:20", k)} ferry cancelled`,
+        heard: (k) => `${s("17:20", k)} ferry cancelled.`,
+      }),
+      { atFrom: true },
+    ),
+    caseOf(
+      "at-the-terminal-skipped-stop-0448",
+      "The same with a 5:20 that skips this stop: everything as when it is cancelled, in its own words",
+      at(MON, "16:48"),
+      railBoard({ status1720: "skipped" }),
+      DRIVE,
+      terminalWithout1720("skips this stop", {
+        shown: (k) => `${v("17:20", k)} ferry skips this stop`,
+        heard: (k) => `${s("17:20", k)} ferry skips this stop.`,
+      }),
+      { atFrom: true },
+    ),
+    caseOf(
+      "at-the-terminal-old-estimate-0448",
+      "At the terminal at 4:48 with an estimate of 5:30 for the 5:20, seen at 4:33. At 15 minutes old it isn't used, and the note that says so has no leave time in it, so it stays. Everything else is as with no estimate",
+      at(MON, "16:48"),
+      railBoard({ late1720: "16:33" }),
+      DRIVE,
+      {
+        ...terminal0448(),
+        answer: {
+          ...ans("leave", "Departs in 32 min"),
+          ...gateWords("Departs in 32 minutes", "17:20", then("18:05", "18:30"), {
+            shown: (k) => `Estimate of ${v("17:30", k)} is 15 min old · using timetable`,
+            heard: (k) => `Estimate of ${s("17:30", k)} is 15 min old, using timetable.`,
+          }),
+        },
+      },
+      { atFrom: true },
+    ),
+    caseOf(
+      "at-the-terminal-coverage-unknown-0448",
+      "At the terminal on a board whose coverage is unknown: the note says so, as away from the terminal, and the rail rests",
+      at(MON, "16:48"),
+      railBoard({ coverage: null }),
+      DRIVE,
+      {
+        answer: {
+          ...ans("leave", "Departs in 32 min"),
+          ...gateWords("Departs in 32 minutes", "17:20", then("18:05", "18:30"), {
+            shown: () => "Timetable coverage unknown",
+            heard: () => "Timetable coverage unknown.",
+          }),
+        },
+        rail: rail({ mode: "rest" }),
+        ...GATE_FOOTNOTE,
+      },
+      { atFrom: true },
+    ),
+    caseOf(
+      "at-the-terminal-window-keeps-the-plan-0448",
+      "A 105 + 5 trip with no way picker: W is the plan's own, as away from the terminal (T_slow 110: want 130, fit 170, floor 110, so 130), never 0 + 0's 120. So arriving at the terminal moves no boat. The 7:00 is 122 out, inside W, and the 7:45 is parked",
+      at(MON, "16:48"),
+      railBoard(),
+      LONG_BUS,
+      {
+        answer: ans("leave", "Departs in 32 min"),
+        rail: rail({
+          W: 130,
+          boats: [
+            boat(C("C1720"), "primary", 22, ferry("17:20")),
+            boat(C("C1805"), "later", 67, ferry("18:05"), { next: true }),
+            boat(C("C1900"), "later", 122, ferry("19:00")),
+            boat(C("C1945"), "parked", 130, ferry("19:45")),
+          ],
+          marks: [
+            mark(C("C1720"), en.atTerminal("17:20", "Departs in 32 min", "Departs in 32 minutes")),
+            mark(C("C1805"), en.nextArrives("18:05", "18:30")),
+            mark(C("C1900"), en.arrives("19:00", "19:25")),
+            mark(C("C1945"), en.arrives("19:45", "20:10")),
+          ],
+          nextChange: NEXT_0448,
+        }),
+      },
+      { slowestMinutes: null, atFrom: true },
+    ),
+    caseOf(
+      "at-the-terminal-boarding-1712",
+      "5:12: Departs in 8 min, and the 5:20 is likely boarding. Drive's leave-by (5:01) is long past and is never mentioned: the 5:20 is your boat, not a dashed one",
+      at(MON, "17:12"),
+      railBoard(),
+      DRIVE,
+      {
+        answer: ans("leave", "Departs in 8 min"),
+        rail: rail({
+          boats: [
+            boat(C("C1720"), "primary", 0, ferry("17:20"), { phase: "boarding" }),
+            boat(C("C1805"), "later", 43, ferry("18:05"), { next: true }),
+            boat(C("C1900"), "later", 98, ferry("19:00")),
+            boat(C("C1945"), "parked", 120, ferry("19:45")),
+          ],
+          marks: [
+            mark(C("C1720"), en.atTerminalBoarding("17:20", "Departs in 8 minutes")),
+            mark(C("C1805"), en.nextArrives("18:05", "18:30")),
+            mark(C("C1900"), en.arrives("19:00", "19:25")),
+            mark(C("C1945"), en.arrives("19:45", "20:10")),
+          ],
+          nextChange: at(MON, "17:12:00.001"),
+        }),
+      },
+      { atFrom: true },
+    ),
+    caseOf(
+      "at-the-terminal-late-estimate-1712",
+      "5:12 with a fresh estimate of 5:30 for the 5:20: a delay adds no time, so the headline still counts to 5:20. The boat may not be at the pier yet, so it isn't likely boarding and its caption is the headline. Away from the terminal a note would give the estimate and the leave time it doesn't move; here there is no leave time, so there is no note",
+      at(MON, "17:12"),
+      railBoard({ late1720: "17:07" }),
+      DRIVE,
+      {
+        answer: {
+          ...ans("leave", "Departs in 8 min"),
+          ...gateWords("Departs in 8 minutes", "17:20", then("18:05", "18:30")),
+        },
+        rail: rail({
+          boats: [
+            boat(C("C1720"), "primary", 0, timing(MON, "17:10", "17:20", "17:30"), { phase: "atDock" }),
+            boat(C("C1805"), "later", 43, ferry("18:05"), { next: true }),
+            boat(C("C1900"), "later", 98, ferry("19:00")),
+            boat(C("C1945"), "parked", 120, ferry("19:45")),
+          ],
+          marks: [
+            mark(C("C1720"), en.atTerminal("17:20", "Departs in 8 min", "Departs in 8 minutes")),
+            mark(C("C1805"), en.nextArrives("18:05", "18:30")),
+            mark(C("C1900"), en.arrives("19:00", "19:25")),
+            mark(C("C1945"), en.arrives("19:45", "20:10")),
+          ],
+          nextChange: at(MON, "17:12:00.001"),
+        }),
+      },
+      { atFrom: true },
+    ),
+    caseOf(
+      "at-the-terminal-early-estimate-1712",
+      "5:12 with a fresh estimate of 5:17 for the 5:20: the headline counts to 5:17, 5 minutes away, and there is no note, which would give a leave time. The boat has been at the pier since 5:07 and is boarding until 5:17. It still counts as in port until 5:20, its timetable departure",
+      at(MON, "17:12"),
+      railBoard({ early1720: "17:07" }),
+      DRIVE,
+      {
+        answer: {
+          ...ans("leave", "Departs in 5 min"),
+          ...gateWords("Departs in 5 minutes", "17:20", then("18:05", "18:30")),
+        },
+        rail: rail({
+          boats: [
+            boat(C("C1720"), "primary", 0, timing(MON, "17:07", "17:17", "17:20"), { phase: "boarding" }),
+            boat(C("C1805"), "later", 43, ferry("18:05"), { next: true }),
+            boat(C("C1900"), "later", 98, ferry("19:00")),
+            boat(C("C1945"), "parked", 120, ferry("19:45")),
+          ],
+          marks: [
+            mark(C("C1720"), en.atTerminalBoarding("17:20", "Departs in 5 minutes")),
+            mark(C("C1805"), en.nextArrives("18:05", "18:30")),
+            mark(C("C1900"), en.arrives("19:00", "19:25")),
+            mark(C("C1945"), en.arrives("19:45", "20:10")),
+          ],
+          nextChange: at(MON, "17:12:00.001"),
+        }),
+        ...GATE_FOOTNOTE,
+      },
+      { atFrom: true },
+    ),
+    caseOf(
+      "at-the-terminal-departing-now",
+      "5:19:30, under a minute to the 5:20: Departing now. The 6:05 reaches the pier in 35 min 30 s (35) and the 7:00 in 90 min 30 s (90). The next change is the 5:20 leaving, a millisecond before the 6:05's step",
+      at(MON, "17:19:30"),
+      railBoard(),
+      DRIVE,
+      {
+        answer: ans("leaveNow", "Departing now"),
+        rail: rail({
+          boats: [
+            boat(C("C1720"), "primary", 0, ferry("17:20"), { phase: "boarding" }),
+            boat(C("C1805"), "later", 35, ferry("18:05"), { next: true }),
+            boat(C("C1900"), "later", 90, ferry("19:00")),
+            boat(C("C1945"), "parked", 120, ferry("19:45")),
+          ],
+          marks: [
+            mark(C("C1720"), en.atTerminalBoarding("17:20", "Departing now")),
+            mark(C("C1805"), en.nextArrives("18:05", "18:30")),
+            mark(C("C1900"), en.arrives("19:00", "19:25")),
+            mark(C("C1945"), en.arrives("19:45", "20:10")),
+          ],
+          nextChange: at(MON, "17:20:00.000"),
+        }),
+      },
+      { atFrom: true },
+    ),
+    caseOf(
+      "at-the-terminal-late-boat-1722",
+      "5:22 with the 5:20 still in port on a fresh estimate of 5:30: its time has passed, so the 6:05 is your boat (Departs in 43 min). The 5:20 is dashed at the pier and says its arrival, with no reach words and nothing about a leave time. The panel has no note about it",
+      at(MON, "17:22"),
+      railBoard({ late1720: "17:17" }),
+      DRIVE,
+      lateBoat1722(),
+      { atFrom: true },
+    ),
+    caseOf(
+      "at-the-terminal-late-boat-from-here-1722",
+      "The same with a driving estimate from here, a minute old. The 5:20 departs today, so at the terminal it has no reach words anywhere, and nothing on the screen comes from the travel table: the footnote has no travel words and no credit for it",
+      at(MON, "17:22"),
+      railBoard({ late1720: "17:17" }),
+      DRIVE,
+      lateBoat1722(),
+      { here: hereOf("drive", band(0, 2, 0, at(MON, "17:21"))), atFrom: true },
+    ),
+    caseOf(
+      "at-the-terminal-from-three-hours-1300",
+      "1:00 PM, 3 hr 35 min before the 4:35: the headline gives the time, and so does your boat, parked at W (205 minutes from the pier). It enters the window at 2:25 (4:25 less 120 minutes)",
+      at(MON, "13:00"),
+      railBoard(),
+      DRIVE,
+      {
+        answer: ans("leave", { h12: "Departs at 4:35", h24: "Departs at 16:35" }),
+        rail: rail({
+          boats: [boat(C("C1635"), "primary", 120, ferry("16:35"))],
+          marks: [mark(C("C1635"), en.atTerminalFrom3h("16:35"))],
+          nextChange: at(MON, "14:25:00.001"),
+        }),
+      },
+      { atFrom: true },
+    ),
+    caseOf(
+      "at-the-terminal-no-arrival-0448",
+      "The timetable gives the 6:05 no arrival: its caption is its departure. Its row has no status words: the departure is the row's first column, and 6:05 as `leave 6:05` would be a leave time. Tomorrow's 7:10 isn't a boat of today, so its row keeps its leave time, 7:10 less 14 + 5",
+      at(MON, "16:48"),
+      railBoard({ noArrival1805: true }),
+      DRIVE,
+      {
+        answer: {
+          ...ans("leave", "Departs in 32 min"),
+          ...gateWords("Departs in 32 minutes", "17:20", thenNoArrival("18:05")),
+        },
+        rail: rail({
+          boats: boats0448("C1720"),
+          marks: [
+            mark(C("C1720"), en.atTerminal("17:20", "Departs in 32 min", "Departs in 32 minutes")),
+            mark(C("C1805"), en.nextNoArrival("18:05")),
+            mark(C("C1900"), en.arrives("19:00", "19:25")),
+          ],
+          nextChange: NEXT_0448,
+        }),
+        rows: rowsOf(
+          rowArrives(C("C1720"), "17:45"),
+          rowNoWords(C("C1805")),
+          rowArrives(C("C1900"), "19:25"),
+          rowArrives(C("C1945"), "20:10"),
+          rowLeave(C("C0710", TUE), "06:51", "07:35"),
+        ),
+        ...GATE_FOOTNOTE,
+      },
+      { atFrom: true },
+    ),
+    caseOf(
+      "at-the-terminal-arrival-at-the-departure-0448",
+      "The timetable has the 6:05 arriving at 6:05. An arrival that isn't after the departure is no arrival, so the next line names the ferry alone, and the row and the caption are as with none",
+      at(MON, "16:48"),
+      railBoard({ instant1805: true }),
+      DRIVE,
+      {
+        answer: {
+          ...ans("leave", "Departs in 32 min"),
+          ...gateWords("Departs in 32 minutes", "17:20", thenNoArrival("18:05")),
+        },
+        rail: rail({
+          boats: boats0448("C1720"),
+          marks: [
+            mark(C("C1720"), en.atTerminal("17:20", "Departs in 32 min", "Departs in 32 minutes")),
+            mark(C("C1805"), en.nextNoArrival("18:05")),
+            mark(C("C1900"), en.arrives("19:00", "19:25")),
+          ],
+          nextChange: NEXT_0448,
+        }),
+        rows: rowsOf(
+          rowArrives(C("C1720"), "17:45"),
+          rowNoWords(C("C1805")),
+          rowArrives(C("C1900"), "19:25"),
+          rowArrives(C("C1945"), "20:10"),
+          rowLeave(C("C0710", TUE), "06:51", "07:35"),
+        ),
+        ...GATE_FOOTNOTE,
+      },
+      { atFrom: true },
+    ),
+    caseOf(
+      "at-the-terminal-last-boat-1910",
+      "7:10 PM: Departs in 35 min for the 7:45. No other boat on Monday's service departs after it, so it is the last boat of the day. Tomorrow's 7:10 isn't one of today's",
+      at(MON, "19:10"),
+      railBoard(),
+      DRIVE,
+      {
+        answer: {
+          ...ans("leave", "Departs in 35 min"),
+          ...gateWords("Departs in 35 minutes", "19:45", LAST_BOAT),
+        },
+        rail: rail({
+          boats: [boat(C("C1945"), "primary", 25, ferry("19:45"))],
+          marks: [mark(C("C1945"), en.atTerminal("19:45", "Departs in 35 min", "Departs in 35 minutes"))],
+          nextChange: at(MON, "19:10:00.001"),
+        }),
+        rows: rowsOf(rowArrives(C("C1945"), "20:10"), rowLeave(C("C0710", TUE), "06:51", "07:35")),
+        ...GATE_FOOTNOTE,
+      },
+      { atFrom: true },
+    ),
+    caseOf(
+      "at-the-terminal-after-midnight-2300",
+      "11:00 PM: Departs in 20 min for the 11:20. The 12:30 AM is on Monday's service and departs on Tuesday, so it keeps the usual time (leave by 12:11, 19 minutes before) and the words that go with it. One gap of 70 minutes: want min(150, 180) = 150, fit 270, so W 150",
+      at(MON, "23:00"),
+      lateNightBoard(),
+      DRIVE,
+      {
+        answer: {
+          ...ans("leave", "Departs in 20 min"),
+          ...gateWords("Departs in 20 minutes", "23:20", then("00:30", "00:55")),
+        },
+        rail: rail({
+          W: 150,
+          h: 70,
+          boats: [
+            boat(C("C2320"), "primary", 10, ferry("23:20")),
+            boat(C("C2430"), "later", 80, ferry("00:30", TUE), { next: true }),
+          ],
+          marks: [
+            mark(C("C2320"), en.atTerminal("23:20", "Departs in 20 min", "Departs in 20 minutes")),
+            mark(C("C2430"), en.next("00:30", "00:11")),
+          ],
+          nextChange: at(MON, "23:00:00.001"),
+        }),
+      },
+      { atFrom: true },
+    ),
+    caseOf(
+      "at-the-terminal-after-midnight-past-its-time-2300",
+      "The same with a long walk, 105 + 5: 12:30 less 110 minutes is 10:40 PM, so the 12:30 AM is past its leave time. It departs on Tuesday, so it has the words such a boat has away from the terminal, past your leave time, in its row and on the track. Its arrival, 12:55, is on the day it departs, so no day is named. It is on Monday's service and departs after the 11:20, so the 11:20 isn't the last boat of the day: the next line names the 12:30 and its arrival, which are true whatever its leave time was. T_slow is 110: want min(150, max(60, 130, 175)) = 150, fit 270, floor 110, so W stays 150 and no boat moves",
+      at(MON, "23:00"),
+      lateNightBoard(),
+      LONG_WALK,
+      {
+        answer: {
+          ...ans("leave", "Departs in 20 min"),
+          ...gateWords("Departs in 20 minutes", "23:20", then("00:30", "00:55")),
+        },
+        rail: rail({
+          W: 150,
+          h: 70,
+          boats: [
+            boat(C("C2320"), "primary", 10, ferry("23:20")),
+            boat(C("C2430"), "pastLeave", 80, ferry("00:30", TUE)),
+          ],
+          marks: [
+            mark(C("C2320"), en.atTerminal("23:20", "Departs in 20 min", "Departs in 20 minutes")),
+            mark(C("C2430"), en.past("00:30")),
+          ],
+          nextChange: at(MON, "23:00:00.001"),
+        }),
+        rows: rowsOf(rowArrives(C("C2320"), "23:45"), rowPast(C("C2430"), "00:55")),
+        ...GATE_FOOTNOTE,
+      },
+      { atFrom: true },
+    ),
+    caseOf(
+      "at-the-terminal-after-midnight-past-its-time-from-here-2300",
+      "The same with a walking estimate from here, a minute old. The 12:30 AM is on today's service, past its leave time and in port, so it has a reach class, and at FROM that class is always tight: might make it, in its row and on the track alike. The 11:20 departs today and has none. The class needs an estimate from the travel table, so the footnote credits it",
+      at(MON, "23:00"),
+      lateNightBoard(),
+      LONG_WALK,
+      {
+        answer: {
+          ...ans("leave", "Departs in 20 min"),
+          ...gateWords("Departs in 20 minutes", "23:20", then("00:30", "00:55")),
+        },
+        rail: rail({
+          W: 150,
+          h: 70,
+          boats: [
+            boat(C("C2320"), "primary", 10, ferry("23:20")),
+            boat(C("C2430"), "pastLeave", 80, ferry("00:30", TUE), { reach: "tight" }),
+          ],
+          marks: [
+            mark(C("C2320"), en.atTerminal("23:20", "Departs in 20 min", "Departs in 20 minutes")),
+            mark(C("C2430"), en.tight("00:30")),
+          ],
+          nextChange: at(MON, "23:00:00.001"),
+        }),
+        rows: rowsOf(rowArrives(C("C2320"), "23:45"), rowTight(C("C2430"), "00:55")),
+        ...footnote(OPERATOR_SEG, OSM_SEG),
+      },
+      { here: walkHere(band(0, 4, 3, at(MON, "22:59"))), atFrom: true },
+    ),
+    caseOf(
+      "at-the-terminal-after-midnight-last-boat-2353",
+      "11:53 PM, Walk 33 + 5 and a walking estimate from here: the 11:20 has gone, and the leave time of the 12:30 AM, the last boat of today's service, was 11:52. No boat departs today any more, so the answer is about the boat still in port, tight at FROM: Leave now. Its row and the track say the same. The minutes it was judged on are the usual 33 + 5. It reaches the pier at 12:20, in 27 minutes",
+      at(MON, "23:53"),
+      lateNightBoard(),
+      WALK,
+      {
+        answer: ans("noMoreToday", "Leave now"),
+        rail: rail({
+          W: 150,
+          h: 70,
+          boats: [boat(C("C2430"), "pastLeave", 27, ferry("00:30", TUE), { reach: "tight" })],
+          marks: [mark(C("C2430"), en.tight("00:30"))],
+          nextChange: at(MON, "23:53:00.001"),
+        }),
+        rows: rowsOf(rowTight(C("C2430"), "00:55")),
+        ...usualFootnote(33, OSM_SEG),
+      },
+      { here: walkHere(band(0, 4, 3, at(MON, "23:52"))), atFrom: true },
+    ),
+    caseOf(
+      "at-the-terminal-later-boat-picked-0448",
+      "At the terminal at 4:48 with the 6:05 picked: 6:05 less 4:48 is 77 minutes. The 5:20, which leaves before your boat, says its arrival, and so does the 7:00, the next option. Nobody has a leave time, so there is no buoy. The places are drive-0448's",
+      at(MON, "16:48"),
+      railBoard(),
+      DRIVE,
+      {
+        answer: ans("leave", "Departs in 1 hr 17 min"),
+        rail: rail({
+          boats: [
+            boat(C("C1720"), "later", 22, ferry("17:20")),
+            boat(C("C1805"), "primary", 67, ferry("18:05")),
+            boat(C("C1900"), "parked", 120, ferry("19:00"), { next: true }),
+          ],
+          marks: [
+            mark(C("C1720"), en.arrives("17:20", "17:45")),
+            mark(C("C1805"), en.atTerminal("18:05", "Departs in 1 hr 17 min", "Departs in 1 hour 17 minutes")),
+            mark(C("C1900"), en.nextArrives("19:00", "19:25")),
+          ],
+          nextChange: NEXT_0448,
+        }),
+        layout: layout0448([null, null, null, null, null], "outline", "solid"),
+      },
+      { atFrom: true, picked: C("C1805") },
+    ),
+    caseOf(
+      "at-the-terminal-tomorrows-boat-picked-1115",
+      "At the terminal at 11:15:59 with tomorrow's 7:10 picked: the panel says when to leave for it (7:10 less 24 + 5 is 6:41), and today's boats still say their arrivals. The usual 24 + 5 minutes would have put the 11:18's leave time at 10:49, and it is never mentioned. No boat is the next option, and there is no buoy. The footnote names the 24 + 5 minutes that leave time used. The 11:18 is at the pier (since 11:08), the 12:03 reaches it in 37 min 1 s and the 12:48 in 82 min 1 s. At 358 pt, lin(m) = 305 − 244 × m / 120: bows 305, 229.77 and 138.27",
+      at(MON, "11:15:59"),
+      middayBoard(),
+      BUS,
+      {
+        answer: ans("leave", { h12: "Leave at 6:41", h24: "Leave at 06:41" }),
+        rail: rail({
+          boats: [
+            boat(C("C1118"), "later", 0, ferry("11:18"), { phase: "boarding" }),
+            boat(C("C1203"), "later", 37, ferry("12:03")),
+            boat(C("C1248"), "later", 82, ferry("12:48")),
+          ],
+          marks: [
+            mark(C("C1118"), en.arrives("11:18", "11:43")),
+            mark(C("C1203"), en.arrives("12:03", "12:28")),
+            mark(C("C1248"), en.arrives("12:48", "13:13")),
+          ],
+          nextChange: at(MON, "11:16:00.001"),
+        }),
+        layout: [
+          {
+            width: 358,
+            buoyX: null,
+            glyphs: [
+              glyph([C("C1118"), "outline", 305, 286]),
+              glyph([C("C1203"), "outline", 229.77, 210.77]),
+              glyph([C("C1248"), "outline", 138.27, 119.27]),
+            ],
+          },
+        ],
+        ...usualFootnote(24),
+      },
+      { atFrom: true, picked: C("C0710", TUE) },
+    ),
+    caseOf(
+      "at-the-terminal-tomorrows-boat-picked-late-boat-1120",
+      "The same at 11:20, with the 11:18 still in port on a fresh estimate of 11:28: its time has passed, so it is dashed at the pier, and it says its arrival with no reach words, in its row too",
+      at(MON, "11:20"),
+      middayBoard({ late1118: "11:17" }),
+      BUS,
+      { ...tomorrowPicked1120(), ...usualFootnote(24) },
+      { atFrom: true, picked: C("C0710", TUE) },
+    ),
+    caseOf(
+      "at-the-terminal-learned-usual-time-tomorrows-boat-picked-1120",
+      "The same with the 24 minutes learned from walks on earlier days: the footnote calls them your usual walk and credits the travel table they came from",
+      at(MON, "11:20"),
+      middayBoard({ late1118: "11:17" }),
+      BUS,
+      { ...tomorrowPicked1120(), ...learnedFootnote(24) },
+      { atFrom: true, usual: LEARNED, picked: C("C0710", TUE) },
+    ),
+    caseOf(
+      "at-the-terminal-after-midnight-picked-2300",
+      "11:00 PM with the 12:30 AM picked: it departs on Tuesday, so it keeps its leave time (12:30 less 24 + 5 is 12:01, 61 minutes away) and its buoy at 29 − 10 = 19. The 11:20 departs today, so it says its arrival and nothing of its usual leave time (10:51). The footnote names the 24 + 5 minutes",
+      at(MON, "23:00"),
+      lateNightBoard(),
+      BUS,
+      {
+        answer: ans("leave", "Leave here in 1 hr 1 min"),
+        rail: rail({
+          W: 150,
+          h: 70,
+          buoy: 19,
+          boats: [boat(C("C2320"), "later", 10, ferry("23:20")), boat(C("C2430"), "primary", 80, ferry("00:30", TUE))],
+          marks: [
+            mark(C("C2320"), en.arrives("23:20", "23:45")),
+            mark(C("C2430"), en.primary("00:30", "00:01")),
+            mark("buoy", en.buoy("00:01", "00:30", ...BUS_24)),
+          ],
+          nextChange: at(MON, "23:00:00.001"),
+        }),
+        rows: rowsOf(rowArrives(C("C2320"), "23:45"), rowLeave(C("C2430"), "00:01", "00:55")),
+        ...usualFootnote(24),
+      },
+      { atFrom: true, picked: C("C2430") },
+    ),
+    caseOf(
+      "at-the-terminal-after-midnight-late-boat-from-here-2322",
+      "11:22 PM with a walking estimate from here. The 11:20's time has passed, and it is still in port on a fresh estimate of 11:30. The answer is the 12:30 AM, by its leave time: 12:30 less 24 + 5 is 12:01, 39 minutes away. That answer has a leave time, so it also has the note about the boat still in port, tight at FROM, and the note has the estimate. The 11:20 departs today, so its row and the track have its arrival and no reach class. Only the note's words come from an estimate, and the footnote credits the travel table for them after the usual 24 + 5",
+      at(MON, "23:22"),
+      lateNightBoard({ late2320: "23:21" }),
+      BUS,
+      {
+        answer: {
+          ...ans("leave", "Leave here in 39 min"),
+          notes: both((k) => [`Might make the ${v("23:20", k)} ferry if you leave now · est. ${v("23:30", k)}`]),
+        },
+        rail: rail({
+          W: 150,
+          h: 70,
+          buoy: 19,
+          boats: [
+            boat(C("C2320"), "pastLeave", 0, timing(MON, "23:10", "23:20", "23:30"), { phase: "atDock" }),
+            boat(C("C2430"), "primary", 58, ferry("00:30", TUE)),
+          ],
+          marks: [
+            mark(C("C2320"), en.arrives("23:20", "23:45")),
+            mark(C("C2430"), en.primary("00:30", "00:01")),
+            mark("buoy", en.buoy("00:01", "00:30", ...BUS_24)),
+          ],
+          nextChange: at(MON, "23:22:00.001"),
+        }),
+        rows: rowsOf(rowArrives(C("C2320"), "23:45"), rowLeave(C("C2430"), "00:01", "00:55")),
+        ...usualFootnote(24, OSM_SEG),
+      },
+      { here: walkHere(band(0, 4, 3, at(MON, "23:21"))), atFrom: true },
+    ),
+    caseOf(
+      "at-the-terminal-late-last-boat-1947",
+      "7:47 with the last boat, the 7:45, still in port on a fresh estimate of 7:55: no boat is left to count to, so the panel says Past your leave time, and the 7:45 at the pier says its arrival, in its row too. It leaves at 7:55. The panel goes on to tomorrow's 7:10, leave by 6:51 (14 + 5 before it), so the footnote names those minutes",
+      at(MON, "19:47"),
+      railBoard({ late1945: "19:44" }),
+      DRIVE,
+      {
+        answer: ans("noMoreToday", "Past your leave time"),
+        rail: rail({
+          boats: [boat(C("C1945"), "pastLeave", 0, timing(MON, "19:35", "19:45", "19:55"), { phase: "atDock" })],
+          marks: [mark(C("C1945"), en.arrives("19:45", "20:10"))],
+          nextChange: at(MON, "19:55:00.000"),
+        }),
+        rows: rowsOf(rowArrives(C("C1945"), "20:10"), rowLeave(C("C0710", TUE), "06:51", "07:35")),
+        ...usualFootnote(14),
+      },
+      { atFrom: true },
+    ),
+    caseOf(
+      "at-the-terminal-late-last-boat-from-here-1947",
+      "The same with a driving estimate from here, a minute old. The boat still in port now has a reach class, always tight at FROM, and only the panel says so: Leave now. Its row and the track keep the arrival, with no reach class. Reach words are on the screen, so the footnote credits the travel table after the usual 14 + 5",
+      at(MON, "19:47"),
+      railBoard({ late1945: "19:44" }),
+      DRIVE,
+      {
+        answer: ans("noMoreToday", "Leave now"),
+        rail: rail({
+          boats: [boat(C("C1945"), "pastLeave", 0, timing(MON, "19:35", "19:45", "19:55"), { phase: "atDock" })],
+          marks: [mark(C("C1945"), en.arrives("19:45", "20:10"))],
+          nextChange: at(MON, "19:55:00.000"),
+        }),
+        rows: rowsOf(rowArrives(C("C1945"), "20:10"), rowLeave(C("C0710", TUE), "06:51", "07:35")),
+        ...usualFootnote(14, OSM_SEG),
+      },
+      { here: hereOf("drive", band(0, 2, 0, at(MON, "19:46"))), atFrom: true },
+    ),
+    caseOf(
+      "at-the-terminal-late-last-boat-held-estimate-1947",
+      "The same, with the 4 minutes' drive the plan held on the way here. The hold is ignored at FROM, where no leave time uses it, so everything is as without it: the footnote names the usual 14 + 5, never `4 min drive from here`",
+      at(MON, "19:47"),
+      railBoard({ late1945: "19:44" }),
+      DRIVE,
+      {
+        answer: ans("noMoreToday", "Leave now"),
+        rail: rail({
+          boats: [boat(C("C1945"), "pastLeave", 0, timing(MON, "19:35", "19:45", "19:55"), { phase: "atDock" })],
+          marks: [mark(C("C1945"), en.arrives("19:45", "20:10"))],
+          nextChange: at(MON, "19:55:00.000"),
+        }),
+        rows: rowsOf(rowArrives(C("C1945"), "20:10"), rowLeave(C("C0710", TUE), "06:51", "07:35")),
+        ...usualFootnote(14, OSM_SEG),
+      },
+      {
+        here: hereOf("drive", band(1, 4, 3, at(MON, "19:46"))),
+        atFrom: true,
+        heldEstimate: {
+          mode: "drive",
+          pace: "usual",
+          minutes: 4,
+          band: {
+            loMinutes: 1,
+            hiMinutes: 4,
+            reachMinutes: 3,
+            floorMinutes: 1,
+            precise: true,
+            agrees: true,
+            observedAt: at(MON, "19:46"),
+          },
+        },
+      },
+    ),
+    caseOf(
+      "at-the-terminal-no-boat-left-from-here-2015",
+      "8:15 PM, and every boat of the day has left. The panel says so and goes on to tomorrow's 7:10, leave by 6:51 on the usual 14 + 5, which the footnote names. There is a driving estimate from here, but nothing on the screen comes from it, so the travel table isn't credited",
+      at(MON, "20:15"),
+      railBoard(),
+      DRIVE,
+      {
+        answer: ans("noMoreToday", "No more boats today"),
+        rail: rail({}),
+        rows: rowsOf(rowLeave(C("C0710", TUE), "06:51", "07:35")),
+        ...usualFootnote(14),
+      },
+      { here: hereOf("drive", band(0, 2, 0, at(MON, "20:14"))), atFrom: true },
+    ),
     // ── Conservative rules, carried over ──
     caseOf(
       "cancelled-not-listed-0448",
@@ -1528,7 +2558,7 @@ export function continuumFixtures({ board, sailing, SF, SEA }) {
       "later-estimate-adds-no-time-0448",
       "A fresh estimate puts the 5:20 at 5:30: delays never add time, so its place, leave-by and words are the timetable's (dockAt 5:10, boarding until 5:20); only departsAt (retainUntil, 5:30) moves",
       at(MON, "16:48"),
-      railBoard({ late1720: true }),
+      railBoard({ late1720: "16:47" }),
       DRIVE,
       {
         answer: ans("leave", "Leave here in 13 min"),
@@ -1578,7 +2608,10 @@ export function continuumFixtures({ board, sailing, SF, SEA }) {
       },
     ),
   ];
-  for (const c of cases) c.expect.answer.headline = { h12: c.expect.answer.headline, h24: c.expect.answer.headline };
+  for (const c of cases) {
+    const { headline } = c.expect.answer;
+    if (typeof headline === "string") c.expect.answer.headline = { h12: headline, h24: headline };
+  }
   // Below 240 pt, and at rest, the foot is the static wave: no buoy and no glyphs.
   cases.find((c) => c.id === "drive-0448").expect.layout.unshift({ width: 239, buoyX: null, glyphs: [] });
   for (const c of cases)
@@ -1675,6 +2708,8 @@ export function continuumFixtures({ board, sailing, SF, SEA }) {
         ],
       ],
       departed: (d) => ["salió", [d, "Salió"]],
+      atTerminal: (d) => ["Sale en 32 min", [d, "Tu barco", "Sale en 32 minutos"]],
+      nextArrives: (d, a) => [`llegada ${a.v}`, [d, "Otra opción", `Llegada a las ${a.s}`]],
       cannotBike: (d) => ["no llegas a tiempo en bici", [d, "No llegas a tiempo en bici"]],
       cannotDrive: (d) => ["no llegas a tiempo en auto", [d, "No llegas a tiempo en auto"]],
       boardingCannotBike: (d) => [
@@ -1710,6 +2745,8 @@ export function continuumFixtures({ board, sailing, SF, SEA }) {
         [`你的出發時間為${l.s}，搭乘${d} 的渡輪`, "到碼頭 24 分鐘，再加 5 分鐘緩衝"],
       ],
       departed: (d) => ["已開出", [d, "已開出"]],
+      atTerminal: (d) => ["32 分鐘後開船", [d, "你的船", "32 分鐘後開船"]],
+      nextArrives: (d, a) => [`${a.v} 抵達`, [d, "下一個選擇", `${a.s} 抵達`]],
       cannotBike: (d) => ["騎車來不及", [d, "騎車來不及"]],
       cannotDrive: (d) => ["開車來不及", [d, "開車來不及"]],
       boardingCannotBike: (d) => ["可能正在登船 · 騎車來不及", [d, "可能正在登船", "騎車來不及"]],
@@ -1739,6 +2776,8 @@ export function continuumFixtures({ board, sailing, SF, SEA }) {
         [`你的出发时间为${l.s}，乘坐${d} 的渡轮`, "到码头 24 分钟，再加 5 分钟缓冲"],
       ],
       departed: (d) => ["已开出", [d, "已开出"]],
+      atTerminal: (d) => ["32 分钟后开船", [d, "你的船", "32 分钟后开船"]],
+      nextArrives: (d, a) => [`${a.v} 抵达`, [d, "下一个选择", `${a.s} 抵达`]],
       cannotBike: (d) => ["骑车来不及", [d, "骑车来不及"]],
       cannotDrive: (d) => ["开车来不及", [d, "开车来不及"]],
       boardingCannotBike: (d) => ["可能正在登船 · 骑车来不及", [d, "可能正在登船", "骑车来不及"]],
@@ -1783,6 +2822,8 @@ export function continuumFixtures({ board, sailing, SF, SEA }) {
         ],
       ],
       departed: (d) => ["nakaalis na", [d, "Nakaalis na"]],
+      atTerminal: (d) => ["Aalis sa loob ng 32 min", [d, "Barko mo", "Aalis sa loob ng 32 minuto"]],
+      nextArrives: (d, a) => [`darating ${a.v}`, [d, "Susunod na opsyon", `Darating nang ${a.s}`]],
       cannotBike: (d) => ["hindi aabot kung magbibisikleta", [d, "Hindi ka aabot kung magbibisikleta"]],
       cannotDrive: (d) => ["hindi aabot kung magda-drive", [d, "Hindi ka aabot kung magda-drive"]],
       boardingCannotBike: (d) => [
@@ -1827,6 +2868,8 @@ export function continuumFixtures({ board, sailing, SF, SEA }) {
         [`Giờ đi của bạn, ${l.s}, để kịp chuyến phà ${d}`, "24 phút đến bến phà, cộng 5 phút dự phòng"],
       ],
       departed: (d) => ["đã khởi hành", [d, "Đã khởi hành"]],
+      atTerminal: (d) => ["Khởi hành sau 32 phút", [d, "Chuyến của bạn", "Khởi hành sau 32 phút"]],
+      nextArrives: (d, a) => [`đến ${a.v}`, [d, "Lựa chọn tiếp theo", `Đến lúc ${a.s}`]],
       cannotBike: (d) => ["đạp xe không kịp", [d, "Đạp xe không kịp"]],
       cannotDrive: (d) => ["lái xe không kịp", [d, "Lái xe không kịp"]],
       boardingCannotBike: (d) => [
@@ -1839,7 +2882,7 @@ export function continuumFixtures({ board, sailing, SF, SEA }) {
       ],
     },
   };
-  // [case, mark id, row, dep, leave]
+  // [case, mark id, row, dep, leave (`nextArrives`: the arrival)]
   const ROWS = [
     ["drive-0448", C("C1720"), "primary", "17:20", "17:01"],
     ["drive-0448", "buoy", "buoyDrive", "17:20", "17:01"],
@@ -1860,6 +2903,8 @@ export function continuumFixtures({ board, sailing, SF, SEA }) {
     ["bus-boarding-no-reach-0430", "buoy", "buoyBus", "17:20", "16:51"],
     ["drive-departed-0436", C("C1635"), "departed", "16:35", null],
     ["woodstock-shuttle-1700", O("O1726"), "primary", "17:26", "17:16"],
+    ["at-the-terminal-drive-0448", C("C1720"), "atTerminal", "17:20", null],
+    ["at-the-terminal-drive-0448", C("C1805"), "nextArrives", "18:05", "18:30"],
   ];
   const languages = [];
   for (const lang of ["es", "zh-Hant", "zh-Hans", "tl", "vi"]) {
@@ -1903,6 +2948,11 @@ export function continuumFixtures({ board, sailing, SF, SEA }) {
     "likely boarding · can't bike there in time",
     "likely boarding · can't drive there in time",
     "departed",
+    "Departs in 2 hr 58 min",
+    "Departs at 12:58",
+    "Departing now",
+    "arrives 12:58",
+    "arrives 12:58 tomorrow",
   ];
   const captionWidest = [
     { lang: "en", noun: "ferry", expect: widest("12:58 ferry", EN_WIDEST) },
@@ -1927,6 +2977,11 @@ export function continuumFixtures({ board, sailing, SF, SEA }) {
         "probablemente abordando · no llegas a tiempo en bici",
         "probablemente abordando · no llegas a tiempo en auto",
         "salió",
+        "Sale en 2 h 58 min",
+        "Sale a las 12:58",
+        "Sale ahora",
+        "llegada 12:58",
+        "llegada 12:58 mañana",
       ]),
     },
     {
@@ -1949,6 +3004,11 @@ export function continuumFixtures({ board, sailing, SF, SEA }) {
         "可能正在登船 · 騎車來不及",
         "可能正在登船 · 開車來不及",
         "已開出",
+        "2 小時 58 分鐘後開船",
+        "12:58 開船",
+        "正在開船",
+        "12:58 抵達",
+        "明天12:58 抵達",
       ]),
     },
     {
@@ -1971,6 +3031,11 @@ export function continuumFixtures({ board, sailing, SF, SEA }) {
         "可能正在登船 · 骑车来不及",
         "可能正在登船 · 开车来不及",
         "已开出",
+        "2 小时 58 分钟后开船",
+        "12:58 开船",
+        "正在开船",
+        "12:58 抵达",
+        "明天12:58 抵达",
       ]),
     },
     {
@@ -1993,6 +3058,11 @@ export function continuumFixtures({ board, sailing, SF, SEA }) {
         "malamang nagsasakay na · hindi aabot kung magbibisikleta",
         "malamang nagsasakay na · hindi aabot kung magda-drive",
         "nakaalis na",
+        "Aalis sa loob ng 2 oras 58 min",
+        "Aalis nang 12:58",
+        "Aalis na ngayon",
+        "darating 12:58",
+        "darating 12:58 bukas",
       ]),
     },
     {
@@ -2015,6 +3085,11 @@ export function continuumFixtures({ board, sailing, SF, SEA }) {
         "có thể đang đón khách · đạp xe không kịp",
         "có thể đang đón khách · lái xe không kịp",
         "đã khởi hành",
+        "Khởi hành sau 2 giờ 58 phút",
+        "Khởi hành lúc 12:58",
+        "Đang khởi hành",
+        "đến 12:58",
+        "đến 12:58 ngày mai",
       ]),
     },
   ];
@@ -2087,7 +3162,7 @@ export function continuumFixtures({ board, sailing, SF, SEA }) {
 
   return {
     description:
-      "The track continuum, the stable rail (docs/design/track-continuum.md, approved 2026-12-08). continuum(answer, board, plan, here, now, clock, lang, noun, slowestMinutes) → { mode, windowMinutes, typicalHeadwayMinutes, buoyMinutes, boats, marks, groupLabel, captionWidest, nextChange }, and continuumLayout(rail, width) → { still, xBerth, xStartBow, buoyX, glyphs }. Each case gives the inputs (now, deviceTimeZone, plan, here, board, slowestMinutes, noun); run computeAnswer, then continuum, in both clocks, in English unless `languages` says otherwise. Compare: answer.state and answer.text.headline; every rail field exactly (instants as instants; marks per clock, each { id, title, status, spoken }); groupLabel against `groupLabels[lang]` and captionWidest against `captionWidest` for (lang, noun). Layout is computed on the h12 rail: buoyX, and per glyph (in the rail's boat order) sailingId, look, drawn and opacity exactly, bow and x within 0.005. Spec §3.1 (W), §3.2 (roles), §3.3 (buoy), §3.4 (marks), §3.5 (positions and crowding), §3.6 (nextChange).",
+      "The track continuum, the stable rail (docs/design/track-continuum.md, approved 2026-12-08). continuum(answer, board, plan, here, now, clock, lang, noun, slowestMinutes) → { mode, windowMinutes, typicalHeadwayMinutes, buoyMinutes, boats, marks, groupLabel, captionWidest, nextChange }, and continuumLayout(rail, width) → { still, xBerth, xStartBow, buoyX, glyphs }. Each case gives the inputs (now, deviceTimeZone, plan, here, board, slowestMinutes, noun, and, where a case has them: `atFrom: true` for a rider at the from-terminal; `usual`, { source, mode, pastDate }, where the plan's minutes came from, as pace/cases.json `usual` gives it (typed when absent); `heldEstimate`, the travel hold the plan carries (its way, pace, minutes and band; its key has the from-terminal and plan.accessMinutes, and the band is also the current one); and `picked`, the sailing the rider picked, as picked/cases.json has them). A case with `atFrom`, `usual` or `heldEstimate` takes the commute model's plan, which keeps the plan's line window. Run computeAnswer, then continuum, in both clocks, in English unless `languages` says otherwise. Compare: answer.state and answer.text.headline; where a case has them, answer.text.notes (`answer.notes`), answer.text.next (`answer.next`), the spoken answer (`answer.spoken`) and `rows` (every sailing in port, in board order), `footnoteSegments` and `footnoteSpoken`, written as the scenarios write them; every rail field exactly (instants as instants; marks per clock, each { id, title, status, spoken }); groupLabel against `groupLabels[lang]` and captionWidest against `captionWidest` for (lang, noun). Layout is computed on the h12 rail: buoyX, and per glyph (in the rail's boat order) sailingId, look, drawn and opacity exactly, bow and x within 0.005. Spec §3.1 (W), §3.2 (roles), §3.3 (buoy), §3.4 (marks, and \"At the terminal\"), §3.5 (positions and crowding), §3.6 (nextChange).",
     constants: {
       TRACK_LINGER_MINUTES: 2,
       TRACK_WINDOW_MIN_MINUTES: 60,

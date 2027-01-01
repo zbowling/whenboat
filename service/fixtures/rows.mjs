@@ -157,7 +157,7 @@ export function rowsFixtures({ at, MON, TUE, id, board, sailing, SF, SEA }) {
     ],
     estimates: {
       description:
-        "A row's estimate and the whole row as a screen reader hears it, on the main screen and in the full timetable, in English and both clocks. The inputs are those of `cases`. Each case names only the rows it is about. `estimate`: `est. 5:30` (note.estimated without its note and dot), or null. It shows on a boat that runs, while the estimate is fresh (600 s, inclusive) and differs from the timetable: one the rider can catch, one past its leave time, one with no leave time and the boat you're on. Never on one the rider can't take: a cancelled or suspended boat, one that skips the stop, or one with no boarding or no drop-off here. `heard`: the ferry, the row's status, `estimated 5:30 PM` and the arrival, joined by punct.spokenSeparator, before anything about the boat, the parking, a connection, a reminder or what a tap does. At the terminal, and with no leave time, the row's status is its arrival, so the estimate comes before it. The estimate never changes the arrival, and only an earlier one changes the leave time.",
+        "A row's estimate and the whole row as a screen reader hears it, on the main screen and in the full timetable, in English and both clocks. The inputs are those of `cases`, `picked` included. Each case names only the rows it is about. `estimate`: `est. 5:30` (note.estimated without its note and dot), or null. It shows on a boat that runs, while the estimate is fresh (600 s, inclusive) and differs from the timetable: one the rider can catch, one past its leave time, one with no leave time and the boat you're on. Never on one the rider can't take: a cancelled or suspended boat, one that skips the stop, or one with no boarding or no drop-off here. `heard`: the ferry, the row's status, `estimated 5:30 PM` and the arrival, joined by punct.spokenSeparator, before anything about the boat, the parking, a connection, a reminder or what a tap does. At the terminal, for every boat that departs today whatever is picked, and with no leave time, the row's status is its arrival, so the estimate comes before it; a boat with no arrival in the timetable then has no status at all. The estimate never changes the arrival, and only an earlier one changes the leave time.",
       cases: [
         {
           id: "a-late-boat",
@@ -238,6 +238,101 @@ export function rowsFixtures({ at, MON, TUE, id, board, sailing, SF, SEA }) {
           scenario: "evening-12-min",
           atFrom: true,
           sailings: estimated("17:30", "16:46"),
+          expect: [
+            {
+              sailingId: T1720,
+              estimate: { h12: "est. 5:30", h24: "est. 17:30" },
+              heard: {
+                h12: "5:20 PM ferry, estimated 5:30 PM, arrives at 5:45 PM",
+                h24: "17:20 ferry, estimated 17:30, arrives at 17:45",
+              },
+            },
+            {
+              sailingId: T1805,
+              estimate: null,
+              heard: {
+                h12: "6:05 PM ferry, arrives at 6:30 PM",
+                h24: "18:05 ferry, arrives at 18:30",
+              },
+            },
+          ],
+        },
+        {
+          id: "at-the-terminal-a-late-boat-past-its-time",
+          note: "5:22: the 5:20's time has passed and it is still in port on an estimate of 5:30, seen 5 minutes ago. Nobody at the terminal is past a leave time, so its row gives its arrival like the others.",
+          scenario: "evening-12-min",
+          now: at(MON, "17:22"),
+          atFrom: true,
+          sailings: estimated("17:30", "17:17"),
+          expect: [
+            {
+              sailingId: T1720,
+              estimate: { h12: "est. 5:30", h24: "est. 17:30" },
+              heard: {
+                h12: "5:20 PM ferry, estimated 5:30 PM, arrives at 5:45 PM",
+                h24: "17:20 ferry, estimated 17:30, arrives at 17:45",
+              },
+            },
+            {
+              sailingId: T1805,
+              estimate: null,
+              heard: {
+                h12: "6:05 PM ferry, arrives at 6:30 PM",
+                h24: "18:05 ferry, arrives at 18:30",
+              },
+            },
+          ],
+        },
+        {
+          id: "at-the-terminal-the-last-boat-past-its-time",
+          note: "8:15: the 8:10 is the day's last boat, still in port on an estimate of 8:25 seen a minute ago. No boat is left to count to, and its row gives its arrival all the same: what a row says follows where the rider is, not what the panel says.",
+          scenario: "evening-12-min",
+          now: at(MON, "20:15"),
+          atFrom: true,
+          sailings: {
+            [T2010]: { predictedDeparture: at(MON, "20:25"), predictionObservedAt: at(MON, "20:14") },
+          },
+          expect: [
+            {
+              sailingId: T2010,
+              estimate: { h12: "est. 8:25", h24: "est. 20:25" },
+              heard: {
+                h12: "8:10 PM ferry, estimated 8:25 PM, arrives at 8:35 PM",
+                h24: "20:10 ferry, estimated 20:25, arrives at 20:35",
+              },
+            },
+          ],
+        },
+        {
+          id: "at-the-terminal-no-arrival",
+          note: "4:48, and the timetable gives the 5:20 and the 6:05 no arrival. A rider at the terminal is never told when to leave for a boat of today, so these rows have no status words: the ferry is heard alone, or with its estimate.",
+          scenario: "evening-12-min",
+          atFrom: true,
+          sailings: {
+            ...estimated("17:30", "16:46", { scheduledArrival: null }),
+            [T1805]: { scheduledArrival: null },
+          },
+          expect: [
+            {
+              sailingId: T1720,
+              estimate: { h12: "est. 5:30", h24: "est. 17:30" },
+              heard: { h12: "5:20 PM ferry, estimated 5:30 PM", h24: "17:20 ferry, estimated 17:30" },
+            },
+            {
+              sailingId: T1805,
+              estimate: null,
+              heard: { h12: "6:05 PM ferry", h24: "18:05 ferry" },
+            },
+          ],
+        },
+        {
+          id: "at-the-terminal-tomorrows-boat-picked",
+          note: "5:10 with tomorrow's 7:10 picked: the panel says when to leave for that boat, and today's rows still give their arrivals. The usual 15 + 5 minutes would have put the 5:20's leave time at 5:00.",
+          scenario: "evening-12-min",
+          now: at(MON, "17:10"),
+          atFrom: true,
+          picked: T0710,
+          sailings: estimated("17:30", "17:09"),
           expect: [
             {
               sailingId: T1720,

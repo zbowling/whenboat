@@ -158,8 +158,8 @@ the spoken sentence from the string catalog. Screens show them as they are.
 [Rules](../domain/leave-time.md#text-english-identical-on-every-platform).
 
 <!-- code -->
-- Web: `missedNote`, `computeAnswer`, `noBoatsAhead` in [answer.ts](../../web/src/lib/engine/answer.ts)
-- Apple: `missedNote`, `noBoatsAhead`, `leaveText` in [EngineText.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/EngineText.swift)
+- Web: `missedNote`, `computeAnswer`, `noBoatsAhead` in [answer.ts](../../web/src/lib/engine/answer.ts); `thenText` in [pace.ts](../../web/src/lib/engine/pace.ts)
+- Apple: `missedNote`, `noBoatsAhead`, `leaveText`, `nextLine` in [EngineText.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/EngineText.swift)
 - Android: `missed`, `lines`, `noBoatsAhead` in [Answer.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/Answer.kt)
 <!-- /code -->
 

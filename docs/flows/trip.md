@@ -29,30 +29,33 @@ same steps without a location (`decision` there).
 
 ### Keep a trip in progress
 
-After `On my way`, the trip's two terminals stay until it ends. Location
-never changes them. [Rules](../domain/commute-model.md#precedence).
+After `On my way`, the trip's two terminals stay until it ends. Location, the
+clock and a trip opened from outside never change them. The flip button and the
+pickers go away while it runs, and `Stop` ends it.
+[Rules](../domain/commute-model.md#while-a-trip-runs).
 
-The engines do this when they are given a trip. No app passes a running one,
-so the other steps choose the terminals during a trip too.
+The board has no `On my way`, so it never gives its engine a trip.
 
 <!-- code -->
 - Web: `chooseByRules` in [trip.ts](../../web/src/lib/engine/trip.ts)
-- Apple: `byRules` in [TripChooser.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/TripChooser.swift)
-- Android: `inProgress` in [Trip.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/Trip.kt)
+- Apple: `heldTrip` in [AppModel+Live.swift](../../apple/WhenBoat/App/AppModel+Live.swift); `byRules` in [TripChooser.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/TripChooser.swift)
+- Android: `pair` in [LiveTrips.kt](../../android/app/src/main/kotlin/dev/whenboat/app/live/LiveTrips.kt); `flipDirection` in [AppViewModel.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/AppViewModel.kt); `StopsRow` in [MainScreen.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/MainScreen.kt); `input` in [TripController.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/TripController.kt); `inProgress` in [Trip.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/Trip.kt)
 <!-- /code -->
 
 ### Settle a pick
 
 A flip, a choice in the picker or an opened link is a pick, and it wins at
-once. It lasts until two hours after the rider last saw it, or until they
+once. The picker changes one end and keeps the other. Choosing today's To as
+From swaps the trip ([rules](../domain/commute-model.md#a-pick-changes-one-end)).
+A pick lasts until two hours after the rider last saw it, or until they
 are at a different terminal from the one where they picked. Location never
 ends a pick in its first 15 minutes.
 [Rules](../domain/commute-model.md#a-manual-pick).
 
 <!-- code -->
-- Web: `pickLive`, `settlePick`, `pickTrip` in [trip.ts](../../web/src/lib/engine/trip.ts)
-- Apple: `settle`, `pick` in [Trip.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/Trip.swift); `pickLive` in [TripChooser.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/TripChooser.swift)
-- Android: `picked`, `settlePick`, `pickTrip` in [Trip.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/Trip.kt)
+- Web: `pickStop`, `pickLive`, `settlePick`, `pickTrip` in [trip.ts](../../web/src/lib/engine/trip.ts)
+- Apple: `choose` in [TripSetupView.swift](../../apple/WhenBoat/Views/TripSetupView.swift); `settle`, `pick`, `pickStop` in [Trip.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/Trip.swift); `pickLive` in [TripChooser.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/TripChooser.swift)
+- Android: `pickStop` in [TripController.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/TripController.kt); `pickStop`, `picked`, `settlePick`, `pickTrip` in [Trip.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/Trip.kt)
 <!-- /code -->
 
 ### Start from the located terminal
@@ -121,6 +124,20 @@ nor a trip in progress is ever turned.
 - Web: `neverTowardsHere` in [trip.ts](../../web/src/lib/engine/trip.ts)
 - Apple: `neverTowardsHere` in [TripChooser.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/TripChooser.swift)
 - Android: `neverTowardsHere` in [Trip.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/Trip.kt)
+<!-- /code -->
+
+### Delete what an older version stored
+
+Older versions kept saved commutes instead of a trip. The first start moves them
+into the times to each terminal, the remembered trips and the rest, stores that,
+and deletes the old copy. It goes by what is stored, so a copy that a backup or
+an older version brings back goes too.
+[Rules](../domain/commute-model.md#the-old-copy-is-deleted).
+
+<!-- code -->
+- Web: `startPrefs` in [old-commutes.ts](../../web/src/lib/client/old-commutes.ts)
+- Apple: `upgraded` in [Settings.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/Settings.swift); `settled` in [TripSetup.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/TripSetup.swift)
+- Android: `settleTrips` in [AppGraph.kt](../../android/app/src/main/kotlin/dev/whenboat/app/AppGraph.kt); `withoutTheOldCopy` in [SettingsSerializer.kt](../../android/app/src/main/kotlin/dev/whenboat/app/settings/SettingsSerializer.kt)
 <!-- /code -->
 
 ### Remember the look

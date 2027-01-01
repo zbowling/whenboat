@@ -73,9 +73,13 @@ what is cached. [Rules](../api.md#caching-and-validators).
 - **A new version** is used only once its catalog and today's file are on the
   device. Until then the old one answers. When the coverage has no day from
   today on, today's file isn't waited for. The web board still answers from an
-  older saved version that has today. When the connection drops after today's
-  file and before the rest, Android and the web answer from the new version with
-  the days that came; Apple keeps the old one until the rest are there.
+  older saved version that has today. When the connection drops or the service
+  refuses after today's file and before the rest, every platform answers from
+  the new version with the days that came. The sync has failed, and the next one
+  asks only for the days still missing. A day that hasn't come has no verified
+  timetable, which is never "no boats".
+- **The same version** gains the days that came at once, up to the first one
+  missing, whatever stopped the rest.
 - **A day inside the coverage that answers 404 is a failed sync**, like a 503,
   never "no boats". The days that came are kept, the time of the last good sync
   doesn't move, and the next sync asks for that day again.

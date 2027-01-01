@@ -54,6 +54,11 @@ map and the apps.
   (`scenarios/browsing-without-commute.json`). The way of getting there is
   unknown, so the footnote names none. No location: the travel table and
   `Use my location` stay on the rider's device.
+- **Whose times.** The footnote's operator words
+  ([leave-time.md](../domain/leave-time.md#several-operators)) are about the
+  answer's boat. In a timetable they are about the day listed, so
+  `whenboat timetable --date` and `ferry_timetable` say `usual schedule` for a
+  day that repeats it.
 - **Conservative, honest data.** The answer is the engine's: rounded down,
   delays never add time, expired data is never `no service`. Demo data
   carries the engine's demo marker in the footnote. Advisories are notices

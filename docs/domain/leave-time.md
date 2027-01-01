@@ -102,8 +102,11 @@ makes the answer about that boat. The engines take its sailing id as
   The detail of a boat of another day names the boat and its day, `For the
   7:10 AM ferry tomorrow`, and leaves the leave time to the headline. A boat
   whose leave time falls on a different day than its departure gives both:
-  `Mon 12:15 AM ferry · leave by tomorrow 11:55 PM`. At the terminal the headline
-  counts to the picked boat's departure.
+  `Mon 12:15 AM ferry · leave by tomorrow 11:55 PM`.
+- At the terminal the headline counts to the departure of a picked boat that
+  leaves today. One after midnight or on another day keeps its leave time, and
+  today's rows still give their arrivals
+  ([at the terminal](commute-model.md#at-the-terminal)).
 - The notes about earlier boats (`Past your usual leave time…`, a cancelled
   one) are left out. The rows say them.
 - The rows don't move. The picked one is highlighted.
@@ -229,7 +232,8 @@ never out of reach: its class is `tight`.
   way's own leave-by passes (`+ 1 ms`).
 - With the commute model the footnote names the minutes that boat was
   judged on (the band, when its leave-by came from the band), so the
-  journey line's leg agrees with the headline.
+  journey line's leg agrees with the headline. At FROM it names the
+  [usual time](commute-model.md#at-the-terminal).
 - In `leave` and `leaveNow`, another way that would make rule 2's sailing
   adds a note right after rule 2's: `Driving could make the 5:20 ferry`.
 - Spoken: the headline, the detail, the next line and the notes, each with
@@ -319,7 +323,7 @@ they are `17:20`. Notifications and confirmations add the day period:
 
 | state | headline | detail | next |
 |---|---|---|---|
-| leave | `Leave here in N min` (< 60 min), `Leave here in H hr M min` / `Leave here in H hr` (< 3 h), `Leave at 6:50` (≥ 3 h) | `Leave {place} by {leaveBy} · {scheduled} ferry` (`Leave by …` with no place) | `Next option: leave {next.leaveBy}` if next has the same service date, else `Last boat of the day` |
+| leave | `Leave here in N min` (< 60 min), `Leave here in H hr M min` / `Leave here in H hr` (< 3 h), `Leave at 6:50` (≥ 3 h) | `Leave {place} by {leaveBy} · {scheduled} ferry` (`Leave by …` with no place) | `Next option: leave {next.leaveBy}` if next has the same service date, else `Then {time} ferry · arrives {time}` or `Last boat of the day` (see "The day's last boat" below) |
 | leaveNow | `Leave now` | as above | as above |
 | noMoreToday | `No more boats today`, or a boat still in port's headline ([above](#a-boat-still-in-port)) | `Next: {day} {time} ferry · leave by {time}` (see "Another day" below), or `No verified timetable for tomorrow yet`, `No boats tomorrow`, `No boats in the next N days`, or `No verified timetable after Tue Dec 8` | `Last boat today was {time}` |
 | noServiceToday | `No boats today` | as noMoreToday | — |
@@ -334,6 +338,17 @@ not by its service date, and both times include the day period in 12-hour
 time: `Next: Mon 7:00 AM ferry · leave by 6:40 AM`. When the leave-by falls
 on a different day from the departure, it gets its own day label:
 `Next: Mon 12:15 AM ferry · leave by tomorrow 11:55 PM`.
+
+**The day's last boat.** `Last boat of the day` needs every other usable
+boat on the answer's service date to have left or to depart before it, by the
+departure the answer uses: a late 5:20 doesn't come after the 6:05. When the
+only boats that follow are past their own leave time, the line names the first
+of them with its arrival, `Then 12:30 ferry · arrives 12:55`, with no leave time
+(heard `Then the 12:30 AM ferry arrives at 12:55 AM`), or `Then 12:30 ferry`
+with no arrival in the timetable. It happens to a picked boat that is past its
+leave time, and at the terminal before a boat after midnight. `Answer.next`
+stays the next boat that can be caught, and the boat's own row and its place on
+the track say what they always do.
 
 **No catchable sailing ahead.** Look at the board dates after today, in
 order. Only `service` and `noService` count as verified:
@@ -375,6 +390,10 @@ port has its own lines, [above](#a-boat-still-in-port)):
    - Stale: `Estimate of 5:15 is 28 min old · using timetable`.
 4. `Timetable coverage unknown` when coverage is null.
 
+The [at-the-terminal answer](commute-model.md#at-the-terminal) keeps note 1, the
+stale estimate and note 4. It has no note 2, and no later or earlier estimate:
+those give a leave time, and its headline already counts to the estimate.
+
 `zoneNote` is `Times in Pacific Time` when the device zone differs from the
 board zone.
 
@@ -393,7 +412,8 @@ listed).
       `Leave here in 1 hour 15 minutes`, `Leave now`, `Leave at 6:50 AM`;
     - `Leave work by 5:00 PM for the 5:20 PM ferry` (`Leave by …` with no
       place, `Leave here by …` from a location basis);
-    - `Next option: leave at 5:45 PM` or `Last boat of the day`;
+    - `Next option: leave at 5:45 PM`, `Then the 12:30 AM ferry arrives at
+      12:55 AM` or `Last boat of the day`;
     - the notes, then the zone note.
   - Other states: the headline, the detail, the next line, the notes, then
     the zone note: `No more boats today. Next: tomorrow 7:10 AM ferry, leave
@@ -415,6 +435,7 @@ listed).
   3. The boarding-line note, `boarding line may be long at this time`
      (heard `The boarding line may be long at this time`), when the answer's
      sailing is in one of its terminal's line windows (labels `lineNote`).
+     Never in the at-the-terminal answer.
   4. The operator's timetable, from the engine (`operatorLine`, below).
      Scenarios keep a placeholder here, because the words depend on the
      board alone. Apple adds `estimates delayed` while the estimates are old
@@ -435,6 +456,11 @@ listed).
     time`, `can't bike there in time`;
   - `past leave time`;
   - otherwise `leave 5:00` (heard `leave by 5:00 PM`).
+
+  With no time to the terminal, and for today's boats
+  [at the terminal](commute-model.md#at-the-terminal), the arrival takes the
+  place of the last three. With no arrival in the timetable the status is empty,
+  and the row is heard as the ferry, with its estimate if it has one.
 - **Arrival** on each row
   ([commute-model.md section 4](commute-model.md#4-the-office-glance-leave-and-arrive-for-each-boat)):
   `arrives 5:45` (heard `arrives at 5:45 PM`) from the timetable's arrival
@@ -834,6 +860,23 @@ Built in all three engines and the service's `/departures`; pinned by
    the footnote says nothing of an estimate: `10 min to the terminal + 5 min
    early · Golden Gate Ferry timetable`.
 
+   **The rider's place still counts for two things**, on the web board, Apple and
+   Android:
+
+   - Standing at any of the terminal's gates, whichever operator's, is
+     [being at the terminal](commute-model.md#at-the-terminal): `Departs in 37
+     min`, `You're at the terminal · 5:28 ferry`. The walk between two operators'
+     gates isn't counted.
+   - Away from it, the line above FROM says how far it is, with no minutes: `You ·
+     0.3 mi away` (`labels/cases.json` `youLines` `another-operators-gates`). A
+     rider whose own way is `Custom time` keeps their leg: `You · 0.3 mi away · 10
+     min to the terminal`.
+
+   Everything else is as for `Custom time`: no `finding your location…`, no `Too
+   far to walk`, no straight-line floor, no held estimate and no question to the
+   travel router. The mode row still shows the rider's own way, and the
+   [directions button](../design/directions.md#when-theres-no-button) stays.
+
    `pairHere` is the rule for a plan without a pace, which no app uses with a
    location: the pair is a terminal with no table, and near departure the
    footnote adds `no estimate from here` (scenario `here-off-no-table`).
@@ -894,7 +937,9 @@ segment, heard as written:
   schedule` (`… usual schedules` for several);
 - the names are the board's `schedule.operators`, or `schedule.source.name`
   when it lists none. `date` is the answer's primary sailing's service
-  date, or today (terminal-local) without one;
+  date, or today (terminal-local) without one. A timetable an assistant or the
+  command line lists uses the date it lists, whatever day the next boat is on:
+  a date that repeats the usual schedule says so, also with no boats that day;
 - a board with no day file (the timetable has ended or hasn't started, or its
   days aren't on the device) takes `schedule` from the manifest, with the
   pair's operators only: still `Golden Gate Ferry timetable`, or `Demo
@@ -917,8 +962,9 @@ The name says whose times these are and nothing else: no logo, no "official".
 4. San Francisco → Larkspur, Sausalito, Tiburon and Angel Island get no
    location estimate until an engine reads Golden Gate Ferry's own entry
    (rule 9: the table holds Gates B and C, and the way back is
-   estimated). They use the usual time, and nothing says why.
-   Ship that way, or hold those pairs until the engines read the entry?
+   estimated). They leave by the usual time, with the distance and no minutes
+   above FROM (built). Should the engines read the entry, so these pairs get
+   minutes from here too?
 5. Settings → About shows each operator's last date, the engine's
    `operatorRanges` (`Golden Gate Ferry through Sun Jan 10`), the same on
    every platform and only with more than one operator. Is "through" the
@@ -1035,9 +1081,9 @@ pinned by `service/fixtures/glance/cases.json`):
 - Not engine strings, so not pinned: layout joins of the pieces above
   (`Leave 5:00 · 5:20 ferry`, `5:20 ferry · Alameda Seaplane`), the static
   `LEAVE` / `DEPARTS` / `Leave` / `Leave by` / `Departs at` labels, the
-  `to Alameda Seaplane` line (decision pending), Demo markers (placement
-  pending), the Live
-  Activity's `Time to leave` / `5:20 ferry cancelled` phases (Apple only;
+  `to Alameda Seaplane` line and the Demo markers
+  ([surfaces.md](../design/surfaces.md#where-the-boat-goes-and-the-demo-marker)),
+  the Live Activity's `Time to leave` / `5:20 ferry cancelled` phases (Apple only;
   lifecycle pending) and the Mac menu bar's `12 min` (Apple only).
 
 <!-- files -->

@@ -215,7 +215,7 @@ or intentionally absent. Details per surface: [surfaces.md](surfaces.md).
 | Side timetable that scrolls in place and follows the next boat | iPad, Mac window | iPad | — (full-screen timetable) | — | yes |
 | Leave alert with the horn | yes | yes | yes | yes | while the page is open |
 | Lock Screen countdown (Live Activity / Live Update) | yes | off (decision 13a) | yes | off | — |
-| On my way (answer panel, reminder sheet or leave alert) | iPhone, iPad | — | yes | — | — |
+| On my way (answer panel, reminder sheet or leave alert); the main screen keeps the trip's From and To until it ends | iPhone, iPad | — | yes | — | — |
 | Widgets | Home, Lock Screen, iPad, Mac | Home, Lock Screen, iPad | Home (small, medium) | Home | — |
 | Watch app and complications; the watch's own choice (swap, trip picker); the watch countdown (tap a complication) | yes | — | — | — | — |
 | Mac menu bar | yes | — | — | — | — |
@@ -382,7 +382,7 @@ platform pages:
   the owner's approval isn't recorded). The copies under "Listing copy" in
   [release/store-worksheet.md](release/store-worksheet.md#listing-copy) are
   the 1.0 text, and the Play listing draft (`android/store/listing.md`)
-  still describes saved commutes.
+  names one operator only.
 - The bike layer's owner questions B1 to B11
   ([domain/travel-time.md](domain/travel-time.md#bike)) are built on their
   recommended answers.
@@ -402,7 +402,6 @@ Feature ideas (not commitments): [ideas.md](ideas.md).
 - Woodstock's Lock Screen countdown (decision 13a).
 - Whether to align Android's and iOS's countdown start windows (3 h vs
   8 h) ([design/surfaces.md](design/surfaces.md)).
-- The widgets' ` to {destination}` join and where the Demo marker goes.
 - The track continuum, which amends the motion spec (boat progress), is
   approved and built, with its questions B to J open
   ([design/track-continuum.md](design/track-continuum.md#owner-questions-b-to-j)).

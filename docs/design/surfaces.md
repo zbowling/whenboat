@@ -29,9 +29,10 @@ The glance's lines come from the engine and are pinned by
 
 Joins such as `to Alameda Seaplane`, the `LEAVE` and `DEPARTS` labels and the
 Demo markers are the surfaces' own (see
-[leave-time.md](../domain/leave-time.md)); whether to keep `to …` on the widgets
-and where the Demo marker goes are open questions. A screen reader hears a widget or a complication as one stop: the
-glance's spoken lines with day periods, never a re-read of the short times.
+[leave-time.md](../domain/leave-time.md)); where a widget has them is
+[below](#where-the-boat-goes-and-the-demo-marker). A screen reader hears a widget
+or a complication as one stop: the glance's spoken lines with day periods, never
+a re-read of the short times.
 
 With no trip known, a widget says `Pick your terminal` over `Tap to choose where
 you catch the boat`. With no timetable on the device it says `No timetable yet`
@@ -72,6 +73,19 @@ The deep link opens the main screen on the trip the app chooses and is
 never a pick (Apple `whenboat://trip`; Android the widget's pair with
 `auto=1`).
 
+### Where the boat goes, and the demo marker
+
+The small, medium and large widgets name where the boat goes under the ferry:
+`to Alameda Seaplane`, or `Towards Oakland` in Woodstock. A widget turns round by
+itself, so the direction is always in the block a rider reads first, also on
+medium and large, where the route names it again. In a state with no boat to
+catch, the engine's detail takes that line. On Android, from font scale 1.3 the
+line goes before anything is cut.
+
+Demo data shows `Demo timetable` at every size. On Apple it is the last line of
+the widget's text. On Android it ends the `Leave` line, and shortens to
+`Demo` at large text.
+
 ## Live Activity and Dynamic Island (iOS)
 
 This starts when the rider sets a leave alert, or taps "Show on Lock
@@ -95,7 +109,9 @@ is cancelled. It runs on local updates only; there's no push server.
   puts `Leave by 5:00` under `5:20 ferry` on the trailing side rather than
   in the center (it sat on a third baseline there). It starts only for a
   boat leaving within 8 hours (iOS's limit); an alert armed earlier gets its
-  activity the next time the app is in the foreground inside that window.
+  activity the next time the app is in the foreground inside that window. With
+  several alerts, one activity shows
+  ([One countdown at a time](../domain/live-activity.md#one-countdown-at-a-time)).
   Each data refresh re-plans it: an earlier estimate moves leave-by
   earlier, a delay never moves it later. Details:
   [platforms/apple.md](../platforms/apple.md#live-activity-and-dynamic-island-ios).
@@ -187,13 +203,12 @@ is cancelled. It runs on local updates only; there's no push server.
   with the boat at the start; promoted, it shows a status-bar chip with the
   mark and the countdown. Android 10–15 get the same notification without
   the style. It is public on the Lock Screen. It starts when the alert is
-  set, or 3 hours before leave-by for a later alert, for the soonest alert
-  only. `Show on Lock Screen` in the reminder sheet starts it with no alert, for
+  set, or 3 hours before leave-by for a later alert, for one alert at a time
+  as on iOS. `Show on Lock Screen` in the reminder sheet starts it with no alert, for
   a boat within 8 hours, as on iOS. It ends at departure, on removal or Reset,
-  or when the horn alert or a cancellation notice takes its place. One start
-  differs from the iOS Live Activity: there a later alert's countdown starts at
-  8 hours, for every boat with an alert. Whether to align them is an open
-  question.
+  or when the horn alert or a cancellation notice takes its place. The iOS Live
+  Activity starts earlier, for a boat within 8 hours
+  ([why](../domain/live-activity.md#one-countdown-at-a-time)).
 - **App shortcuts:** "Your trip", "Your way back" (picks of the rider's
   first trip and its reverse; ids `morning` and `evening`), "Remind me for
   the next boat".

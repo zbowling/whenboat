@@ -180,7 +180,7 @@ Which surfaces show which lines today is the "Answer lines" rule in
   `TrackSourceChecks`, `ArrivalRowTests`, `TimetableConnectionTests`) fail
   if a surface reaches for location, trip memory, the track, arrivals or
   connections.
-- Settings are schema 6 (`UserSettings.currentSchema` in `Settings.swift`);
+- Settings are schema 7 (`UserSettings.currentSchema` in `Settings.swift`);
   add a `SettingsCodec.steps` entry for a new schema.
 
 **Android**
@@ -196,7 +196,7 @@ Which surfaces show which lines today is the "Answer lines" rule in
 - Roborazzi goldens: after a visual change run
   `./gradlew :app:recordRoborazziWhenboatDebug` and `…WoodstockDebug`,
   then **open the changed PNGs** before committing. CI runs `verifyRoborazzi*`.
-- Settings are schema 10 (`SETTINGS_SCHEMA_VERSION` in `AppSettings.kt`):
+- Settings are schema 11 (`SETTINGS_SCHEMA_VERSION` in `AppSettings.kt`):
   bump the version, add a migration step and a `SettingsMigrationTest` case.
 - `shortcuts.xml` hard-codes the package; `versionName` must equal Apple's
   `MARKETING_VERSION` (`LicensesTest`).

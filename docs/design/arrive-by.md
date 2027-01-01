@@ -140,7 +140,9 @@ has one, else `Set the minutes`.
 A place's likely way is a walk of up to 25 minutes, else a drive, else a longer
 walk, else a bike ride. A place none of them can time has no likely way.
 
-The sheet opens with the way in use. With none it is a walk if any saved place is
+The sheet opens with the way in use, or on `Custom time` when the rider came from
+[`Set a custom time`](mode-picker.md#with-location-off): the minutes are in view
+and none is chosen for them. With no way in use it is a walk if any saved place is
 a walk of up to 25 minutes, else the places' likely way, then the rider's
 `Getting there` setting, then a walk. Until the rider picks a way themselves,
 choosing a place that way has no time for moves the row to the place's likely way.

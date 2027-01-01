@@ -44,12 +44,15 @@ the rider could choose. Changing the way never rescales it.
 ### Place boats by time alone
 
 Each usable sailing today sits at its minutes to the pier. The rider's way
-changes a boat's look and the buoy, never where a boat is.
+changes a boat's look and the buoy, never where a boat is. While the rider is at
+the terminal, today's boats say when they depart and arrive, whatever boat is
+picked, and have no buoy
+([rules](../design/track-continuum.md#at-the-terminal)).
 [Rules](../design/track-continuum.md#32-which-sailings-and-their-roles).
 
 <!-- code -->
 - Web: `continuum` in [track.ts](../../web/src/lib/engine/track.ts)
-- Apple: `continuum` in [TrackContinuum.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/TrackContinuum.swift)
+- Apple: `gateWords` in [TrackAtTerminal.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/TrackAtTerminal.swift); `continuum` in [TrackContinuum.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/TrackContinuum.swift)
 - Android: `continuum` in [TrackContinuum.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/TrackContinuum.kt)
 <!-- /code -->
 

@@ -29,7 +29,8 @@ A pin and an alert are two things. The star keeps a route in `Your ferries`,
 at the top of the terminal picker, on this device only. The bell adds
 [route alerts](route-alerts.md). The last screen's clips are drawn by the
 app, so they are in the rider's language, and are in Settings under
-`What it can do`. The Quest app and the Mac have no `On my way`, so neither
+`What it can do`, [in About](../design/components.md#about) right after the
+version. The Quest app and the Mac have no `On my way`, so neither
 shows that clip.
 
 Fixtures: `service/fixtures/welcome/`.

@@ -1074,7 +1074,7 @@
     ]
   },
   "tableCells": {
-    "description": "tableCells(row, leaveBy, sailing, now, timeZone, clock): a row's status and arrival, as the answer's rows give them, set out in the timetable's columns. leave: the leave time when the status is `leave {time}`, else null (the cell is a dash). words: the status when it is neither the leave time nor the arrival (`cancelled`, `past leave time`, `departed`), for the line under the times, else null. arrives: arrivalCell when the row says its arrival, in arrival or (at the terminal, or too far) as its status, else null. The words are the engine's, never shortened.",
+    "description": "tableCells(row, leaveBy, sailing, now, timeZone, clock): a row's status and arrival, as the answer's rows give them, set out in the timetable's columns. leave: the leave time when the status is `leave {time}`, else null (the cell is a dash). words: the status when it is neither the leave time nor the arrival (`cancelled`, `past leave time`, `departed`), for the line under the times, else null, also for a row with no status. arrives: arrivalCell when the row says its arrival, in arrival or (at the terminal, or too far) as its status, else null. The words are the engine's, never shortened.",
     "cases": [
       {
         "id": "catchable",
@@ -1303,6 +1303,49 @@
               "time": "17:45",
               "day": null
             }
+          }
+        }
+      },
+      {
+        "id": "at-the-terminal-no-arrival",
+        "note": "No arrival in the timetable, and no leave time at the terminal: the row has no words, and both cells are a dash.",
+        "now": "2026-12-07T17:12:00-08:00",
+        "timeZone": "America/Los_Angeles",
+        "leaveBy": "2026-12-07T17:20:00-08:00",
+        "sailing": {
+          "id": "fx:2026-12-07:T1720:sf-ferry-building:alameda-seaplane",
+          "serviceDate": "2026-12-07",
+          "tripId": "T1720",
+          "routeId": "FX",
+          "scheduledDeparture": "2026-12-07T17:20:00-08:00",
+          "scheduledArrival": null,
+          "predictedDeparture": null,
+          "predictionObservedAt": null,
+          "status": "scheduled",
+          "boarding": "normal",
+          "alighting": "normal",
+          "alertIds": []
+        },
+        "rows": {
+          "h12": {
+            "status": "",
+            "arrival": null
+          },
+          "h24": {
+            "status": "",
+            "arrival": null
+          }
+        },
+        "expect": {
+          "h12": {
+            "leave": null,
+            "words": null,
+            "arrives": null
+          },
+          "h24": {
+            "leave": null,
+            "words": null,
+            "arrives": null
           }
         }
       },
@@ -6571,6 +6614,38 @@
             "spoken": "41 miles away in a straight line"
           },
           "spokenFrom": "From San Francisco Ferry Building, 41 miles away in a straight line"
+        }
+      },
+      {
+        "id": "another-operators-gates",
+        "note": "A pair whose boats use another operator's gates than the travel table's (San Francisco to Larkspur): the distance, and no leg.",
+        "input": {
+          "location": "fresh",
+          "atFrom": false,
+          "atTo": false,
+          "crowMm": 482803,
+          "units": "mi",
+          "basis": {
+            "kind": "usual",
+            "minutes": 10,
+            "source": "default",
+            "mode": null,
+            "pastDate": false
+          },
+          "ownWay": false,
+          "hereBand": false,
+          "early": false,
+          "accessTo": "terminal",
+          "from": "San Francisco Ferry Building"
+        },
+        "expect": {
+          "line": {
+            "text": "You · 0.3 mi away",
+            "distance": "0.3 mi away",
+            "leg": null,
+            "spoken": "0.3 miles away in a straight line"
+          },
+          "spokenFrom": "From San Francisco Ferry Building, 0.3 miles away in a straight line"
         }
       },
       {

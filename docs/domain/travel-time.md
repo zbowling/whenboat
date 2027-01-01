@@ -643,8 +643,8 @@ pack's revision and run `npm run content -- build`.
 - **Attribution text:** `© OpenStreetMap contributors`, linked to
   `https://www.openstreetmap.org/copyright` (the URL is pinned in
   fixtures). It is shown:
-  - as a footnote segment wherever a band-derived string is on screen
-    (engine rule, below);
+  - as a footnote segment wherever a band-derived string, a reach class or a
+    usual time learned from estimates included, is on screen (engine rule, below);
   - as a footnote segment while a saved place's minutes come from the router or
     the table ([arrive-by.md](../design/arrive-by.md#where-they-leave-from));
   - in the reminder sheet's caption, when the default came from a band;
@@ -1290,6 +1290,11 @@ otherEnd  = here.other usable AND here.other.hiMinutes < here.band.reachMinutes
 - A catchable sailing is never `tight` or `cannot`. Without a usable band
   there is no reach class, so missing data never marks a boat impossible.
 - Reach classes don't need `near`: a boat in port is always about now.
+- **At FROM** a boat that departs today has no reach class in its row or on the
+  track, which give its arrival. Only the panel uses it, when that boat is the
+  last one and [still in port](leave-time.md#a-boat-still-in-port). A boat after
+  midnight on today's service shows it everywhere
+  ([At the terminal](commute-model.md#at-the-terminal)).
 - **Other end** (any route, Woodstock included): if the rider is plainly
   at the route's **other** terminal, the reach classes are suppressed, and
   rule 2 falls back to its non-reach wording. Example: standing at the
@@ -1358,11 +1363,12 @@ the engine, in this order:
      `noTable`) and no hold is in effect: `no estimate from here`.
 3. **Line** (at most one): `boarding line may be long at this time` when
    the answer's sailing is in a boarding-line window
-   ([Driver defaults](#driver-defaults-provisional)).
+   ([Driver defaults](#driver-defaults-provisional)), and never in the
+   [at-the-terminal answer](commute-model.md#at-the-terminal).
 4. The existing segments (operator timetable and any others), unchanged.
 5. **Attribution** `{ text: "© OpenStreetMap contributors", url:
    "https://www.openstreetmap.org/copyright" }`, if and only if a band
-   label is shown in 1 or 2.
+   label is shown in 1 or 2, or 1 names a usual time learned from estimates.
 6. **Demo:**
    - `Demo location` if `demo.location` and a here-derived segment is
      shown;
@@ -1378,7 +1384,7 @@ today's (owner decision 17).
 ```
 sheetAccessMinutes(sailing, plan, here, armed, now) → { minutes, caption }
   base   = armed?.accessMinutes ?? T                          ← today's default, unchanged
-  B      = held.basisMinutes   if near AND held ≠ null AND held.basisMinutes > T
+  B      = held.basisMinutes   if near AND NOT atFrom AND held ≠ null AND held.basisMinutes > T
                                AND sailing departs today AND sailing.effectiveDep ≤ now + hereHorizon
          = none                otherwise
   minutes = B ≠ none ? max(base, B) : base
@@ -1609,7 +1615,9 @@ carries it as `plan.unplaced`:
 - `estimates`: location is on, and the table lists FROM in the rider's way
   or is still loading. Where the table can't ever answer, the default stays,
   also for a pair whose boats use another operator's gates (San Francisco to
-  Larkspur), on the main screen, the widgets, the tile and the watch.
+  Larkspur), on the main screen, the widgets, the tile and the watch. At the gate
+  the main screen counts to the departure
+  ([leave-time.md](leave-time.md#several-operators) rule 9).
 - A typed time always answers. So does a learned one, except for a drive
   whose fix gave only a straight line: the table covers the drives it was
   learned from, not this one.

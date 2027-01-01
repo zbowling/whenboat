@@ -255,6 +255,27 @@ One list, in the app's design:
   first, and never returns (recommended; owner question 3).
 - A pick wins at once, shows no caption, and is remembered
   ([A manual pick](#a-manual-pick)).
+- While `On my way` runs there is no flip button and no picker
+  ([While a trip runs](#while-a-trip-runs)).
+
+#### A pick changes one end
+
+One engine function, `pickStop`, pinned by `trip/cases.json` `pickStop`:
+
+- **Leaving from.** TO stays while the picked terminal has boats to it. Picking
+  the terminal that is TO swaps the trip, when there are boats that way.
+  Otherwise TO becomes the picked terminal's
+  [likely destination](#likely-destination). A terminal with no boats to
+  anywhere changes nothing.
+- **Going to.** FROM stays. A terminal with no boats from FROM changes nothing.
+  Picking the terminal that is FROM swaps the trip, when there are boats that
+  way. The picker leaves that terminal out, so this only guards a list drawn
+  before the trip changed.
+- **Has boats** means the timetable has the pair at all, not that a boat runs
+  that day. A swap onto a day without one shows `No boats today`, as the flip
+  does.
+- Retired terminal ids are followed to their replacements first.
+- An arrive-by time set for the old TO ends when TO changes, as with a flip.
 
 #### Near you: the picker's closest terminals
 
@@ -357,7 +378,9 @@ settings (backed up like today's settings)
                                                            with no time of its own reads it as its typed time
   seed               = { from, to } | null                 the terminal picked from the first run's list, or the migrated
                                                            commute; on the web `wb:route`, the last trip picked
-  legacy (passthrough, one release): commutes, defaultCommuteId, the heads-up flag, the old margins
+  owed               = what the move from commutes still has to store or say: seeded trips, and the one-time note's list until
+                       it is closed (Apple `pendingTripMigration`, Android `carryOver`, the web `moved`, the list only).
+                       Nothing else of an older version's commutes is kept (section 8)
 
 device file (one file, this device only, never backed up or synced)
   setup              = { askedAt: instant | null }         see The first run
@@ -388,9 +411,9 @@ One pure engine function decides the trip on screen: FROM and TO.
 The first rule that applies wins.
 
 1. **A trip in progress** ([section 5](#5-on-the-way)). The trip's
-   terminals stay until it ends. Location never changes them. The engines
-   have this rule and the fixtures pin it, but no app passes a running trip,
-   so rules 2 to 5 decide during one.
+   terminals stay until it ends. Location never changes them
+   ([While a trip runs](#while-a-trip-runs)). iPhone, iPad and Android give
+   the engine the running trip. The web board has none.
 2. **A manual pick that's still live** ([A manual pick](#a-manual-pick)).
 3. **A located terminal** `N` ([Closest terminal](#closest-terminal-nearestterminal),
    held by [`nearHold`](#hysteresis-nearhold)). FROM and TO come from the
@@ -1705,7 +1728,9 @@ atFrom  = (here.band usable AND here.band.precise AND here.band.agrees
 stricter than `confident`: basis 0 is the least conservative state in the
 model, and two agreeing 150 m fixes whose disc touches the gate aren't
 proof of standing at it. With no estimate mode a band never counts.
-`here.atTerminal` is `atTerminal`'s result, so it needs a precise grant.
+`here.atTerminal` is `atTerminal`'s result, so it needs a precise grant. It
+counts every operator's gates at the terminal, also for a pair that gets
+[no estimate from here](leave-time.md#several-operators) (rule 9).
 
 With `atFrom` and a usable sailing today departing after `now`, the answer
 is the state **`atTerminal`**:
@@ -1713,7 +1738,14 @@ is the state **`atTerminal`**:
 - `primary` = the first usable sailing today with `effectiveDep > now`;
   `next` = the one after it on the same service date. Basis 0 for today's
   rows; no pace; the travel hold is ignored for that terminal (kept in
-  memory); no reach classes (everything still in port is in the answer).
+  memory); no reach class for a boat that departs today (everything still in
+  port is in the answer), and no note about a boat past its time.
+- **Notes.** The answer says what [leave-time.md](leave-time.md)'s notes say
+  about a boat cancelled or skipping the stop before this one, an estimate too
+  old to use, and unknown timetable coverage. It never gives a leave time, so
+  `Estimated 5:30 departure · still leave by 5:20` isn't there: the headline
+  counts to the estimate. Heard, the notes come last and every time has its day
+  period (`5:20 PM ferry cancelled`).
 - **The buffer isn't applied at the gate** (recommended; boarding-close
   times are not checked; owner question 7).
 - Text (engine strings, owner copy):
@@ -1722,12 +1754,33 @@ is the state **`atTerminal`**:
   |---|---|---|---|
   | headline | `Departs in 8 min` (`Departs in 1 hr 5 min`; from 3 h `Departs at 9:10`; under a minute `Departing now`) | the same, `Departs at 21:10` | `Departs in 8 minutes.` |
   | detail | `You're at the terminal · 5:20 ferry` (Woodstock `You're at the dock · 5:20 ferry`) | `… 17:20 ferry` | `You're at the terminal for the 5:20 PM ferry.` |
-  | next | `Then 6:05 ferry · arrives 6:30`, else `Last boat of the day` | `Then 18:05 ferry · arrives 18:30` | `Then the 6:05 PM ferry arrives at 6:30 PM.` |
-  | rows | the arrival only (`arrives 5:45`); no leave-by | | `arrives at 5:45 PM` |
-  | footnote | no travel segment; the operator and demo segments as usual | | |
+  | next | `Then 6:05 ferry · arrives 6:30`, a boat past its own leave time too ([the day's last boat](leave-time.md#text-english-identical-on-every-platform)); else `Last boat of the day` | `Then 18:05 ferry · arrives 18:30` | `Then the 6:05 PM ferry arrives at 6:30 PM.` |
+  | rows | a boat that departs today: the arrival only (`arrives 5:45`), or nothing when the timetable gives none; no leave-by | | `arrives at 5:45 PM`, or the ferry alone |
+  | footnote | no travel segment and no boarding-line note; the operator and demo segments as usual | | |
+  | track | no leave-by buoy; your boat says the headline, today's other boats their arrival ([track-continuum.md](../design/track-continuum.md#at-the-terminal)) | | `5:20 PM ferry. Your boat. Departs in 8 minutes.` |
 
 - `nextChange`: the headline's minute boundaries, the primary's departure,
   and the band's expiry when `atFrom` came from a band.
+
+**Today's boats follow the rider, not the answer.** The answer can be about
+another boat while the rider is at the terminal: one they picked that departs
+after midnight or on another day (`Leave at 6:41`), or the last boat, still in
+port after its time (`Past your leave time`). Basis 0, the arrivals and the
+missing leave times hold for today's rows and boats on the track all the same.
+A boat that departs after midnight or on another day keeps its leave time, its
+words and, when it is the answer's boat, its buoy. Past its leave time it says
+`past leave time`. One on today's service, while an estimate from here is
+usable, has the [reach class](travel-time.md#per-sailing) any such boat has,
+`tight` at FROM: `leave now · might make it`, in its row and on the track, also
+while the answer counts to a boat of today.
+
+**The footnote follows the answer.** It has no travel segment only when the
+answer is the at-the-terminal one. Any other answer there is about a boat with a
+leave time, or one past it, and the footnote names those minutes: the usual time
+and the buffer (`14 min to the terminal + 5 min early`). That holds for a picked
+boat after midnight or on another day, for the last boat in port after its time,
+and when every boat of the day has left. It is never the estimate from here,
+which no leave time there uses.
 
 ### Other terminals
 
@@ -1804,12 +1857,23 @@ from here` range goes: a percentage of a range reads as arithmetic.)
 | a typed time | `15 min to the terminal` (Woodstock `to the dock`) | `15 minutes to the terminal` |
 | the default | `10 min to the terminal` (unchanged) | unchanged |
 | with a buffer | any of the above, then ` + 5 min early` | `…, plus 5 minutes early` |
-| at the terminal | no travel segment | |
+| the at-the-terminal answer | no travel segment ([any other answer there](#at-the-terminal) names the usual time) | |
 
 - A buffer of 0 is left out. `1 min early` is heard `1 minute early`.
-- The place word: `Leave here by 4:59` when `fromBand`, else `Leave by
-  5:00`. `home` and `work` go with the commute settings (owner question 8).
-- Attribution and demo segments are as travel-time.md.
+- The place word: `Leave here by 4:59` when `fromBand` and the answer's own
+  minutes came from the estimate, else `Leave by 5:00`. A picked boat beyond the
+  estimate's horizon, or on another day, uses the usual minutes: `Leave by`, and
+  the footnote names them. `home` and `work` go with the commute settings (owner
+  question 8).
+- An answer with no boat of its own (suspended, or a timetable that can't be
+  used) names the minutes the rows use: the estimate while it holds one, else
+  the usual time. At the terminal it is always the usual time.
+- Attribution and demo segments are as travel-time.md. A usual time learned from
+  estimates came from the travel table, so the footnote that names it has the
+  attribution, whether or not it says `Your usual`. A typed time and the default
+  don't. A reach class on the screen, in a row or in the panel, counts as a band
+  label: it needs an estimate from the travel table, and this footnote has no
+  label beside it.
 - The footnote is the engine's string alone. The way of getting there is
   switched by the mode row in the route
   ([Getting there](#getting-there)), never by a control beside the
@@ -1860,6 +1924,7 @@ The picker still shows names only.
 | Beyond the walk table | `You · 9.2 mi away · at least 18 min to the terminal` |
 | The rider's own way (`Custom time`, a terminal's own time) | `You · 0.6 mi away · 15 min to the terminal` (Woodstock `to the dock`) |
 | No estimate from here (far away, the usual or learned time) | `You · 41 mi away`: the distance and **no leg**, so nothing ties the rider to a usual walk the answer used. Near departure a walk or bike that can't reach FROM gets no leave time ([travel-time.md](travel-time.md#too-far-from-here)), and the directions button goes |
+| Boats from another operator's gates ([leave-time.md](leave-time.md#several-operators) rule 9) | `You · 0.3 mi away`: no leg, as there is no estimate from here. The directions button stays. No `finding your location…` while a fix is on its way |
 | The usual time kept over a band from the same fix (the band isn't firm yet, or the boat isn't near) | the footnote's own words without `Your usual`: `You · 1.1 mi away · 39 min walk` for a learned time with a date before today, `· 39 min to the terminal` for one learned from today's looks alone, `· 15 min to the terminal` for a typed one. So the leg never drops a few seconds after the first look is learned (`first-look`, `after-the-first-look`, `after-the-first-look-on-the-first-day`) |
 | Past 60 km on either axis from every walk point | none: no distance |
 | A walker moving faster than 3 m/s | as the leave time: with the drive floor from that fix, the drive's limits (`at least 18 min to the terminal`); with no drive floor the walk lookup turns the fix away, so none |
@@ -1965,8 +2030,9 @@ are decided):
 travel-time.md's rule is **kept exactly**: the estimate applies only when
 it's above `T`. An alert is a future commitment: `reconcile` never sees
 location, and the rider may move. So a held basis below `T` never lowers
-the sheet's default. The sheet's own steppers stay: they set one alert, not
-a setting.
+the sheet's default. At FROM there is no held basis at all: the sheet opens with
+the usual minutes, or the armed alert's own, and no caption. The sheet's own
+steppers stay: they set one alert, not a setting.
 
 ## 4. The office glance: leave and arrive for each boat
 
@@ -2097,6 +2163,7 @@ Other forms:
 | tight | `leave now · might make it · arrives 5:45` | the same with `17:45` | `leave now, might make it`, `arrives at 5:45 PM` |
 | cannot | `can't walk there in time` (no arrival) | the same | `can't walk there in time` |
 | at the terminal | `arrives 5:45` | `arrives 17:45` | `arrives at 5:45 PM` |
+| at the terminal, no arrival in the timetable | no words | no words | the ferry alone: `6:05 PM ferry` |
 
 
 ### With plan-ahead
@@ -2147,11 +2214,43 @@ them plainly closer.
   the rule-2 sailing when its reach class is `tight`, else the primary.
 - A trip that runs is recorded in the trip memory like a pick, as setting an
   alert is.
-- A trip pins FROM and TO ([precedence](#precedence) rule 1) in the engines
-  only. Open: what the flip button, the picker and `Closest to me` do during a
-  trip.
+- A trip pins FROM and TO ([While a trip runs](#while-a-trip-runs)).
 - Automatic detection ("you seem to be walking to the terminal") is
   [deferred](#deferred).
+
+### While a trip runs
+
+FROM and TO are the trip's ([precedence](#precedence) rule 1), and nothing on
+the main screen changes them.
+
+- **The route** shows the trip's two terminals under `ON YOUR WAY`, also when
+  the trip was started from an alert or a reminder sheet for another pair.
+- **The controls go away.** There is no flip button and no chevron, and FROM and
+  TO are plain text, so neither the picker nor `Closest to me` can open. An open
+  picker closes when a trip starts. The keyboard shortcuts for the flip do
+  nothing. `Not your trip? Tap to change.` doesn't show.
+- **Nothing turns it:** not a located terminal, a fix, the clock, a new
+  timetable or `Forget my trips`. Nothing is announced.
+- **The rest stays:** `Stop`, the rows and picking another boat, the timetable,
+  `Getting there`, directions, leaving from, arrive by and the reminder. A roll
+  to the next boat keeps the pair, so the trip holds.
+- **A trip opened from outside** (a link, an alert, a shortcut, a notice) never
+  ends or moves it. iPhone and iPad show the other trip for a moment with
+  `Back to my trip`. Android opens that boat's timetable or sheet and keeps the
+  answer on the trip. A widget's flip turns the widgets only. A trip opened on
+  Android, and a widget's flip on iPhone and iPad, is kept as the pick, and shows
+  after the trip ends if it is [still live](#a-manual-pick).
+
+**It ends** when the rider taps `Stop`, swipes the countdown away or resets the
+app, when its boat leaves or is gone from a timetable that covers the day, or
+when the system ends the countdown
+([Ending a trip](live-activity.md#ending-a-trip)). Reaching the terminal, the end
+of the 90 minutes of location, location turned off or a removed leave alert
+don't end it.
+
+Then the usual rules choose at once, the controls come back and nothing is
+announced. A pick made before the trip is usually still live: it lasts two hours
+after it was last shown, and a trip starts at most 90 minutes before its boat.
 
 ### The words
 
@@ -2625,8 +2724,8 @@ board migrate identically. Its input is one platform-neutral shape,
 parking split, margin, mode, window times), the default id, the browse
 settings, Woodstock's per-dock minutes and remembered direction, the
 heads-up flag, the location switch and the feed's retired ids. Each platform calls it from
-its settings migration, numbered on top of travel-time.md's steps (Apple
-schema 2 → 3, Android v5 → v6, the web's prefs 4 → 5).
+its settings migration (Apple schema 2 → 3, Android v6 → v7, the web's prefs
+5 → 6). The older shapes stay in the code as this function's input only.
 
 | Today | Becomes |
 |---|---|
@@ -2644,10 +2743,10 @@ schema 2 → 3, Android v5 → v6, the web's prefs 4 → 5).
 | Woodstock's per-dock minutes and remembered direction | `terminals[id].typedMinutes`; the seed is the remembered direction |
 | place labels (`home`, `work`, the web's free text) | dropped and listed ([Footnote](#footnote-engine-strings)) |
 | per-terminal parking minutes | dropped; the table's value applies (owner question 6) |
-| Apple walk samples, Android walk helpers | dropped and listed (the estimate replaces timing your walk) |
-| commute `name`, `days`, window times | not read after seeding; kept in the legacy passthrough and listed |
+| Apple walk samples, Android walk helpers | deleted and listed (the estimate replaces timing your walk) |
+| commute `name`, `days`, window times | not kept; listed |
 | `directionOverride` (Apple), `overrides` (Android), `wb:override` (web) | deleted; a pick is `pick` |
-| the heads-up flag | kept stored but unused for one release; a rider who had it on gets a one-time note |
+| the heads-up flag | deleted; a rider who had it on gets a one-time note |
 | a terminal id the feed retired | followed to its replacement, here and whenever a stored terminal id is read (settings, memory, pick, decision) |
 
 What a migrated rider sees change:
@@ -2673,13 +2772,36 @@ What a migrated rider sees change:
   the `heads_up` channel are removed on Android. One-off leave alerts are
   unchanged.
 
-**Dual write and downgrades.** All three stores rewrite the whole object
-from their typed model, so a key the model doesn't know disappears at the
-first save. Each model therefore keeps
-`commutes` and `defaultCommuteId` as a legacy passthrough; the migration is triggered by content ("no `setup` AND a legacy commute
-present"), so downgrade → save → upgrade migrates again. Deleting the legacy
-keys is part of [the cleanup step](#the-cleanup-step). Tests on each platform, both directions, plus a
-whole-chain test and a test that every version has a step.
+### The old copy is deleted
+
+The first start of an app, on the phone, the Mac or the watch, or of the board's
+page, deletes from the stored settings what an older version left there: the
+saved commutes, which of them was the default, the old direction flips, timed
+walks and the heads-up's switch. The rider doesn't have to change anything.
+
+- **Moved first.** A rider coming straight from a version with commutes is moved
+  before anything is deleted. The move reads the old copy once, into the times
+  to each terminal, `Arrive early`, the way of getting there, the first trip and
+  the remembered trips. Timed walks and the heads-up's switch only word its
+  one-time note.
+- **Stored before deleted.** What the move worked out is stored before the old
+  copy goes, or in the same write. If anything can't be stored, what is still
+  owed stays in the settings and the next start tries again. `Forget my trips`
+  and Reset also delete remembered trips that are still owed.
+- **The note's list** names the commutes that weren't kept. It stays only until
+  the rider has closed the note.
+- **It goes by what is stored,** never by a done-once flag or by the schema
+  number alone. So an old copy that a backup, an older version or another device
+  brings back goes at the next start.
+- **Settings it can't read** lose nothing to this rule. What happens to them is
+  each platform's own: Apple and the web keep them until something is saved, and
+  Android replaces the file with the defaults. Settings from a newer version are
+  left alone.
+
+**Downgrades.** A version that already has trips reads the settings without
+commutes and keeps the trip, the times and `Arrive early`. It may write empty old
+fields back, which the next upgrade removes. A version from before trips finds no
+commutes, and its first save drops the rider's times.
 
 ## 9. Engine API and fixture plan
 
@@ -2706,6 +2828,7 @@ The older path's names sit beside these until
 | a pick | `pickTrip(input, choice)`; `settlePick(pick, located, now)` | `TripChooser.pick(_:choice:)`; `TripChooser.settle(_:located:now:)` | `pickTrip(input, choice)`; `settlePick(…)` |
 | a change, spoken | `tripAnnouncement(previous, next, catalog)` | `TripChooser.announcement(previous:next:catalog:)` | `tripAnnouncement(previous, next, catalog)` |
 | memory | `recordLook(memory, look, now, timeZone)`, `forgetTrips()` | `TripMemory.record(_:look:now:timeZone:)` | `recordLook(…)` |
+| one end picked | `pickStop(catalog, boards, shown, stop, terminal, now, timeZone): TripPair \| null`, `stop` is `"from"` or `"to"` | `TripChooser.pickStop(catalog:boards:shown:stop:terminal:now:timeZone:)` | `pickStop(catalog, boards, shown, stop, terminal, now, timeZone)` |
 | default destination | `defaultDestination(catalog, boards, terminal, now)` | `TripChooser.defaultDestination(…)` | `defaultDestination(…)` |
 | last departure | `lastDeparture(board, serviceDate)` | `TripChooser.lastDeparture(…)` | `lastDeparture(…)` |
 | decision | — (the board has no widgets) | `TripChooser.decision(_:)` in `TripDevice.swift` | `tripDecision(input)` in `TripDecision.kt` |
@@ -3060,6 +3183,12 @@ null when the boat shown leaves on another date.
 service from the terminal today → its next service date; a terminal with
 one destination.
 
+`pickStop`: TO picked as FROM → the trip swaps, also on a day with no boats that
+way; no way back → the likely destination; TO kept while the pair exists, else
+the likely destination; a terminal with no boats to anywhere → null; TO changed
+alone; FROM picked as TO → swapped, or null with no way back; nothing on screen;
+retired ids; Woodstock's two docks.
+
 `lastDeparture`: B0 Mon → 20:10; the 20:10 cancelled in realtime → 20:10;
 the 20:10 with no drop-off at the far end → 19:00; a Mon-service sailing
 departing Tue 00:30 → Tue 00:30; a stay-aboard through trip Fri 24:05 →
@@ -3233,7 +3362,12 @@ The migration and the stored settings: Apple `AppLogicTests`
   Settings at the largest text size (AX5, font scale 2.0, 200% zoom at
   320 px) with no truncated or clipped label and the primary button on
   screen; every new target at least 44 pt or 48 dp; Reduce Motion;
-- downgrade, whole-chain and every-step migration tests.
+- downgrade, whole-chain and every-step migration tests;
+- **the old copy goes** ([section 8](#the-old-copy-is-deleted)): one start with
+  nothing changed deletes it from every stored version, and again after an older
+  version wrote it back, and every other field stays as it was. A failed write
+  keeps what is owed, and the next start stores it. `Forget my trips` drops what
+  is owed. A newer version's settings don't change.
 
 ## Cross-platform parity
 
@@ -3312,8 +3446,9 @@ was picked, built on all three and listed under the owner questions below.
   `no estimate from here` beside it.
 - Apple keeps the migration's seeded entries pending until a timetable time
   zone exists.
-- The legacy `estimateFromLocation` mirrors `useLocation` on every change,
-  so a downgrade shows the rider's last choice.
+- On Apple and the web the older name of the location switch,
+  `estimateFromLocation`, mirrors `useLocation` on every change, so a downgrade
+  shows the rider's last choice.
 
 **The first run, widgets and the note after the move from commutes**
 (platform tests, no shared fixture: none of it is engine behavior or
@@ -3699,11 +3834,10 @@ removes it from every platform:
 - the engines' `chooseDirection`, with `autoDirection`, `nextAutoChange` and
   `inWindow` behind it, `directionCaption` and `validateCommute`, and their
   fixtures (`direction/`);
-- on Apple, `ClockState.make(settings:routeOverride:)` and the commute it
-  reads, which only tests use;
-- the legacy settings keys
-  ([Dual write and downgrades](#8-migration-from-todays-commutes)), which
-  the migration reads for a rider updating from an older version;
+- on Apple, `ClockState.make(settings:routeOverride:)`, which only tests use;
+- the older versions' settings shapes and the steps that read them, which a
+  rider updating from one of those versions still needs. Nothing they hold is
+  kept once [the old copy is deleted](#the-old-copy-is-deleted);
 - what clears an older build's heads-up requests, alarms and channel.
 
 ## Not built on purpose
@@ -3780,7 +3914,7 @@ the research grid (all unchecked):
 ## Code that follows this page
 
 - **Apple:** [AppModel+Trip.swift](../../apple/WhenBoat/App/AppModel+Trip.swift), [ClockState.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/ClockState.swift), [CommuteRules.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/CommuteRules.swift), [EngineTrip.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/EngineTrip.swift), [HeadsUp.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/HeadsUp.swift), [HereController+Trip.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/HereController+Trip.swift), [Journey.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/Journey.swift), [Near.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/Near.swift), [NearHold.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/NearHold.swift), [NearRank.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/NearRank.swift), [Pace.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/Pace.swift), [PaceHold.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/PaceHold.swift), [PaceText.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/PaceText.swift), [Settings.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/Settings.swift), [TerminalChoice.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/TerminalChoice.swift), [TimingSettingsSection.swift](../../apple/WhenBoat/Views/TimingSettingsSection.swift), [Trip.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/Trip.swift), [TripChooser.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/TripChooser.swift), [TripDevice.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/TripDevice.swift), [TripMemory.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/TripMemory.swift), [TripMemoryText.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/TripMemoryText.swift), [TripSetup.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/TripSetup.swift), [TripSetupView.swift](../../apple/WhenBoat/Views/TripSetupView.swift), [TripSurface.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/TripSurface.swift), [TripVisit.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/TripVisit.swift)
-- **Android:** [AppSettings.kt](../../android/app/src/main/kotlin/dev/whenboat/app/settings/AppSettings.kt), [CarryOverNote.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/CarryOverNote.kt), [CommuteRules.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/CommuteRules.kt), [Journey.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/Journey.kt), [JourneyModel.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/JourneyModel.kt), [Migration.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/Migration.kt), [Near.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/Near.kt), [NearHold.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/NearHold.kt), [Pace.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/Pace.kt), [PaceText.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/PaceText.kt), [RetiredTerminals.kt](../../android/app/src/main/kotlin/dev/whenboat/app/settings/RetiredTerminals.kt), [RoutePicker.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/RoutePicker.kt), [SettingsSerializer.kt](../../android/app/src/main/kotlin/dev/whenboat/app/settings/SettingsSerializer.kt), [Trip.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/Trip.kt), [TripController.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/TripController.kt), [TripDecision.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/TripDecision.kt), [TripMemory.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/TripMemory.kt), [TripMemoryScreen.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/TripMemoryScreen.kt), [TripMigration.kt](../../android/app/src/main/kotlin/dev/whenboat/app/settings/TripMigration.kt), [TripSettings.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/TripSettings.kt), [TripSetup.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/TripSetup.kt), [TripStore.kt](../../android/app/src/main/kotlin/dev/whenboat/app/trips/TripStore.kt), [TripWorld.kt](../../android/app/src/main/kotlin/dev/whenboat/app/trips/TripWorld.kt), [TripsInputs.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/TripsInputs.kt)
-- **Web:** [commute.ts](../../web/src/lib/engine/commute.ts), [journey.ts](../../web/src/lib/engine/journey.ts), [main.ts](../../web/src/lib/client/main.ts), [near.ts](../../web/src/lib/engine/near.ts), [pace.ts](../../web/src/lib/engine/pace.ts), [prefs.ts](../../web/src/lib/client/prefs.ts), [settings-ui.ts](../../web/src/lib/client/settings-ui.ts), [trip.ts](../../web/src/lib/engine/trip.ts), [trips.ts](../../web/src/lib/client/trips.ts), [types.ts](../../web/src/lib/engine/types.ts)
+- **Android:** [AppSettings.kt](../../android/app/src/main/kotlin/dev/whenboat/app/settings/AppSettings.kt), [CarryOverNote.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/CarryOverNote.kt), [CommuteRules.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/CommuteRules.kt), [Journey.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/Journey.kt), [JourneyModel.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/JourneyModel.kt), [LegacySettings.kt](../../android/app/src/main/kotlin/dev/whenboat/app/settings/LegacySettings.kt), [Migration.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/Migration.kt), [Near.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/Near.kt), [NearHold.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/NearHold.kt), [Pace.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/Pace.kt), [PaceText.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/PaceText.kt), [RetiredTerminals.kt](../../android/app/src/main/kotlin/dev/whenboat/app/settings/RetiredTerminals.kt), [RoutePicker.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/RoutePicker.kt), [SettingsSerializer.kt](../../android/app/src/main/kotlin/dev/whenboat/app/settings/SettingsSerializer.kt), [Trip.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/Trip.kt), [TripController.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/TripController.kt), [TripDecision.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/TripDecision.kt), [TripMemory.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/TripMemory.kt), [TripMemoryScreen.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/TripMemoryScreen.kt), [TripMigration.kt](../../android/app/src/main/kotlin/dev/whenboat/app/settings/TripMigration.kt), [TripSettings.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/TripSettings.kt), [TripSetup.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/TripSetup.kt), [TripStore.kt](../../android/app/src/main/kotlin/dev/whenboat/app/trips/TripStore.kt), [TripWorld.kt](../../android/app/src/main/kotlin/dev/whenboat/app/trips/TripWorld.kt), [TripsInputs.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/TripsInputs.kt)
+- **Web:** [commute.ts](../../web/src/lib/engine/commute.ts), [journey.ts](../../web/src/lib/engine/journey.ts), [main.ts](../../web/src/lib/client/main.ts), [near.ts](../../web/src/lib/engine/near.ts), [old-commutes.ts](../../web/src/lib/client/old-commutes.ts), [pace.ts](../../web/src/lib/engine/pace.ts), [prefs.ts](../../web/src/lib/client/prefs.ts), [settings-ui.ts](../../web/src/lib/client/settings-ui.ts), [trip.ts](../../web/src/lib/engine/trip.ts), [trips.ts](../../web/src/lib/client/trips.ts), [types.ts](../../web/src/lib/engine/types.ts)
 
 <!-- /files -->

@@ -52,6 +52,13 @@ light/dark toggle.
   direction"; the hint names the new direction. Space (and ⌘D) on the Mac
   and an iPad keyboard; on the web the button itself, since Space scrolls the
   page.
+- **While `On my way` runs** the route is held on the trip
+  ([commute-model.md "While a trip runs"](../domain/commute-model.md#while-a-trip-runs)):
+  the caption is `ON YOUR WAY`, FROM and TO are plain text with no chevron, and
+  the flip button isn't drawn. Its column stays empty, so neither name moves or
+  wraps differently when a trip starts or ends. The bell and the directions glyph
+  stay. A screen reader hears FROM and TO each as text with no action, and the
+  flip's keyboard shortcuts do nothing.
 - **Accessibility:** the whole route reads as one element, "Near you. From
   San Francisco Ferry Building to Alameda Seaplane Lagoon Ferry Terminal".
   Where FROM and TO are separate buttons (the trip pickers), FROM's spoken
@@ -250,7 +257,9 @@ one 13 `ink2` line under the times.
   nor one that skips the stop or has no boarding or no drop-off here. Heard as
   `estimated 5:30 PM`, before the arrival, also at the terminal and with no
   leave time, where the arrival is the row's status: `5:20 PM ferry, estimated
-  5:30 PM, arrives at 5:45 PM`. Pinned by `rows/cases.json` `estimates`.
+  5:30 PM, arrives at 5:45 PM`. With no arrival in the timetable such a row has
+  no words, two `–` cells, and is heard as `5:20 PM ferry, estimated 5:30 PM`.
+  Pinned by `rows/cases.json` `estimates`.
 - **Gate.** Rows of boats still to board show it, where the terminal has gates
   ([leave-time.md](../domain/leave-time.md#the-gate)). It is heard after the
   ferry, so it isn't taken for the arrival's: `6:05 PM ferry, Gate G, leave
@@ -447,26 +456,50 @@ sections, in order. Woodstock's are in
 | `Display` | Clock, `Light on the 3D map`, `Wave motion`. Android and the web also have Language, Android the add-widget row, the web Theme and `Real weather on the 3D map` | All |
 | `Language` | The system's page for the app's language | Apple |
 | `Menu bar` | `Show in Dock`, `Show in menu bar` | Mac |
-| `Privacy` | Apple: `What stays on this device` and the privacy policy. Android and the web keep the policy link in About, and show this section only in a build with [route counts](../privacy/telemetry.md) | Apple |
+| `Privacy` | `What stays on this device` (Apple) and the privacy policy. The web keeps the policy link in About, and shows this section only in a build with [route counts](../privacy/telemetry.md) | Apple, Android |
 | `Help improve WhenBoat` | What the rider shares ([sharing.md](../flows/sharing.md)) | Apple, Android |
 | Who makes WhenBoat | The photo, the words and the links | All |
-| `About` | The app's name with its version, the timetable (below), the attribution lines, the licenses and support links, and the terms in the apps | All |
+| `About` | The version, `What it can do`, the timetable, the attribution and the links ([in order](#about)) | All |
 | Reset | `Reset WhenBoat` | All |
 
-- The timetable in `About` is the same in WhenBoat and Woodstock, on Apple and
-  on Android: the last date it is verified through (`Verified through Sun Feb
-  28`), its version (`Timetable version` on Apple) and `Update now`. The date
-  says how far ahead the timetable goes. When it lists several operators, each
-  has its own date in the engine's words (`Golden Gate Ferry through Sun Jan
-  10`, `operators/cases.json` `operatorRanges`). Woodstock gives only the
-  shuttle operator's. Android adds the days saved offline and, with one
-  operator, the first verified date. The web has the date and the version.
-- `Update now` has a second line: `Updating…`, then `Updated Today, 4:52 PM` or
-  `Couldn't update. The saved timetable still works.` A demo timetable has no
-  such row.
 - `What stays on this device` names every kind of data that
   [inventory.md](../privacy/inventory.md) says the app stores or sends. A change
   to one changes the other.
+
+### About
+
+The apps show the same items in the same order, in WhenBoat and Woodstock:
+
+1. The app's name and version.
+2. `What it can do`: [the clips](../flows/welcome.md) of the first launch. Not in
+   Woodstock, which has none.
+3. How far ahead the timetable goes. With several operators, one line each in the
+   engine's words (`Golden Gate Ferry through Sun Jan 10`, `operators/cases.json`
+   `operatorRanges`). With one, the timetable's name, then `Verified through Sun
+   Feb 28`. Woodstock gives only the shuttle operator's date, with no name line.
+   Demo data says it is synthetic.
+4. `Timetable version`.
+5. `9 days saved offline (Sun Dec 6 – Mon Dec 14)`: the days on this device,
+   which work with no connection. There are usually fewer than the timetable
+   covers.
+6. `Update now`, with a second line: `Updating…`, then `Updated Today, 4:52 PM`
+   or `Couldn't update. The saved timetable still works.` A demo timetable has no
+   such row.
+7. The operators' attribution, then the independence line.
+8. Terms.
+9. Licenses.
+10. Support.
+
+- **With no timetable,** `No timetable downloaded yet.` stands in for items 3 to
+  5, and `Update now` stays. With no known range there is no date line, and with
+  no day on the device no days-saved line.
+- **Each platform's own:** Android opens the licenses in the app
+  (`Open-source licenses`) and Apple opens the web page (`Licenses & data
+  sources`). Android's debug builds have a Debug section. The Mac download has
+  `Check for Updates...` in its menus.
+- **The web's** About has the version, the credits, the timetable's last date and
+  version, and the privacy, licenses, support and app links. It says nothing of
+  days saved.
 
 Destructive actions (`Reset WhenBoat`, `Reset Woodstock`, `Forget my
 trips`) are in the tint (`blue`), never the system red: red on a light row

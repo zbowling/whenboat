@@ -35,6 +35,9 @@ at least an hour away, that a boat makes. − and + move the clock's own reading
 by 15 minutes, and do nothing when that isn't earlier or later than the time
 set. In the hour that repeats, the second of the two counts when the first is
 on the wrong side. The label names the day when it isn't today.
+The sheet closes, with nothing saved, when another destination comes on screen:
+its time and place were for the other one. So does the pin's map when its
+terminal changes.
 [Rules](../domain/arrive-by.md#what-the-rider-sets).
 
 <!-- code -->

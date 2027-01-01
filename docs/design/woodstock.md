@@ -496,14 +496,12 @@ A platform-native grouped form (SwiftUI `Form` / Material 3 list) with
 4. **Privacy:** the privacy policy link, on Android too. The
    anonymous route-count switch appears only in a build with telemetry on
    (off in v1, [../privacy/telemetry.md](../privacy/telemetry.md)).
-5. **About:** `Woodstock by WhenBoat` and the version; the timetable, with
-   the last date it is verified through, its version and `Update now` with how
-   the last try went, [as in WhenBoat](components.md#settings);
+5. **About:** [WhenBoat's items in the same order](components.md#about), without
+   `What it can do`. The name is `Woodstock by WhenBoat`, and the attribution is
    `Timetable data from San Francisco Bay Ferry.` followed directly by `Not
-   affiliated with San Francisco Bay Ferry.`; then terms, licenses and
-   support, the same pages as WhenBoat. The date is the shuttle operator's
-   own, never another operator's or the whole timetable's, and no other
-   operator is named.
+   affiliated with San Francisco Bay Ferry.` The date is the shuttle operator's own, never another operator's or the whole
+   timetable's, and no other operator is named. The terms, licenses and support
+   pages are WhenBoat's.
 6. **Reset:** as WhenBoat's. It also clears the trips it remembers, the
    remembered direction and both dock times, and its words name the
    trips.
@@ -762,6 +760,6 @@ These are noted here and not decided:
 ## Code that follows this page
 
 - **Apple:** [FixedPair.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/FixedPair.swift), [Mark.swift](../../apple/WhenBoatKit/Sources/WhenBoatUI/Mark.swift), [SceneSupport.swift](../../apple/WhenBoat/App/SceneSupport.swift), [Woodstock.swift](../../apple/Woodstock/Shared/Woodstock.swift), [WoodstockApp.swift](../../apple/Woodstock/App/WoodstockApp.swift), [WoodstockIntents.swift](../../apple/Woodstock/Intents/WoodstockIntents.swift), [WoodstockScreen.swift](../../apple/Woodstock/Views/WoodstockScreen.swift), [WoodstockSettingsView.swift](../../apple/Woodstock/Views/WoodstockSettingsView.swift), [WoodstockWidget.swift](../../apple/WoodstockWidgets/WoodstockWidget.swift)
-- **Android:** [DotSeparatedText.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/DotSeparatedText.kt), [SettingsSections.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/SettingsSections.kt), [Shuttle.kt](../../android/app/src/woodstock/kotlin/dev/whenboat/app/woodstock/Shuttle.kt), [Variant.kt](../../android/app/src/main/kotlin/dev/whenboat/app/Variant.kt), [VariantUi.kt](../../android/app/src/whenboat/kotlin/dev/whenboat/app/variant/VariantUi.kt), [VariantUi.kt](../../android/app/src/woodstock/kotlin/dev/whenboat/app/variant/VariantUi.kt), [WoodstockMainScreen.kt](../../android/app/src/woodstock/kotlin/dev/whenboat/app/woodstock/WoodstockMainScreen.kt), [WoodstockSettingsScreen.kt](../../android/app/src/woodstock/kotlin/dev/whenboat/app/woodstock/WoodstockSettingsScreen.kt), [WoodstockWidget.kt](../../android/app/src/woodstock/kotlin/dev/whenboat/app/woodstock/WoodstockWidget.kt)
+- **Android:** [SettingsSections.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/SettingsSections.kt), [Shuttle.kt](../../android/app/src/woodstock/kotlin/dev/whenboat/app/woodstock/Shuttle.kt), [Variant.kt](../../android/app/src/main/kotlin/dev/whenboat/app/Variant.kt), [VariantUi.kt](../../android/app/src/whenboat/kotlin/dev/whenboat/app/variant/VariantUi.kt), [VariantUi.kt](../../android/app/src/woodstock/kotlin/dev/whenboat/app/variant/VariantUi.kt), [WoodstockMainScreen.kt](../../android/app/src/woodstock/kotlin/dev/whenboat/app/woodstock/WoodstockMainScreen.kt), [WoodstockSettingsScreen.kt](../../android/app/src/woodstock/kotlin/dev/whenboat/app/woodstock/WoodstockSettingsScreen.kt), [WoodstockWidget.kt](../../android/app/src/woodstock/kotlin/dev/whenboat/app/woodstock/WoodstockWidget.kt)
 
 <!-- /files -->

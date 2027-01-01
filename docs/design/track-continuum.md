@@ -132,7 +132,7 @@ date. That is time only, so every mode lists the same boats:
 |---|---|
 | `departed` | `departsAt ≤ now`. `minutesToDock` 0, `minutesSinceDeparture` 0 or 1 |
 | `pastLeave` | `leaveBy < now`, with `reach` (`tight`, `cannot` or null, the row's reach class) |
-| `primary` | the answer's primary (leave and leave now only) |
+| `primary` | the answer's primary (leave, leave now and at the terminal only) |
 | `later` | catchable, not the primary (so the answer has one). The first one after the primary has `next: true` |
 | (not listed) | not today's, or catchable with no primary (no answer counts one today) |
 
@@ -155,6 +155,12 @@ delay moves a boat only through `effectiveDeparture`. Membership is **time
 only**: the mode changes a boat's role, look and caption, never whether it
 is listed.
 
+While the rider is [at the terminal](#at-the-terminal), `leaveBy` is the boat's
+own departure for every boat that departs today, whatever boat is picked. So
+only a boat still in port after its time is `pastLeave`, and it has no `reach`.
+W still comes from the plan's own minutes (3.1), so arriving at the terminal
+moves and rescales no boat.
+
 `phase` is today's (approaching, boarding, atDock, departed). `look`:
 `primary` solid, `later` and `parked` outline, `pastLeave` dashed,
 `departed` gone.
@@ -164,7 +170,8 @@ is listed.
 `buoyMinutes = M = (primary.dockAt − primary.leaveBy) / 1 min` (that is
 `T_eff − B`), and null when there is no primary, `M ≤ 0`
 (`T_eff ≤ B`: with a primary whose own boarding has begun, its caption
-carries the leave-by) or `M ≥ W`.
+carries the leave-by) or `M ≥ W`. At the terminal a boat that departs today has
+none: its `T_eff` is 0.
 
 A boarding-line window adds no minutes (travel-time.md "Driver defaults"),
 so `M` is the same for every boat of one plan: a boat is past its leave
@@ -212,6 +219,40 @@ show, with the widest time (`12:58`): the view measures them, with this
 plan's buoy captions, to reserve the lane. Never used: `approaching`,
 `arriving`, `at the dock`, `on its way`, `live`, `on time`, `location`,
 `you'll miss it`. All of it is in en, es, zh-Hant, zh-Hans, tl and vi (J).
+
+#### At the terminal
+
+While the rider is [at the terminal](../domain/commute-model.md#at-the-terminal),
+today's boats on the track and in the rows say when they depart and arrive,
+never when to leave, and none of them has a buoy. It goes by where the rider is
+(`atFrom`) and by the day the boat departs, never by the answer. So it holds
+whatever boat is picked, and when the last boat's time has passed and the panel
+says `Past your leave time`.
+
+| Boat | Status | Spoken (after `5:20 PM ferry.`) |
+|---|---|---|
+| Primary | the panel's headline: `Departs in 32 min`, `Departs at 4:35` from 3 hours out, `Departing now` in the last minute | `Your boat. Departs in 32 minutes.` |
+| Primary, likely boarding | `your boat · likely boarding` | `Your boat, likely boarding. Departs in 8 minutes.` |
+| Later, `next` | `arrives 6:30` (`arrival.row`) | `Next option. Arrives at 6:30 PM.` |
+| Later (and parked) | `arrives 7:25` | `Arrives at 7:25 PM.` |
+| Later, no arrival in the timetable | `Departs at 6:05` | `Departs at 6:05 PM.` |
+| Past its time, still in port on a fresh late estimate | `arrives 5:45`, with no reach words | `Arrives at 5:45 PM.` |
+| Departed | `departed` | `Departed.` |
+
+- A boat that departs after midnight or on another day keeps the usual time and
+  its words (`next option, leave 12:11`, `past your leave time`, or `might make
+  it if you leave now` with an estimate from here), as its row does. Picked, the
+  one after midnight keeps its buoy too. One of another day isn't on the track,
+  so no boat there is lit.
+- `Likely boarding` under the track and in the panel's sentence works as in the
+  leave states.
+- `nextChange` has no term for the headline's minutes. The answer's own refresh
+  covers them.
+- When the rider is no longer at the terminal, the buoy and the `leave by`
+  captions return with the panel's `Leave here in`.
+
+Pinned by the `at-the-terminal-*` cases, which also give the rows and the
+footnote of the same instants, and by those of `rows/cases.json` `estimates`.
 
 ### 3.5 Positions (`continuumLayout(rail, width)`)
 
@@ -425,7 +466,7 @@ Each is open, and built with the default named here.
 
 ## Code that follows this page
 
-- **Apple:** [TrackCaption.swift](../../apple/WhenBoatKit/Sources/WhenBoatUI/TrackCaption.swift), [TrackContinuum.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/TrackContinuum.swift), [TrackDrawing.swift](../../apple/WhenBoatKit/Sources/WhenBoatUI/TrackDrawing.swift), [TrackFoot.swift](../../apple/WhenBoatKit/Sources/WhenBoatUI/TrackFoot.swift), [TrackFrame.swift](../../apple/WhenBoatKit/Sources/WhenBoatUI/TrackFrame.swift), [TrackMotion.swift](../../apple/WhenBoatKit/Sources/WhenBoatUI/TrackMotion.swift), [TrackPlay.swift](../../apple/WhenBoatKit/Sources/WhenBoatUI/TrackPlay.swift), [TrackScene.swift](../../apple/WhenBoatKit/Sources/WhenBoatUI/TrackScene.swift), [track-frames.swift](../../apple/scripts/track-frames.swift)
+- **Apple:** [TrackAtTerminal.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/TrackAtTerminal.swift), [TrackCaption.swift](../../apple/WhenBoatKit/Sources/WhenBoatUI/TrackCaption.swift), [TrackContinuum.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/TrackContinuum.swift), [TrackDrawing.swift](../../apple/WhenBoatKit/Sources/WhenBoatUI/TrackDrawing.swift), [TrackFoot.swift](../../apple/WhenBoatKit/Sources/WhenBoatUI/TrackFoot.swift), [TrackFrame.swift](../../apple/WhenBoatKit/Sources/WhenBoatUI/TrackFrame.swift), [TrackMotion.swift](../../apple/WhenBoatKit/Sources/WhenBoatUI/TrackMotion.swift), [TrackPlay.swift](../../apple/WhenBoatKit/Sources/WhenBoatUI/TrackPlay.swift), [TrackScene.swift](../../apple/WhenBoatKit/Sources/WhenBoatUI/TrackScene.swift), [track-frames.swift](../../apple/scripts/track-frames.swift)
 - **Android:** [TrackAnimator.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/TrackAnimator.kt), [TrackContinuum.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/TrackContinuum.kt), [TrackDrawing.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/TrackDrawing.kt), [TrackFoot.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/TrackFoot.kt), [TrackModel.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/TrackModel.kt), [TrackPlayful.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/TrackPlayful.kt), [TrackRules.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/TrackRules.kt)
 - **Web:** [track-foot.ts](../../web/src/lib/client/track-foot.ts), [track-motion.ts](../../web/src/lib/client/track-motion.ts), [track.ts](../../web/src/lib/engine/track.ts)
 

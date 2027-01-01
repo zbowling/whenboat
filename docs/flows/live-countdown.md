@@ -10,7 +10,9 @@ board has the engine but no countdown to show it on.
 
 ```mermaid
 flowchart TD
-  S[Follow a boat] --> F[Find it on the newest board]
+  A[Alerts set] --> P[Pick one alert's boat]
+  P --> S[Follow a boat]
+  S --> F[Find it on the newest board]
   F --> C[Count down to the leave time]
   C -->|last call passes| R[Roll to the next boat]
   R --> C
@@ -27,6 +29,20 @@ Full rules: [live-activity.md](../domain/live-activity.md). Fixtures:
 `service/fixtures/live/`.
 
 ## Steps
+
+### Pick one alert's countdown
+
+With several alerts set, one countdown shows: the soonest boat's. It keeps the
+place after its alert sounds, until its boat leaves, and then the next alert's
+turn comes. A countdown the rider started, with `On my way` or `Show on Lock
+Screen`, comes before any alert's.
+[Rules](../domain/live-activity.md#one-countdown-at-a-time).
+
+<!-- code -->
+- Web: `countdownAlert` in [live.ts](../../web/src/lib/engine/live.ts)
+- Apple: `countdownAlert`, `turn`, `Shown` in [Glance.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/Glance.swift); `rolledTo` in [LiveActivityRun.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/LiveActivityRun.swift)
+- Android: `plan` in [LiveUpdate.kt](../../android/app/src/main/kotlin/dev/whenboat/app/reminders/LiveUpdate.kt); `countdownAlert` in [GlanceText.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/GlanceText.kt)
+<!-- /code -->
 
 ### Find the followed boat
 
