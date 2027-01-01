@@ -97,7 +97,7 @@ struct AddressField: View {
                 #endif
                 .onSubmit { search() }
                 .onChange(of: text) { _, new in
-                    if new.count > PlaceSearch.longest { text = String(new.prefix(PlaceSearch.longest)) }
+                    if new != picked, new.count > PlaceSearch.longest { text = String(new.prefix(PlaceSearch.longest)) }
                     // Once it's edited, the same name typed again is a question.
                     if new != picked { picked = nil }
                 }
