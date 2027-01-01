@@ -19,7 +19,7 @@ map is generated is in [the tiles' README](../../../docs/design/studies/bay/tile
 |---|---|---|---|
 | `drawn` | On a historic register, ornate Victorians, churches, schools, old public buildings, main shopping streets | Its own drawing, by [`whenboat-bay-building`](../whenboat-bay-building/SKILL.md) | 125,000 to 160,000 |
 | `simple` | Large stores | A drawing of only what it is known by: outline, main colors, entrance. No window by window work | Not measured |
-| `template` | Everything else, about 98 in 100 | No drawing. The shader paints it from its style, floors, paint and which side the door and garage are on, read by [`whenboat-bay-street`](../whenboat-bay-street/SKILL.md) | About 5,000 to read, once its photo is known to be of that home |
+| `template` | Everything else, about 98 in 100 | No drawing by hand. Where a 360 drive passed it, code draws its front from a short form, by [`whenboat-bay-homes`](../whenboat-bay-homes/SKILL.md). Elsewhere the shader paints it by rule | About 1,100 |
 
 Never draw a `template` building to fix its front. If the shader can't paint what the photos show, and many homes need it, the shader is what to improve.
 `levels.py` doesn't know which homes are ornate: add those to `FIRST` in it, by OpenStreetMap way, from a register or a survey.
@@ -29,7 +29,8 @@ Never draw a `template` building to fix its front. If the shader can't paint wha
 | You have | Use |
 |---|---|
 | A 360 drive | [`whenboat-bay-footage`](../whenboat-bay-footage/SKILL.md) |
-| No footage, or ordinary homes, or a corner with a wrong signal or a missing stop sign | [`whenboat-bay-street`](../whenboat-bay-street/SKILL.md) |
+| A 360 drive along ordinary homes | [`whenboat-bay-homes`](../whenboat-bay-homes/SKILL.md) |
+| No footage, or a corner with a wrong signal or a missing stop sign | [`whenboat-bay-street`](../whenboat-bay-street/SKILL.md) |
 | A job for one building | [`whenboat-bay-building`](../whenboat-bay-building/SKILL.md) |
 | Several submitted buildings | [`whenboat-bay-tester`](../whenboat-bay-tester/SKILL.md) |
 | The view from far away | [Zoomed out](../../../docs/design/studies/bay/tiles/photos/README.md#zoomed-out) |

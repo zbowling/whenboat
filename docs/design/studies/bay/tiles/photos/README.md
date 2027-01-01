@@ -13,7 +13,8 @@ drive ──footage.py──▶ job folder ──an agent and job.py──▶ su
 
 | Who | Skill | Needs |
 |---|---|---|
-| Reads ordinary homes and corners | [`whenboat-bay-street`](../../../../../../.agents/skills/whenboat-bay-street/SKILL.md) | A map, and public photos that `street.py` finds |
+| Reads ordinary homes | [`whenboat-bay-homes`](../../../../../../.agents/skills/whenboat-bay-homes/SKILL.md) | A 360 drive, a map, and any model that sees pictures |
+| Reads corners | [`whenboat-bay-street`](../../../../../../.agents/skills/whenboat-bay-street/SKILL.md) | A map, and public photos that `street.py` finds |
 | Cuts the photos | [`whenboat-bay-footage`](../../../../../../.agents/skills/whenboat-bay-footage/SKILL.md) | The footage |
 | Draws one building | [`whenboat-bay-building`](../../../../../../.agents/skills/whenboat-bay-building/SKILL.md) | A job folder. Any model that can read pictures and write Python |
 | Tests a group | [`whenboat-bay-tester`](../../../../../../.agents/skills/whenboat-bay-tester/SKILL.md) | The queue, and once a group a machine with simulators |
@@ -39,6 +40,7 @@ pip install duckdb==2.0.1 laspy[lazrs]==2.7.0 mapbox_earcut==2.1.0 numpy==2.5.3 
 - The tester needs [gltfpack](https://github.com/zeux/meshoptimizer) 1.3 in `GLTFPACK`, and scikit-learn 1.10.0 for the building fronts.
 - Cutting footage needs ffmpeg and ffprobe (`pip install static-ffmpeg` brings both), and `BAY_YOLOX` set to
   [object_detection_yolox_2022nov.onnx](https://huggingface.co/opencv/object_detection_yolox).
+- A part of a drive that nobody may look at goes into `VIDEO.skip.json` beside the video, as a list of `[from, to]` in seconds. Every command leaves it out.
 
 ## The queue
 
@@ -135,11 +137,14 @@ Alameda and the Oakland shore from August 2026, by two cameras that looked about
    front is then the view from opposite alone. Set `BAY_YOLOX` so that vehicles and people never win over a wall.
    Six homes go on one sheet, each with its front and a ruler in metres, and the two side views under it with the neighbors. It also reads a folder of public photos from `street.py`.
 2. `read` shows each sheet to a model once, without tools, several sheets at a time. One line comes back for each home: where its walls start and stop on the ruler, its colors, and a list of
-   windows, doors, garage doors, bays, porches and steps. `cost.json` has what it used.
+   windows, doors, garage doors, bays, porches and steps. `cost-MODEL.json` has what it used.
+   The model can be the `claude` command's, one behind any server that speaks OpenAI's chat format, or an agent that reads the sheets itself (`ask` and `take`). `compare` puts several side by side.
 3. `place`, which `read` ends with, decides which house each line belongs to. [`row.py`](row.py) matches the whole row with the map at once: widths, gaps and roofs in their order, and a shift that
    changes slowly. What could also be a neighbor's is left out. `test_row.py` tries it on made-up streets.
 4. `draw` builds the square in a scratch folder with those parts on those walls, and `show` puts photo, before and after side by side.
    It blurs people and vehicles only with `blur=yes`. Use that for every picture that leaves the project.
+
+On 48 homes of a real drive, Claude Sonnet 5.6 read 42 in half a minute with 54,602 tokens, or $0.37. With one view a home it read 38. Cutting took two and a half minutes on a laptop, and building the square half a minute.
 
 The ruler is off by as much as the camera's place is, up to 3 m. That is why a line says where the home's own ends are, and the parts are placed between them. A home that
 is hidden is left out and keeps the front it has. The generator itself doesn't read `forms.json`.
