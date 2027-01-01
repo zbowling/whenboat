@@ -653,6 +653,21 @@ Landing → Jack London Square`.
 - Service: the 511 realtime poller follows each feed's own schedule, stops
   when 511 refuses the key, and places alerts only on published routes.
   Realtime stays off in production.
+- With several leave alerts set, iPhone, iPad and Android show one countdown at
+  a time, for the boat you leave for first. The next one's turn comes when that
+  boat has left; on iPhone and iPad it appears when you next open WhenBoat.
+- While On my way runs, the main screen stays on that trip on iPhone, iPad and
+  Android. The flip button and the terminal pickers come back when it ends.
+- On iPhone, iPad, Mac and Android, choosing the terminal you're going to as
+  `Leaving from` swaps the trip, as on the web.
+- `Set a custom time` goes straight to the minutes on iPhone, iPad, Android and
+  the web.
+- Commutes saved in an early version are deleted from your device, and so are
+  its walk timings and heads-up switch. Your minutes to each terminal and your
+  trips stay. On iPhone, iPad, Mac, Apple Watch, Android and the web.
+- Settings on iPhone, iPad and Mac says how many days of the timetable are
+  saved on the device. About lists the same things in the same order in every
+  app.
 
 ### Fixed
 
@@ -950,6 +965,31 @@ Landing`).
 - Web board: on iPhone Safari a tap anywhere on a row counts, no focus ring
   is left around the row afterwards, and a redraw under an open sheet keeps
   the keyboard's focus.
+- At the terminal, WhenBoat counts to the boats everywhere: the track and the
+  rows say when each boat departs and arrives, whichever one you picked, with no
+  leave time or leave-by buoy. An earlier boat that is cancelled or skips your
+  stop is named. On iPhone, iPad, Mac, Android and the web.
+- `Last boat of the day` no longer shows while a later boat is still to come: the
+  line names that boat. On iPhone, iPad, Mac, Android and the web.
+- At the San Francisco Ferry Building, the iPhone, iPad and Android apps say when
+  you're at the terminal for Larkspur, Sausalito, Tiburon, Angel Island and
+  Treasure Island boats, and how far away you are. On the web, the directions
+  button is back for those trips.
+- At the terminal, a new leave alert starts from your usual minutes on Android and
+  the web, not from an estimate made on the way there.
+- If the connection drops partway through a timetable update, the iPhone, iPad,
+  Mac and Apple Watch apps use the days that arrived and get the rest on the next
+  try.
+- `Forget my trips` works when storage is full, on Android and the web, and in
+  every open tab.
+- A countdown you stop on iPhone or Android stays away until you set that alert
+  again, and on Android changing an alert's minutes changes its countdown at once.
+- On a slow connection, the web board no longer replaces delays and cancellations
+  with older ones.
+- While boats are suspended, the line under the answer names the same minutes as
+  the list, on iPhone, iPad, Mac and the web.
+- The `whenboat` command and AI assistants say `usual schedule` when the day you
+  ask about repeats it.
 
 ## [1.0.0] - 2026-12-08
 
