@@ -784,7 +784,6 @@
     "picker.nearMe": "Near me",
     "picker.you": "You",
     "picker.seeYou": "Turn on location to see yourself on the map",
-    "picker.count": "{n} terminals",
     "picker.map": "Map of the ferry terminals",
     "picker.mapOff": "The map didn't load. Pick a terminal from the list."
   },

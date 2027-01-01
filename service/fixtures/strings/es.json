@@ -784,7 +784,6 @@
     "picker.nearMe": "Cerca de mí",
     "picker.you": "Tú",
     "picker.seeYou": "Activa la ubicación para verte en el mapa",
-    "picker.count": "{n} terminales",
     "picker.map": "Mapa de las terminales de ferry",
     "picker.mapOff": "El mapa no se cargó. Elige una terminal de la lista."
   },

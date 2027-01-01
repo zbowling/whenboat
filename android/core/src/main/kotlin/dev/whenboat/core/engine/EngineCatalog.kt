@@ -813,7 +813,6 @@ private object EngineCatalogEn {
             "picker.nearMe" to "Near me",
             "picker.you" to "You",
             "picker.seeYou" to "Turn on location to see yourself on the map",
-            "picker.count" to "{n} terminals",
             "picker.map" to "Map of the ferry terminals",
             "picker.mapOff" to "The map didn't load. Pick a terminal from the list.",
             "@space.one" to "space",
@@ -1622,7 +1621,6 @@ private object EngineCatalogEs {
             "picker.nearMe" to "Cerca de mí",
             "picker.you" to "Tú",
             "picker.seeYou" to "Activa la ubicación para verte en el mapa",
-            "picker.count" to "{n} terminales",
             "picker.map" to "Mapa de las terminales de ferry",
             "picker.mapOff" to "El mapa no se cargó. Elige una terminal de la lista.",
             "@free.one" to "libre",
@@ -2435,7 +2433,6 @@ private object EngineCatalogZhHant {
             "picker.nearMe" to "我附近",
             "picker.you" to "你",
             "picker.seeYou" to "開啟定位，在地圖上看到自己的位置",
-            "picker.count" to "{n} 個碼頭",
             "picker.map" to "渡輪碼頭地圖",
             "picker.mapOff" to "地圖無法載入。請從列表選擇碼頭。",
         )
@@ -3226,7 +3223,6 @@ private object EngineCatalogZhHans {
             "picker.nearMe" to "我附近",
             "picker.you" to "你",
             "picker.seeYou" to "开启定位，在地图上看到自己的位置",
-            "picker.count" to "{n} 个码头",
             "picker.map" to "渡轮码头地图",
             "picker.mapOff" to "地图无法载入。请从列表选择码头。",
         )
@@ -4017,7 +4013,6 @@ private object EngineCatalogTl {
             "picker.nearMe" to "Malapit sa akin",
             "picker.you" to "Ikaw",
             "picker.seeYou" to "I-on ang lokasyon para makita ang sarili mo sa mapa",
-            "picker.count" to "{n} terminal",
             "picker.map" to "Mapa ng mga terminal ng ferry",
             "picker.mapOff" to "Hindi na-load ang mapa. Pumili ng terminal sa listahan.",
         )
@@ -4808,7 +4803,6 @@ private object EngineCatalogVi {
             "picker.nearMe" to "Gần tôi",
             "picker.you" to "Bạn",
             "picker.seeYou" to "Bật vị trí để thấy mình trên bản đồ",
-            "picker.count" to "{n} bến",
             "picker.map" to "Bản đồ các bến phà",
             "picker.mapOff" to "Không tải được bản đồ. Hãy chọn bến trong danh sách.",
         )

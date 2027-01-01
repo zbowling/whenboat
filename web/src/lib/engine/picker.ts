@@ -140,6 +140,7 @@ const SOUTH_LANE: readonly LatLon[] = [
 const SOUTH = "south-san-francisco";
 const CITY = ["sf-ferry-building", "pier-41", "pier-48"];
 
+/** Not called by the app: the test checks the bends against the fixtures. */
 export const PICKER_LANES = { lanes: LANES, south: SOUTH_LANE, city: CITY };
 
 export type LatLon = readonly [lat: number, lon: number];

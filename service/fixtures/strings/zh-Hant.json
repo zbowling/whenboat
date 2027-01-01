@@ -784,7 +784,6 @@
     "picker.nearMe": "我附近",
     "picker.you": "你",
     "picker.seeYou": "開啟定位，在地圖上看到自己的位置",
-    "picker.count": "{n} 個碼頭",
     "picker.map": "渡輪碼頭地圖",
     "picker.mapOff": "地圖無法載入。請從列表選擇碼頭。"
   },
