@@ -8,7 +8,9 @@ models themselves stay as they are. Run it again after a tile's near model chang
     python3 facades.py learn LOTS WORK              learn the styles from the surveyed lots
     python3 facades.py write LOTS WORK [tile ...]   write the files
 
-LOTS has the lots that lots.py saved, and WORK is a scratch folder.
+    python3 facades.py keep  OLD tile ...           after a change to a few buildings: take every other wall's facts over
+
+OLD is a copy of web/brand/bay as it was before the change, with its city, detail and tiles folders. LOTS has the lots that lots.py saved, and WORK is a scratch folder.
 """
 import json
 import pickle
@@ -316,7 +318,7 @@ def planes(v, wide):
 def written(found, crc, lots, learned):
     """The file: each triangle's wall, counted from 1, then every wall's foot, height, style, floors, side and number."""
     number = np.zeros(found["faces"], np.int64)
-    rows = []
+    walls = []
     kinds, seeds = {}, {}
 
     def kind(h, tall=0):
@@ -332,24 +334,66 @@ def written(found, crc, lots, learned):
         if found["wide"][w] < .6 or found["tall"][w] < .8:
             continue
         if order[w] < 0:
-            rows.append((round(found["foot"][w] / STEP), round(found["tall"][w] / STEP), *kind(found["home"][w], found["tall"][w])[:2],
+            walls.append((round(found["foot"][w] / STEP), round(found["tall"][w] / STEP), *kind(found["home"][w], found["tall"][w])[:2],
                          found["side"][w], kind(found["home"][w], found["tall"][w])[2]))
-            order[w] = len(rows)
+            order[w] = len(walls)
         number[t] = order[w]
     tops = {}
     for t, h, slope in zip(found["roof"], found["roof_home"], found["pitched"]):
         if (h, slope) not in tops:
             style, _, seed = kind(h)
-            rows.append((0, 0, style, 0, PITCHED if slope else ROOF, seed))
-            tops[h, slope] = len(rows)
+            walls.append((0, 0, style, 0, PITCHED if slope else ROOF, seed))
+            tops[h, slope] = len(walls)
         number[t] = tops[h, slope]
-    if len(rows) > 65535:
-        raise ValueError(f"{len(rows)} walls")
-    r = np.array(rows, np.int64).reshape(-1, 6)
-    body = struct.pack("<III", found["faces"], len(rows), crc) + planes(steps(number, 16), 2) + planes(steps(r[:, 0], 16), 2)
+    if len(walls) > 65535:
+        raise ValueError(f"{len(walls)} walls")
+    return packed(number, np.array(walls, np.int64).reshape(-1, 6), crc)
+
+
+def rows(path):
+    """What `written` wrote: each triangle's wall, the walls, and the checksum of the model."""
+    b = zlib.decompress(path.read_bytes(), -15)
+    faces, many, crc = struct.unpack_from("<III", b)
+    raw, at = np.frombuffer(b, np.uint8), 12
+
+    def planes_(count, wide):
+        nonlocal at
+        v = sum(raw[at + count * i:at + count * (i + 1)].astype(np.int64) << (8 * i) for i in range(wide))
+        at += count * wide
+        return v
+    back = lambda v: np.cumsum((v >> 1) ^ -(v & 1)) % 65536
+    number, foot = back(planes_(faces, 2)), back(planes_(many, 2))
+    foot = np.where(foot > 32767, foot - 65536, foot)
+    return number, np.stack([foot, planes_(many, 2), *(planes_(many, 1) for _ in range(4))], 1), crc
+
+
+def packed(number, r, crc):
+    body = struct.pack("<III", len(number), len(r), crc) + planes(steps(number, 16), 2) + planes(steps(r[:, 0], 16), 2)
     body += planes(np.clip(r[:, 1], 0, 65535), 2) + b"".join(planes(r[:, k], 1) for k in (2, 3, 4, 5))
     squeeze = zlib.compressobj(9, zlib.DEFLATED, -15)
     return squeeze.compress(body) + squeeze.flush()
+
+
+def keep(old, names):
+    """A triangle that is where it was keeps its wall. New ones, as on the homes of seen/homes.json, have their windows in the model and get none from the shader."""
+    global BAY
+    new = BAY
+    BAY = Path(old)
+    was = {t[0]: unpack(*t[1:]) for t in tiles() if t[0] in names}
+    BAY = new
+    for name, file, part in [t for t in tiles() if t[0] in names]:
+        number, r, crc = rows(Path(old) / "tiles/fronts" / f"{name}.bin")
+        p, _, _, faces, mark = was[name]
+        if crc != mark or len(number) != len(faces):
+            sys.exit(f"{name}: OLD has no fronts for its own model")
+        key = lambda p, faces: [tuple(sorted(map(tuple, t))) for t in np.round(p[faces] * 20).astype(int).tolist()]
+        of = dict(zip(key(p, faces), number))
+        p, _, _, faces, mark = unpack(file, part)
+        kept = np.array([of.get(k, 0) for k in key(p, faces)])
+        used = np.unique(kept[kept > 0])
+        body = packed(np.where(kept > 0, np.searchsorted(used, kept) + 1, 0), r[used - 1], mark)
+        (BAY / "tiles/fronts" / f"{name}.bin").write_bytes(body)
+        print(name, len(used), "of", len(r), "walls kept,", len(body), "bytes")
 
 
 def near(lots, p):
@@ -411,6 +455,9 @@ def learn():
 
 if __name__ == "__main__":
     mode, lots, work, *names = sys.argv[1:]
+    if mode == "keep":
+        keep(lots, [work, *names])
+        sys.exit()
     if mode == "learn":
         load((lots, work))
         learn()

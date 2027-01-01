@@ -147,7 +147,22 @@ Alameda and the Oakland shore from August 2026, by two cameras that looked about
 On 48 homes of a real drive, Claude Sonnet 5.6 read 41 in half a minute with 63,868 tokens, or $0.43. Checked by eye, 37 were right, and so were 25 of 27 gables and all 23 attic windows. A shorter question without gables and door rules got 42 read and 39 right with 54,602 tokens: the door rules didn't fix a single wrong door. With one view a home that shorter question got 38 read, and 34 were right. Claude Haiku 5.5 read 30 from one view, and about 6 were right. Cutting took two and a half minutes on a laptop, and building the square half a minute.
 
 The ruler is off by as much as the camera's place is, up to 3 m. That is why a line says where the home's own ends are, and the parts are placed between them. A home that
-is hidden is left out and keeps the front it has. The generator itself doesn't read `forms.json`.
+is hidden is left out and keeps the front it has.
+
+### Onto the map
+
+`homes.py add OUT` puts the forms in [`seen/homes.json`](../seen/homes.json), and every build of a tile draws the homes in it ([`homefronts.py`](../homefronts.py)). Look at each one
+beside its photo first, correct it in `OUT/forms.json`, and take out a front that is half hidden: what nobody saw would be drawn as blank wall. A line has:
+
+| Field | What it holds |
+|---|---|
+| `at`, `faces` | The middle of the wall as longitude and latitude, and the compass direction it faces. A build takes the nearest wall within 3 m and 12 degrees, and prints a line when there is none |
+| `wide`, `top`, `roof` | How wide the front was read, and how high its eaves are over the ground, in metres |
+| `wall`, `trim` | Colors |
+| `gables`, `parts` | As in the form, measured from the wall's left end and the ground |
+
+It says nothing about who filmed a home, when, or from where. Then build the tile, pack it, and take the other buildings' fronts over with [`facades.py keep`](../README.md#building-fronts).
+A home's other walls get their windows by rule, as before.
 
 [`front.py`](front.py) flattens the photos of a building in the queue the same way. Read places and sizes off its ruler instead of fitting a camera by hand.
 

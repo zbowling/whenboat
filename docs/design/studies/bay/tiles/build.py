@@ -6,7 +6,7 @@ from rasterio.features import rasterize, shapes
 from rasterio.transform import Affine
 from scipy import ndimage as nd
 from shapely import affinity, wkt
-import airfield, airport, buildings, close, containers, cranes, crossings, frame as f, ground, landmarks, maps, simple, streets, yerba
+import airfield, airport, buildings, close, containers, cranes, crossings, frame as f, ground, homefronts, landmarks, maps, simple, streets, yerba
 from highways import Highways, number, raised
 from shapes import CROWN, Mesh, blob, glb, paint
 
@@ -706,6 +706,7 @@ def tile(world, high, cache, out, area, i, j):
     halls = [q for q, n in homes if n in world.hangars]
     found = [buildings.whole(b) if any(q.contains(sh.Point(b["middle"])) for q in halls) else b for b in found]
     found = [light(b) if any(sh.box(*k).contains(b["outline"].centroid) for k in f.LIGHT) else b for b in found]
+    found = homefronts.mark(found, f.bounds(i, j))
     if hill:
         # The bridge itself is in the scan above the end of the island, and a wall is no house.
         found = [yerba.white(b) for b in found if not yerba.TIP.contains(b["outline"].centroid) and b["outline"].area > b["outline"].length]
@@ -945,6 +946,7 @@ def tile(world, high, cache, out, area, i, j):
     boxes = [q for q in containers.stacks(grid, world.port.intersection(land).difference(paved).difference(lanes_).difference(high.raised(wide, 24)), built) if square.contains(q[0].centroid)]
     for b in found:
         buildings.draw(near_, b)
+        homefronts.draw(near_, b)
     def stack(m):
         for q, tall, color in boxes:
             foot = float(np.median(height(*np.array(q.exterior.coords).T)))

@@ -41,6 +41,8 @@ python3 T/photos/homes.py show WORK AREA I,J OUT TILES only=2-4,5-2             
    mistakes are a tall window read as a door, and a door that was missed. More rules about doors in the question didn't help. Correct them in the form by hand where it matters.
 4. **`draw` and `show`** use `OUT/forms.json`, which is from the last model read. `homes.py place OUT MODEL` switches to another one without asking it again.
 5. **Look at `OUT/show.jpg`**: photo, map before, map after. Use `blur=yes` for a picture that anyone outside the project sees.
+6. **`homes.py add OUT`**, when asked to put them on the map, after every home was looked at. What comes after it is in
+   [Onto the map](../../../docs/design/studies/bay/tiles/photos/README.md#onto-the-map).
 
 ## What to report
 
@@ -56,4 +58,4 @@ Stop and ask before a run of more than 500 homes, and after 200,000 tokens in on
 - **More pictures don't fix a hidden front.** Three moments of the drive are already put together. If a truck stood there all the time, the home waits for another drive.
 - **Same sheets and same question for a comparison.** `question` in a cost file is a number that changes with the wording. `name=LABEL` keeps two reads by one model apart.
 - **One model at a time in a folder**, since each read writes `forms.json`. Copy `OUT` to run two at once.
-- **Nothing goes onto the map from here.** The forms, sheets and pictures stay out of the repository, and the generator doesn't read them.
+- **Only `homes.py add` puts homes on the map**, and only after somebody looked at each one beside its photo. Sheets, photos and forms stay out of the repository.
