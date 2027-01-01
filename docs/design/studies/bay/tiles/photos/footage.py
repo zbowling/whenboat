@@ -200,6 +200,10 @@ class Blur:
         self.grid = np.concatenate(grid).astype("f4")
 
     def find(self, im, least=.25):
+        return self.see(im, least, self.HIDE)[0]
+
+    def see(self, im, least, kinds):
+        """The boxes of some kinds of things, and the kind of each."""
         k = self.SIZE / max(im.shape[:2])
         pad = np.full((self.SIZE, self.SIZE, 3), 114, "u1")
         small = cv2.resize(im, None, fx=k, fy=k)
@@ -209,8 +213,8 @@ class Blur:
         step = self.grid[:, 2:]
         middle, size = (out[:, :2] + self.grid[:, :2]) * step / k, np.exp(out[:, 2:4]) * step / k
         kind, sure = out[:, 5:].argmax(1), out[:, 4] * out[:, 5:].max(1)
-        ours = (sure > least) & np.isin(kind, list(self.HIDE))
-        return np.hstack([middle - size / 2, middle + size / 2])[ours]
+        ours = (sure > least) & np.isin(kind, list(kinds))
+        return np.hstack([middle - size / 2, middle + size / 2])[ours], kind[ours]
 
     def boxes(self, im):
         """In the whole picture, and in its quarters for what is small."""

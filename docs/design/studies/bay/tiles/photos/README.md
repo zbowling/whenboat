@@ -9,8 +9,11 @@ drive ──footage.py──▶ job folder ──an agent and job.py──▶ su
                           └──────────────── returned, with what is wrong ┘
 ```
 
+[`whenboat-bay-map`](../../../../../../.agents/skills/whenboat-bay-map/SKILL.md) says what the goal is and how much detail each kind of building gets.
+
 | Who | Skill | Needs |
 |---|---|---|
+| Reads ordinary homes and corners | [`whenboat-bay-street`](../../../../../../.agents/skills/whenboat-bay-street/SKILL.md) | A map, and public photos that `street.py` finds |
 | Cuts the photos | [`whenboat-bay-footage`](../../../../../../.agents/skills/whenboat-bay-footage/SKILL.md) | The footage |
 | Draws one building | [`whenboat-bay-building`](../../../../../../.agents/skills/whenboat-bay-building/SKILL.md) | A job folder. Any model that can read pictures and write Python |
 | Tests a group | [`whenboat-bay-tester`](../../../../../../.agents/skills/whenboat-bay-tester/SKILL.md) | The queue, and once a group a machine with simulators |
@@ -74,6 +77,32 @@ the scan agrees with it, change the photo's `at` or `fov` and not the building.
 | The tiles built from the repository are the repository's, and nothing changed away from the sites | `group.py test` | a minute for one square |
 | Pictures before and after, by day and night | `group.py test`, then someone looks | a few minutes a group |
 | The web's tests, and the packed files in the apps on a simulator and an emulator | The tester, once a group | an hour or so a group |
+
+## Homes and corners
+
+[`levels.py`](levels.py) sorts an area's buildings into `drawn`, `simple` and `template`. Of 46,434 in the Alameda area, which takes in part of Oakland, it finds 532, 72 and 45,830.
+
+[`street.py`](street.py) finds photos on [KartaView](https://kartaview.org), which needs no key, and sorts them to homes and corners. Around Alameda they are from 2016 to 2021.
+[`seen/corners.json`](../seen/corners.json) has the corners that a reader checked. Panoramax had no photos in Alameda, and Mapillary needs an access token.
+
+| Tried on | Found |
+|---|---|
+| 682 photos toward a crossing | Signals or stop signs at 86 corners by the detector. Of the 17 with a stop sign, 7 were right, 5 showed the gray back of a sign, and 5 were something else or too small to tell |
+| 24 photos of ordinary homes | 17 homes read, about 15 of them right. Parked cars or a camera out of place hid the rest |
+
+## Zoomed out
+
+[`above.py`](above.py) takes a picture of a tile from straight above, out of the near model, and simplifies the far model it is laid over. The picture brings back the trees and
+lane lines that the far model leaves out. On one tile of Alameda, packed:
+
+| Model | Triangles | Size |
+|---|---|---|
+| The far tile | 20,910 | 223 KB |
+| A fifth of the far tile, with a picture of 1024 pixels | 4,181 | 161 KB |
+| The joined masses at 7%, with a picture of 512 pixels | 678 | 49 KB |
+
+The last one reads as streets, but its buildings smear. Nothing on the map uses the pictures. Before it does, check the edges between tiles, the map at night, what the pictures take of a
+phone's graphics memory, and Filament.
 
 ## Privacy
 
