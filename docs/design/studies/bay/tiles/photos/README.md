@@ -102,6 +102,7 @@ Alameda and the Oakland shore from August 2026, by two cameras that looked about
 | Tried on | Found |
 |---|---|
 | 682 photos toward a crossing | Signals or stop signs at 86 corners by the detector. Of the 17 with a stop sign, 7 were right, 5 showed the gray back of a sign, and 5 were something else or too small to tell |
+| 734 Mapillary photos toward a crossing, August 2026 | 15 crossings with signals that show clearly. OpenStreetMap has a signal at or within 15 m of 14, and the last is the next crossing over. Nearly all stop signs show only their gray backs, since the cameras looked to the sides. Nothing was added |
 | 10 corners, each photo beside the map from the same spot | 9 fit the streets and buildings around them. One didn't show enough to tell |
 | 24 photos of ordinary homes from one drive of 2021 | A reader described 17 homes well, but the photos' places were tens of metres off, so nobody can say which homes they are. None were used |
 | The places of 12,570 Mapillary photos against the middle of their street | The camera's own GPS is within 7 m to either side for nine in ten. Mapillary's corrected places are within 11 m, so `street.py` keeps the GPS and takes only the direction and the lens from Mapillary |
