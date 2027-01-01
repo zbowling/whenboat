@@ -112,13 +112,16 @@ def new(queue, work, name, lon, lat, *title):
         area = squares(mark.site)[0][0]
         world = build.Area(work / "data", area, build.Survey(work / "scans", area))
     near = [r for r in world.roads if r[0].distance(mark.site) < 40]
-    beside = [as_drawn(q) for q, _ in world.homes if q.distance(mark.site) < 60 and q.intersection(mark.site).area < .4 * q.area]
+    around = [q for q, _ in world.homes if q.distance(mark.site) < 60]
+    beside = [q for q in around if q.intersection(mark.site).area < .4 * q.area]
+    lot = sh.union_all([q for q in around if q.intersection(mark.site).area >= .4 * q.area])
     height = ground(work, squares(mark.site)[0][0])[1]
     p = triangles(mark, height)[0]
     tall = round(float(p[:, 2].max() - height([mark.x], [mark.y])[0]) * f.SCALE / f.TALL, 1)
     told = dict(format=FORMAT, name=name, title=" ".join(title) or name.replace("_", " ").capitalize(), state="open", place=list(mark.code.PLACE), tall=tall, priority=plan.importance(work, squares(mark.site)[0][0], *mark.code.PLACE), photos=[], history=[],
                 roads=[dict(line=sh.set_precision(sh.clip_by_rect(r[0], mark.x - 200, mark.y - 200, mark.x + 200, mark.y + 200), .1).wkt, wide=round(r[1], 1), kind=r[2]) for r in near],
-                neighbors=[sh.set_precision(q, .1).wkt for q in beside])
+                neighbors=[sh.set_precision(as_drawn(q), .1).wkt for q in beside],
+                attached=[k for k, q in enumerate(beside) if lot.boundary.intersection(q.buffer(.4)).length > 3])
     note(told, "open", "job.py", "started")
     write(job, told)
     print(job)
@@ -253,6 +256,15 @@ def measured(work, job, told):
     if max((a for a, _ in into), default=0) > 2:
         score["wrong"].append("it runs into the building beside it")
         score["runs_into"] = [dict(square_metres=a, toward=toward(mark, q)) for a, q in into if a > 2]
+    # A narrow strip between it and a neighbor that it should touch.
+    for q in (sh.from_wkt(told["neighbors"][k]) for k in told.get("attached", [])):
+        both = foot.union(q)
+        strip = both.buffer(.6, join_style="mitre").buffer(-.6, join_style="mitre").difference(both)
+        strips = [g for g in sh.get_parts(strip) if g.area > 1.5 and g.distance(q) < .1 and g.distance(foot) < .1]
+        if strips:
+            score.setdefault("gaps", []).extend(dict(square_metres=round(g.area, 1), at=toward(mark, g)) for g in strips)
+    if "gaps" in score:
+        score["wrong"].append("a narrow gap is left between it and the building it is attached to")
     return mark, region, height, score
 
 
