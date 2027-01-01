@@ -130,8 +130,8 @@ struct TwoOperatorStateTests {
 
     /// Location on at 4:51, as the main screen answers (`AppModel.tripState`):
     /// the travel table holds the first operator's gates, so the second
-    /// operator's pair asks for no estimate. The usual time answers, and
-    /// nothing is said of location.
+    /// operator's pair has no estimate. Before a fix the usual time answers,
+    /// and nothing is said of location.
     @Test func theSecondOperatorsGatesAnswerWithTheUsualTime() throws {
         let now = try #require(WBTime.parse("\(Self.mon)T16:51:00-08:00"))
         let (store, dir) = try store(now: now)
@@ -169,6 +169,96 @@ struct TwoOperatorStateTests {
             oakland.state.footnote(operatorWords: [oakland.state.operatorLine]) == [
                 "10 min to the terminal + 5 min early", "San Francisco Bay Ferry timetable",
             ])
+    }
+
+    /// The travel table the app ships.
+    private static func shippedTable() throws -> TravelTable {
+        let dir = Fixtures.root.deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent(
+            "apple/WhenBoat/Resources/Travel")
+        return try #require(
+            TravelTable.load(
+                deflate: dir.appendingPathComponent("sfbay-travel.deflate"), sidecar: dir.appendingPathComponent("sfbay-travel.json")))
+    }
+
+    /// The main screen for San Francisco to Larkspur at 4:51 with a fix there, as `AppModel.tripState` asks: the table
+    /// has the first operator's gates, so `covers` is false.
+    @MainActor
+    private func larkspur(
+        _ lat: Int, _ lon: Int, _ change: (inout UserSettings) -> Void = { _ in }
+    ) async throws -> (state: ClockState, found: TripHere?, before: TripHere?, here: HereController) {
+        let now = try #require(WBTime.parse("\(Self.mon)T16:51:00-08:00"))
+        let (store, dir) = try store(now: now)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        var settings = UserSettings()
+        settings.clock = .h12
+        settings.useLocation = true
+        change(&settings)
+        let table = try Self.shippedTable()
+        let fake = FakeLocationProvider(.granted(precise: true))
+        let fix = HereFix(latE6: lat, lonE6: lon, accuracyMeters: 10, speedMps: nil, observedAt: now, injected: false)
+        fake.fixes = [fix, fix, fix]
+        let c = HereController(provider: fake, clock: .fixed(now), loadTable: { table })
+        c.setEnabled(true)
+        let usual = settings.usualTime(terminal: "sf-ferry-building", locationOn: true, catalog: store.terminals)
+        let typed = try #require(
+            ClockState.make(
+                settings: settings, store: store, now: now, deviceTimeZone: Self.zone,
+                leg: TripLeg(at: now, from: "sf-ferry-building", to: "larkspur", minutes: usual.minutes, mode: usual.mode), usual: usual,
+                untimed: Pace.untimed(canLocate: false, locationOn: true, source: usual.source)))
+        func found() -> TripHere? {
+            c.tripHere(
+                from: "sf-ferry-building", to: "larkspur", usualMinutes: usual.minutes, settings: settings, covers: false,
+                near: Engine.near(board: typed.board, now: now, plan: typed.plan), now: now)
+        }
+        let before = found()
+        c.show()
+        await c.settle(until: { c.fix != nil })
+        let after = found()
+        return (typed.tripLocated(after, now: now, deviceTimeZone: Self.zone, units: .mi), after, before, c)
+    }
+
+    /// Standing at either of Golden Gate Ferry's gates is being at the terminal, whichever way the rider gets there.
+    @Test @MainActor func theSecondOperatorsGatesAreAtTheTerminal() async throws {
+        for (lat, lon) in [(37_796_533, -122_393_763), (37_795_921, -122_392_427)] {
+            for way in [GettingThere.walk, .drive] {
+                let r = try await larkspur(lat, lon) { $0.setGettingThere(way, from: "sf-ferry-building") }
+                #expect(r.state.answer.state == .atTerminal)
+                #expect(r.state.answer.text.headline == "Departs in 37 min")
+                #expect(r.state.answer.text.detail == "You're at the terminal · 5:28 ferry")
+                #expect(r.state.answer.text.next == "Then 5:38 ferry · arrives 6:53")
+                #expect(r.state.footnote(operatorWords: [r.state.operatorLine]) == ["Golden Gate Ferry timetable"])
+                #expect(r.state.youLine().line == nil)
+            }
+        }
+    }
+
+    /// Away from the gates: how far, with no minutes, and the usual time. The table's other gates never give an
+    /// estimate (so the router is never asked), a hold or `Too far to walk`, and the directions stay.
+    @Test @MainActor func awayFromTheSecondOperatorsGatesTheDistanceShowsAndTheUsualTimeAnswers() async throws {
+        let r = try await larkspur(37_796_533, -122_399_273)
+        #expect(r.before?.you != .finding, "no estimate can come of the fix, so nothing says it is being found")
+        #expect(r.found?.hereBand == nil && r.found?.held == nil && r.found?.driveFloor == nil && r.found?.straightFloor == nil)
+        #expect(r.here.paceHold == nil && r.found?.tooFar == nil)
+        #expect(r.state.answer.text.headline == "Leave here in 22 min")
+        #expect(r.state.answer.text.detail == "Leave by 5:13 · 5:28 ferry")
+        #expect(r.state.youLine().line?.text == "You · 0.3 mi away")
+        #expect(
+            r.state.footnote(operatorWords: [r.state.operatorLine]) == [
+                "10 min to the terminal + 5 min early", "Golden Gate Ferry timetable",
+            ])
+        #expect(!r.state.hidesDirections(gettingThere: "walk"))
+        // `Custom time` keeps its own minutes beside the distance.
+        let own = try await larkspur(37_796_533, -122_399_273) {
+            $0.terminals["sf-ferry-building"] = TerminalTime(typedMinutes: 10, ownTime: true)
+        }
+        #expect(own.state.youLine().line?.text == "You · 0.3 mi away · 10 min to the terminal")
+    }
+
+    /// The main screen asks about every pair, and says when the table has other gates.
+    @Test func theMainScreenAsksAboutThePairTheTableDoesNotCover() throws {
+        let model = HereSourceChecks.code(try HereSourceChecks.read("WhenBoat/App/AppModel+Trip.swift"))
+        #expect(model.contains("if on {\n            found = location.tripHere("))
+        #expect(model.contains("covers: applies,"))
     }
 
     /// A widget, the watch and Siri agree with the main screen: the app never

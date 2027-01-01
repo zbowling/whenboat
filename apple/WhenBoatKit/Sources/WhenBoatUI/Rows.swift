@@ -95,7 +95,7 @@ public struct SailingRowModel: Identifiable, Hashable, Sendable {
 
     /// The row's one accessibility element: `5:20 PM ferry, leave by 5:00 PM,
     /// arrives at 5:45 PM, Reminder set for 5:00 PM` (`4:35 PM ferry,
-    /// departed, arrives at 5:00 PM`). An estimate comes before the arrival
+    /// departed, arrives at 5:00 PM`), or the ferry alone when it has no words. An estimate comes before the arrival
     /// (`leave by 5:00 PM, estimated 5:30 PM, arrives at 5:45 PM`). A likely boat is heard after the
     /// arrival (`likely the Argo, up to 400 people and 50 bikes`), then the
     /// parking lot (`Parking: usually almost full`), and a gate after the
@@ -111,8 +111,7 @@ public struct SailingRowModel: Identifiable, Hashable, Sendable {
     /// `Reminder set for 5:00 PM` is one localized UI sentence.
     public var spokenLabel: String {
         let comma = L10n.tr(lang, "punct.spokenSeparator")
-        let status = [gate, spokenStatus].compactMap { $0 }.joined(separator: comma)
-        let row = spokenRow ?? L10n.tr(lang, "voice.row", ["time": spokenDeparture, "status": status])
+        let row = spokenRow ?? Voice.rowSentence(time: spokenDeparture, gate: gate, spokenStatus: spokenStatus, lang: lang)
         let head = [row, spokenEstimate, spokenArrival, boat?.spoken, parking?.label].compactMap { $0 }.joined(separator: comma)
         // A translation that puts an article before the time says `{time|art}`
         // (Spanish `para la 1:00`, `para las 5:00`): the engine fills it.
@@ -230,8 +229,8 @@ extension SailingRowData {
         let hidden = kind == .noLeaveTime && !arrivals
         let estimated = estimates ? estimatedAt.map { String(localized: "estimated \($0)", bundle: .module) } : nil
         // Where the status is the arrival, the estimate is heard before it, inside the engine's sentence.
-        let first = !hidden && [.noLeaveTime, .atTerminal].contains(kind) ? estimated : nil
-        let heard = [first, spokenStatus].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: L10n.tr(lang, "punct.spokenSeparator"))
+        let first = !hidden && !spokenStatus.isEmpty && [.noLeaveTime, .atTerminal].contains(kind) ? estimated : nil
+        let heard = [first, spokenStatus].compactMap { $0 }.joined(separator: L10n.tr(lang, "punct.spokenSeparator"))
         return SailingRowModel(
             id: id, departure: departure, day: day, leaveBy: leaveBy, status: hidden ? "" : status, statusText: hidden ? "" : statusText,
             spokenStatus: hidden ? "" : heard,

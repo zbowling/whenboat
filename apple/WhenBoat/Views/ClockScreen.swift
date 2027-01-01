@@ -202,12 +202,12 @@ extension ClockBody {
     /// The two stops: Woodstock's, and the menu-bar popover's.
     private func stops(_ s: ClockState) -> some View {
         RouteView(
-            caption: s.caption, spokenCaption: s.spokenCaption, from: s.from, to: s.to,
+            caption: s.caption, spokenCaption: s.spokenCaption, from: s.from, to: s.to, held: model.heldTrip != nil,
             onFlip: { model.flipDirection() }, onChooseFrom: { show(.pickFrom) }, onChooseTo: { show(.pickTo) },
             journey: showsJourney ? s.youLine() : nil,
             // Directions to FROM (docs/design/directions.md): the main screen's, never the menu-bar popover's.
             directions: showsJourney ? model.directionsControl(s) : nil,
-            modes: showsJourney && (model.choosesGettingThere || model.locationOff) ? AnyView(GettingThereRow(state: s)) : nil)
+            modes: showsJourney && model.showsModeRow ? AnyView(GettingThereRow(state: s)) : nil)
     }
 }
 

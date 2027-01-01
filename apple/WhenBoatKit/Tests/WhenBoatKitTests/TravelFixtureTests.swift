@@ -249,7 +249,7 @@ struct ReminderSheetTests {
         let c = Fixtures.find(Self.sheetCases, sc.id)
         let d = ReminderPlanner.sheetAccessMinutes(
             board: Fixtures.decode(DepartureBoard.self, c["board"]!), sailingId: c["sailingId"] as! String,
-            plan: Fixtures.decode(Plan.self, c["plan"]!), here: Fixtures.here(c["here"]),
+            plan: ArriveFixtureTests.plan(c, c), here: Fixtures.here(c["here"]),
             armedMinutes: (c["armed"] as? [String: Any])?["accessMinutes"] as? Int, now: try #require(Fixtures.date(c["now"])),
             style: sc.style)
         let e = c["expect"] as! [String: Any]

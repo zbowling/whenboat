@@ -24,7 +24,10 @@ extension AppModel {
     @discardableResult
     func showOnLockScreen(sailingId: String, access: Int, margin: Int) async -> Bool {
         guard let s = state, let key = lockScreenKey(sailingId) else { return false }
-        return await showLiveActivity(key: key, board: s.board, sailingId: sailingId, access: access, margin: margin)
+        let shown = await showLiveActivity(key: key, board: s.board, sailingId: sailingId, access: access, margin: margin)
+        // An alert's countdown gives way to it.
+        await showDueLiveActivities()
+        return shown
     }
 
     /// The reminder key for a sailing on the board on screen.
@@ -36,7 +39,10 @@ extension AppModel {
     }
 
     func removeFromLockScreen(key: String) {
-        Task { await endLiveActivity(key: key) }
+        Task {
+            await endLiveActivity(key: key)
+            await showDueLiveActivities()
+        }
     }
 
     /// The rider stops a countdown: it goes, with any other showing the same boat. The leave alert stays.
@@ -44,21 +50,54 @@ extension AppModel {
         #if os(iOS)
         Task {
             // `On my way` tapped just before can have made it a trip, which ends only by its own Stop.
-            if LiveActivities.activity(c.key)?.content.state.follow.trip == nil { await LiveActivities.stop(key: c.key) }
-            liveActivitiesChanged()
+            if LiveActivities.activity(c.key)?.content.state.follow.trip == nil {
+                await LiveActivities.stop(key: c.key, defaults: defaults)
+            }
+            await showDueLiveActivities()
         }
         #endif
     }
 
+    /// The rider set the leave alert under `key`: the soonest alert's countdown shows (`LiveActivities.alertSet`).
+    /// Woodstock's alerts start none, as on Android.
+    func showLiveActivity(alertSet key: String) async {
+        #if os(iOS) && !WOODSTOCK
+        await LiveActivities.alertSet(key, alertStart)
+        liveActivitiesChanged()
+        scheduleBackgroundRefresh()
+        #endif
+    }
+
+    /// One leave alert's countdown at a time (`LiveActivities.showDue`): run when the app opens, and after anything
+    /// that can change whose turn it is.
+    func showDueLiveActivities() async {
+        #if os(iOS)
+        #if !WOODSTOCK
+        await LiveActivities.showDue(alertStart)
+        #endif
+        liveActivitiesChanged()
+        #endif
+    }
+
+    /// The terminals of the On my way trip that runs, nil without one: the main screen keeps them until it ends. None
+    /// on the Mac or in Woodstock.
+    /// Flow: docs/flows/trip.md#keep-a-trip-in-progress
+    var heldTrip: TripPair? {
+        lockScreenTrips.first.flatMap { SailingAddress(sailingId: $0.sailingId) }.map { TripPair(from: $0.from, to: $0.to) }
+    }
+
     /// Starts or updates a boat's activity, which follows the boat also while an operator's alert says it is suspended.
+    /// `byAlert`: a leave alert's, put back after a refused trip.
     @discardableResult
-    func showLiveActivity(key: String, board: DepartureBoard, sailingId: String, access: Int, margin: Int) async -> Bool {
+    func showLiveActivity(
+        key: String, board: DepartureBoard, sailingId: String, access: Int, margin: Int, byAlert: Bool = false
+    ) async -> Bool {
         #if os(iOS)
         let shown = await LiveActivities.show(
             key: key, board: board.unmarked, sailingId: sailingId,
             plan: Plan(accessMinutes: access, marginMinutes: margin, placeLabel: nil),
             pace: settings.pace, way: settings.gettingThere(from: board.from.id),
-            routeLabel: liveRouteLabel(from: board.from.id, to: board.to.id),
+            routeLabel: liveRouteLabel(from: board.from.id, to: board.to.id), byAlert: byAlert,
             armed: scheduler.armed, at: liveMoment, defaults: defaults)
         liveActivitiesChanged()
         scheduleBackgroundRefresh()
@@ -86,7 +125,8 @@ extension AppModel {
     /// The removed leave alert's countdown (`LiveActivityRun.endsWithAlert`); never a trip.
     func endLiveActivities(withAlert key: String, sailingId: String?) async {
         #if os(iOS)
-        for k in LiveActivities.keys(endingWithAlert: key, sailingId: sailingId) { await endLiveActivity(key: k) }
+        await LiveActivities.end(withAlert: key, sailingId: sailingId, defaults: defaults)
+        liveActivitiesChanged()
         #endif
     }
 
@@ -124,25 +164,30 @@ extension AppModel {
         let keys = LiveActivities.keys
         if keys != lockScreenKeys { lockScreenKeys = keys }
         let trips = LiveActivities.trips
-        if trips != lockScreenTrips { lockScreenTrips = trips }
+        let held = lockScreenTrips
+        if trips != held { lockScreenTrips = trips }
         let countdowns = LiveActivities.countdowns
         if countdowns != lockScreenCountdowns { lockScreenCountdowns = countdowns }
         #if !WOODSTOCK
         liveTrips.afterTrip.follow(self)
         #endif
+        guard trips != held else { return }
+        if held.isEmpty {
+            // On my way started: its terminals show, not a pair shown for a moment, and no picker stays open over them.
+            transientRoute = nil
+            if let open = presentedSheet, [.route, .pickFrom, .pickTo].contains(open) { presentedSheet = nil }
+        }
+        recompute()
     }
 
-    func showDueLiveActivities() async {
-        #if WOODSTOCK
-        // Woodstock's alerts never start the countdown (decision 13a), as on Android.
-        return
-        #else
-        await LiveActivities.showDue(
-            armed: scheduler.armed, store: store, pace: settings.pace, way: { [self] r in settings.gettingThere(from: r.from.id) },
-            routeLabel: { [self] r in liveRouteLabel(from: r.from.id, to: r.to.id) }, at: liveMoment, defaults: defaults)
-        liveActivitiesChanged()
-        #endif
+    #if !WOODSTOCK
+    private var alertStart: LiveActivities.AlertStart {
+        let settings = settings
+        return LiveActivities.AlertStart(
+            armed: scheduler.armed, store: store, pace: settings.pace, way: { settings.gettingThere(from: $0.from.id) },
+            moment: liveMoment, defaults: defaults)
     }
+    #endif
 
     /// Every running activity against local data. A trip with location is
     /// evaluated by its controller, with its bands.
@@ -194,7 +239,10 @@ extension AppModel {
     func lookAtLiveActivitiesIfDue() {
         guard let look = liveActivityLook, look <= now else { return }
         liveLastLook = look
-        Task { await reconcileLiveActivities() }
+        Task {
+            await reconcileLiveActivities()
+            await showDueLiveActivities()
+        }
     }
     #endif
 }
@@ -277,7 +325,10 @@ extension AppModel {
     }
 
     func stopTrip(_ trip: LiveActivityRun.ActiveTrip) {
-        Task { await liveTrips.stop(trip) }
+        Task {
+            await liveTrips.stop(trip)
+            await showDueLiveActivities()
+        }
     }
 
     /// The leave alert's action: the trip for that alert's boat with its own minutes.
@@ -290,7 +341,8 @@ extension AppModel {
             let board = store.board(
                 from: r.from.id, to: r.to.id, windowStart: r.serviceDate, days: 2, now: config.clock.now(), marked: false)
         else { return }
-        show(from: r.from.id, to: r.to.id)
+        // A trip that runs keeps the screen: this alert's own doesn't start.
+        if heldTrip == nil { show(from: r.from.id, to: r.to.id) }
         holdBoat(r.sailingId)
         // Where the alert's own trip starts, not the one on screen now.
         Task {

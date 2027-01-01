@@ -280,7 +280,7 @@ struct DockRoute: View {
         // Route alerts for the app's one route, on or off (docs/domain/route-alerts.md "The bell").
         let bell = model.routeBell(from: state.from, to: state.to, named: (state.from.label(labels), state.to.label(labels)))
         VStack(alignment: .leading, spacing: 0) {
-            let modes = model.choosesGettingThere || model.locationOff
+            let modes = model.showsModeRow
             if let line = you.line {
                 YouRow(line: line, toFromDot: dotTop, directions: directions != nil, modesToFrom: modes ? Self.modesToFrom : nil)
                     .directionsButton(directions, font: .wbZone, wholeLine: true)

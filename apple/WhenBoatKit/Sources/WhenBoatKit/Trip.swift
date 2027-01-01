@@ -1,8 +1,8 @@
 import Foundation
 
 // Which trip is on screen (docs/domain/commute-model.md sections 1 and 2):
-// the shapes, the captions, the manual pick, the default destination, the last
-// departure, the one spoken announcement and setup. `TripChooser.choose` itself is in
+// the shapes, the captions, the manual pick, one end picked, the default
+// destination, the last departure, the one spoken announcement and setup. `TripChooser.choose` itself is in
 // TripChooser.swift. Pure, with the injected `now`; every date and time of
 // day is the terminal's (`timeZone`), never the device's. Pinned by
 // service/fixtures/trip/cases.json.
@@ -18,6 +18,9 @@ public struct TripPair: Codable, Hashable, Sendable {
 
     public var reversed: Self { Self(from: to, to: from) }
 }
+
+/// The end of the trip the rider picks a terminal for: `Leaving from` or `Going to`.
+public enum TripStop: Hashable, Sendable { case from, to }
 
 /// Terminals in catalog order, the pairs with service, and the feed's retired ids.
 public struct TripCatalog: Codable, Hashable, Sendable {
@@ -306,6 +309,26 @@ public enum TripChooser {
         return Picked(
             pick: TripPick(from: choice.from, to: choice.to, setAt: input.now, lastShownAt: input.now, at: at),
             look: TripLook(near: near, from: choice.from, to: choice.to, picked: true, guessed: false))
+    }
+
+    /// The trip once the rider picks `terminal` as one end of the trip `shown`; nil changes nothing. The other end
+    /// stays while the timetable has the pair, whatever boats run today. Picking the terminal at the other end
+    /// swaps the trip. A FROM with no boats to TO goes to its likely destination.
+    /// Flow: docs/flows/trip.md#settle-a-pick
+    public static func pickStop(
+        catalog: TripCatalog, boards: [TripBoard], shown: TripPair?, stop: TripStop, terminal: String, now: Date, timeZone: String
+    ) -> TripPair? {
+        let picked = catalog.current(terminal)
+        let shown = shown.map { TripPair(from: catalog.current($0.from), to: catalog.current($0.to)) }
+        func served(_ pair: TripPair) -> TripPair? { catalog.pairs.contains(pair) ? pair : nil }
+        switch stop {
+        case .to:
+            return shown.flatMap { served(picked == $0.from ? $0.reversed : TripPair(from: $0.from, to: picked)) }
+        case .from:
+            if let trip = shown.flatMap({ served(picked == $0.to ? $0.reversed : TripPair(from: picked, to: $0.to)) }) { return trip }
+            return defaultDestination(catalog: catalog, boards: boards, terminal: picked, now: now, timeZone: timeZone)
+                .map { TripPair(from: picked, to: $0) }
+        }
     }
 
     // MARK: The spoken announcement and setup

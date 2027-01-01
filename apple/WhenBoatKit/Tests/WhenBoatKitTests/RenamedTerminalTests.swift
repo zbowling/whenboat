@@ -3,10 +3,10 @@ import Testing
 
 @testable import WhenBoatKit
 
-// A terminal renamed since a commute was saved (as the web board's
+// A terminal renamed since a trip was saved (as the web board's
 // `resolveSaved`). The catalog lists the old id in `retired` with its
-// `replacedBy`; without following it, the commute would drop to the browsing
-// defaults (another pair, 10 + 5 minutes).
+// `replacedBy`; without following it, the trip would drop to the catalog's
+// first pair and the default minutes.
 
 @Suite("A renamed terminal")
 struct RenamedTerminalTests {
@@ -24,15 +24,15 @@ struct RenamedTerminalTests {
         return store
     }
 
-    /// The demo commute as saved before the rename: home `alameda-point`,
-    /// which the timetable now calls `alameda-seaplane`.
-    static var settings: UserSettings {
-        var c = DemoData.commute
-        c.home = "alameda-point"
-        var s = UserSettings()
-        s.commutes = [c]
-        s.defaultCommuteId = c.id
-        s.clock = .h12
+    /// The demo's trip as saved before the rename: to `alameda-point`, which
+    /// the timetable now calls `alameda-seaplane`, with a time typed for each end.
+    static var settings: UserSettings { saved("alameda-point") }
+
+    static func saved(_ home: String) -> UserSettings {
+        var s = demoTripSettings()
+        s.browseRoute = .init(from: "sf-ferry-building", to: home)
+        s.terminals = [home: TerminalTime(typedMinutes: 12), "sf-ferry-building": TerminalTime(typedMinutes: 15)]
+        s.seed = TripPair(from: "sf-ferry-building", to: home)
         return s
     }
 
@@ -56,23 +56,20 @@ struct RenamedTerminalTests {
         #expect(catalog([.init(id: "a", replacedBy: "gone")]).resolved("a") == nil, "a replacement the catalog doesn't list")
     }
 
-    /// The saved commute keeps answering after the rename: the same pair
-    /// under its new id, with the commute's own minutes, way of getting there
-    /// and caption, never the catalog's first pair with the browsing 10 + 5.
-    @Test func aSavedCommuteFollowsTheRename() throws {
+    /// The saved trip keeps answering after the rename: the same pair under
+    /// its new id with the rider's own minutes, never the catalog's first pair
+    /// with the default ones.
+    @Test func aSavedTripFollowsTheRename() throws {
         let store = try Self.store(retired: [.init(id: "alameda-point", replacedBy: "alameda-seaplane")])
-        let state = try #require(ClockState.make(settings: Self.settings, store: store, now: Self.now, deviceTimeZone: DemoData.zone))
-        let expected = try #require(
-            ClockState.make(
-                settings: {
-                    var s = Self.settings; s.commutes = [DemoData.commute]; return s
-                }(), store: store, now: Self.now,
-                deviceTimeZone: DemoData.zone))
-        #expect(state.direction?.direction == .evening)
-        #expect(state.from.id == "sf-ferry-building" && state.to.id == "alameda-seaplane")
-        #expect(state.plan == DemoData.commute.plan(.evening), "the commute's own minutes, not the browsing defaults")
-        #expect(state.answer.text == expected.answer.text)
-        #expect(state.caption == expected.caption)
+        for decision in [nil, try TripWiring.decision(Self.settings.following(store.terminals), store: store, now: Self.now)] {
+            func state(_ s: UserSettings) throws -> ClockState {
+                try #require(TripSurface.state(settings: s, store: store, decision: decision, now: Self.now, deviceTimeZone: DemoData.zone))
+            }
+            let renamed = try state(Self.settings)
+            #expect(renamed.from.id == "sf-ferry-building" && renamed.to.id == "alameda-seaplane")
+            #expect(renamed.plan.accessMinutes == 15, "the rider's own minutes")
+            #expect(renamed.answer.text == (try state(Self.saved("alameda-seaplane"))).answer.text)
+        }
     }
 
     /// Every surface's flip and pair lookups see the same ids, and the
@@ -82,9 +79,10 @@ struct RenamedTerminalTests {
         var s = Self.settings
         s.browseRoute = .init(from: "alameda-point", to: "sf-ferry-building")
         let followed = s.following(store.terminals)
-        #expect(followed.commutes[0].home == "alameda-seaplane" && followed.commutes[0].work == "sf-ferry-building")
+        #expect(followed.seed == TripPair(from: "sf-ferry-building", to: "alameda-seaplane"))
+        #expect(followed.terminals["alameda-seaplane"]?.typedMinutes == 12 && followed.terminals["alameda-point"] == nil)
         #expect(followed.browseRoute == .init(from: "alameda-seaplane", to: "sf-ferry-building"))
-        #expect(s.commutes[0].home == "alameda-point", "the saved settings keep what was saved")
+        #expect(s.seed?.to == "alameda-point", "the saved settings keep what was saved")
         s.browsing = true
         let browsing = try #require(ClockState.make(settings: s, store: store, now: Self.now, deviceTimeZone: DemoData.zone))
         #expect(browsing.from.id == "alameda-seaplane" && browsing.to.id == "sf-ferry-building")
@@ -105,7 +103,18 @@ struct RenamedTerminalTests {
         #expect(asked.route == .init(from: third.id, to: "alameda-seaplane"))
     }
 
-    // MARK: The surfaces that plan with the commute
+    /// A renamed terminal follows in the typed times and the seed.
+    @Test func typedTimesAndTheSeedFollowARename() throws {
+        var s = UserSettings()
+        s.terminals = ["alameda-point": TerminalTime(typedMinutes: 23)]
+        s.seed = TripPair(from: "alameda-point", to: TripWiring.work)
+        let store = try Self.store(retired: [.init(id: "alameda-point", replacedBy: TripWiring.home)])
+        let followed = s.following(store.terminals)
+        #expect(followed.terminals == [TripWiring.home: TerminalTime(typedMinutes: 23)])
+        #expect(followed.seed == TripPair(from: TripWiring.home, to: TripWiring.work))
+    }
+
+    // MARK: The surfaces that plan with the rider's minutes
 
     /// An App Intent's minutes for a pair (`IntentContext.plan`, which is
     /// `TripSurface.plan`): a time typed before the rename still counts for
@@ -260,14 +269,14 @@ struct RenamedTerminalTests {
     }
 
     /// Gone for good (no replacement), or a rename that would make both ends
-    /// one terminal: nothing is followed, and the screen falls back to
-    /// browsing as before, never to another dock's times under the commute.
+    /// one terminal: nothing is followed, and the screen falls back to the
+    /// catalog's first pair, never to another dock's times under this trip.
     @Test func aTerminalGoneForGoodStillFallsBack() throws {
         let store = try Self.store(retired: [.init(id: "alameda-point", replacedBy: nil)])
         let state = try #require(ClockState.make(settings: Self.settings, store: store, now: Self.now, deviceTimeZone: DemoData.zone))
-        #expect(state.direction == nil, "browsing, not the commute")
-        #expect(state.plan.accessMinutes == UserSettings().browseAccessMinutes)
+        let first = try #require(store.terminals?.terminals.first)
+        #expect(state.from.id == first.id && first.destinations.contains(state.to.id))
         let merged = try Self.store(retired: [.init(id: "alameda-point", replacedBy: "sf-ferry-building")])
-        #expect(Self.settings.following(merged.terminals).commutes[0].home == "alameda-point")
+        #expect(Self.settings.following(merged.terminals).seed?.to == "alameda-point")
     }
 }

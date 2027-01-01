@@ -445,6 +445,83 @@
         }
       }
     },
+    "%lld days saved offline (%@ – %@)" : {
+      "comment" : "Settings, About: the days of the timetable on this device, which work with no connection. How many, then the first and the last (Sun Dec 6 – Mon Dec 14)",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$lld day saved offline (%2$@ – %3$@)"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$lld days saved offline (%2$@ – %3$@)"
+                }
+              }
+            }
+          }
+        },
+        "es" : {
+          "variations" : {
+            "plural" : {
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$lld días guardados sin conexión (%2$@ – %3$@)"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$lld día guardado sin conexión (%2$@ – %3$@)"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$lld días guardados sin conexión (%2$@ – %3$@)"
+                }
+              }
+            }
+          }
+        },
+        "fil" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld araw na naka-save offline (%2$@ – %3$@)"
+          }
+        },
+        "tl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld araw na naka-save offline (%2$@ – %3$@)"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đã lưu %1$lld ngày để dùng ngoại tuyến (%2$@ – %3$@)"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已离线保存 %1$lld 天（%2$@ – %3$@）"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已離線儲存 %1$lld 天（%2$@ – %3$@）"
+          }
+        }
+      }
+    },
     "%lld min" : {
       "localizations" : {
         "es" : {
@@ -3706,6 +3783,47 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "下一班接駁船"
+          }
+        }
+      }
+    },
+    "No timetable downloaded yet." : {
+      "comment" : "Settings, About: in place of the timetable's name, last date and version",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Todavía no se descargó ningún horario."
+          }
+        },
+        "fil" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wala pang na-download na iskedyul."
+          }
+        },
+        "tl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wala pang na-download na iskedyul."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chưa tải lịch phà nào."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "尚未下载时刻表。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "尚未下載時刻表。"
           }
         }
       }

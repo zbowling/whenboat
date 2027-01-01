@@ -14,7 +14,7 @@ enum LocationReason: Hashable {
     case distance, onMyWay
 }
 
-/// The location sheet's `Set a custom time`: the mode row asks once the sheet has closed.
+/// The location sheet's `Set a custom time`: the mode row or `Leaving from` asks once the sheet has closed.
 enum CustomTimeAsk {
     case none, afterSheet, now
 }
@@ -44,13 +44,19 @@ extension AppModel {
         writeDecision()
     }
 
+    /// The mode row is on the main screen, with its own `Time to {FROM}` list: with location on or off, in WhenBoat
+    /// once FROM has a time from here. A saved place has a row of its own.
+    var showsModeRow: Bool {
+        (choosesGettingThere || locationOff) && (config.fixedPair != nil || panelPick.ends?.from.countsFromHere == true)
+    }
+
     /// A sheet over the main screen has closed.
     func sheetClosed() {
         // Beside the answer the timetable stays, without the mark (`openSailing`).
         if presentedSheet != .timetable { focusedSailingId = nil }
         guard customTimeAsk == .afterSheet else { return }
-        // Woodstock's mode row asks; WhenBoat's minutes are in `Leaving from`.
-        customTimeAsk = config.fixedPair == nil ? .none : .now
-        if config.fixedPair == nil { presentedSheet = .leavingFrom }
+        // The mode row opens its list; with none, `Leaving from` opens on the minutes. Woodstock has no such sheet.
+        customTimeAsk = showsModeRow || config.fixedPair == nil ? .now : .none
+        if customTimeAsk == .now, !showsModeRow { presentedSheet = .leavingFrom }
     }
 }

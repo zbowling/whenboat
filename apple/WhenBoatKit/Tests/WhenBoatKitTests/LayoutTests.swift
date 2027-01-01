@@ -143,11 +143,8 @@ struct AnswerPanelSizeTests {
     @Test func theActionStopsGrowingWithTheDetail() throws {
         let store = SnapshotStore(directory: FileManager.default.temporaryDirectory.appendingPathComponent("wb-ax-\(UUID().uuidString)"))
         DemoData.install(into: store, now: DemoData.screenshotInstant)
-        var settings = UserSettings()
-        settings.commutes = [DemoData.commute]
-        settings.defaultCommuteId = DemoData.commute.id
         let state = try #require(
-            ClockState.make(settings: settings, store: store, now: DemoData.screenshotInstant, deviceTimeZone: DemoData.zone))
+            ClockState.make(settings: demoTripSettings(), store: store, now: DemoData.screenshotInstant, deviceTimeZone: DemoData.zone))
         #expect(state.answer.text.headline == "Leave here in 12 min")
         let seen = Seen()
         let panel = AnswerPanel(answer: state.answer, style: state.style, lang: state.lang) { SizeProbe(seen: seen) }

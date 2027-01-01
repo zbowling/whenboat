@@ -5,7 +5,7 @@ import XCTest
 /// (`Telemetry.available` is false), so no switch, no footer, no Reset
 /// sentence and no line in the privacy summary. `Arrive early` goes from its
 /// default 5 min to 6, then Reset: 5 again, and still 5 on the next launch.
-/// About has the app's version, the timetable's and `Update now`. Real data, on
+/// About has the app's version, the timetable's, the days saved, `Update now` and the links last. Real data, on
 /// whatever the simulator holds: a Reset first gives the known defaults.
 @MainActor
 final class SettingsResetTests: XCTestCase, UITestSupport {
@@ -42,7 +42,14 @@ final class SettingsResetTests: XCTestCase, UITestSupport {
 
         // From the bottom up: About, then Privacy.
         let version = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", "Timetable version")).firstMatch
-        scroll(app, to: app.buttons["Update now"], up: false)
+        let support = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "Support")).firstMatch
+        let update = app.buttons["Update now"]
+        scroll(app, to: support, up: false)
+        scroll(app, to: update, up: false)
+        if support.exists { XCTAssertGreaterThan(support.frame.minY, update.frame.maxY, "Support comes after Update now") }
+        let saved = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "saved offline (")).firstMatch
+        scroll(app, to: saved, up: false)
+        XCTAssertLessThan(saved.frame.minY, update.frame.minY, "the days saved come before Update now")
         scroll(app, to: version, up: false)
         let ours = app.descendants(matching: .any).matching(NSPredicate(format: "label MATCHES %@", "WhenBoat, [0-9.]+")).firstMatch
         scroll(app, to: ours, up: false)

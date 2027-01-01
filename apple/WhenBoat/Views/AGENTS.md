@@ -140,11 +140,11 @@ Up: [apple/WhenBoat](../AGENTS.md)
 - [LeaveAlertsSection.swift](LeaveAlertsSection.swift): `Leave alerts` in Settings, with the sound, what keeps an alert from sounding, and the alerts still to come
 - [PanelDetails.swift](PanelDetails.swift): What parking costs at the terminal, for a rider who drives, then how full the ferry usually is, under the answer panel
 - [SettingsView.swift](SettingsView.swift): Settings, and the page that says what stays on this device
-- [TimetableVersionRows.swift](TimetableVersionRows.swift): The timetable's last date, its version and `Update now`, in Settings → About of WhenBoat and Woodstock
+- [TimetableVersionRows.swift](TimetableVersionRows.swift): The timetable's last date, its version, the days saved on this device and `Update now`, in Settings → About of WhenBoat and Woodstock
 
 ### [Getting there on the main screen (the mode row)](../../../docs/design/mode-picker.md)
 
-- [GettingThereRow.swift](GettingThereRow.swift): The mode row between the journey line and FROM: Settings' `Getting there`, one tap away, shown under Settings' own rule (`AppModel.choosesGettingThere`; the…
+- [GettingThereRow.swift](GettingThereRow.swift): The mode row between the journey line and FROM: Settings' `Getting there`, one tap away, shown under Settings' own rule (`AppModel.showsModeRow`; the caller…
 - [LocationSheet.swift](LocationSheet.swift): Says why a greyed control needs location, how to allow it in the Settings app, and offers a custom time without it
 
 ### [Motion and accessibility](../../../docs/design/motion-accessibility.md)

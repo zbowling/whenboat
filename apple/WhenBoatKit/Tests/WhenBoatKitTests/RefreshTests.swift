@@ -18,7 +18,7 @@ struct RefreshTests {
         let now = try #require(Fixtures.date(sc["now"]))
         let answer = Engine.answer(board: board, now: now, plan: plan, deviceTimeZone: board.timeZone, style: .h12)
         let s = ClockState(
-            route: .init(region: board.region, from: board.from.id, to: board.to.id), direction: nil, caption: nil, from: board.from,
+            route: .init(region: board.region, from: board.from.id, to: board.to.id), caption: nil, from: board.from,
             to: board.to, plan: plan, board: board, answer: answer, style: .h12, synthetic: true,
             nextChange: nextChange ?? Engine.nextTextChange(answer, now: now))
         return (s, now)

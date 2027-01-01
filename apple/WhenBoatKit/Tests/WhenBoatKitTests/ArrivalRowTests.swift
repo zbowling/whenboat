@@ -22,9 +22,7 @@ struct ArrivalRowTests {
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent("wb-test-\(UUID().uuidString)")
         let store = SnapshotStore(directory: dir)
         DemoData.install(into: store, now: now)
-        var s = UserSettings()
-        s.commutes = [DemoData.commute]
-        s.defaultCommuteId = DemoData.commute.id
+        var s = demoTripSettings()
         s.clock = clock
         return (try #require(ClockState.make(settings: s, store: store, now: now, deviceTimeZone: DemoData.zone)), dir)
     }

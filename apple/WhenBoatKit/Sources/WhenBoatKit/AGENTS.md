@@ -37,8 +37,9 @@ for the surfaces without location. The logic step by step:
   pace and the estimate's hold, which outlives its band
   (`PaceHold.unbandedBasis`). A plan without it follows the older rules, which the
   scenario fixtures still pin.
-- `Commute` and `ClockState.make(settings:store:now:routeOverride:only:)` stay for
-  the migration and the older fixtures. A new surface uses `TripSurface`.
+- `Commute` stays for the migration and the `direction/` fixtures, and
+  `ClockState.make(settings:store:now:routeOverride:only:)` for the tests. A new
+  surface uses `TripSurface`.
 
 ## The trip and its files
 
@@ -61,21 +62,26 @@ Spec: [commute-model.md](../../../../docs/domain/commute-model.md).
 
 ## Settings
 
-- The schema is 6 (`UserSettings.currentSchema`). Add a `SettingsCodec.steps`
-  entry for every new one.
-- Never change what a legacy key means: migration still reads them.
+- The schema is 7 (`UserSettings.currentSchema`). Add a `SettingsCodec.steps`
+  entry for every new one. The apps write an older store back at launch
+  (`SettingsStore.upgrade`), without `SettingsCodec.retiredKeys`. It goes by those
+  keys as well as the number, because older builds write them back.
+- Never change what an old key means: migration still reads them. A step that
+  can't read one throws, so nothing unread is deleted.
+- `UserSettings` has no field for a saved commute. `SettingsCodec.toV3` alone reads
+  one.
 - Schema 4 is 3 with a stored `Arrive early` of 0 reset once (`SettingsCodec.toV4`).
   Schema 6 turns a stored `Walk or drive` into a way for each terminal
-  (`SettingsCodec.toV6`). No released build stored schema 5.
+  (`SettingsCodec.toV6`). No released build stored schema 5. Schema 7 moves nothing.
 - Settings and reminders are backed up.
 
 ## Renamed terminals
 
 - A saved terminal id is read through the catalog's `retired[].replacedBy`
   (`UserSettings.following`, applied in `ClockState.make`).
-- Compare a commute's terminals with a state's only after following
+- Compare a saved terminal with a state's only after following
   (`settings.following(store.terminals)`).
-- Never write the followed ids back, except when the rider saves the commute.
+- Never write the followed ids back.
 - An armed reminder's terminals are followed too, in reconcile and at delivery
   (`ReminderPlanner.reconcile(_:following:…)`), which re-keys it under the ids the
   timetable uses now.
@@ -238,6 +244,7 @@ Up: [apple](../../../AGENTS.md)
 
 ### [The track continuum (the stable rail)](../../../../docs/design/track-continuum.md)
 
+- [TrackAtTerminal.swift](TrackAtTerminal.swift): The track's captions while the rider is at the terminal: nothing there says when to leave for a boat that departs today, whatever boat the answer is about
 - [TrackContinuum.swift](TrackContinuum.swift): The track continuum, the stable rail: every sailing in the window keeps its place by time alone, a mode switch moves only the buoy, and every boat and the buoy…
 
 ### [Woodstock by WhenBoat](../../../../docs/design/woodstock.md)
@@ -274,7 +281,7 @@ Up: [apple](../../../AGENTS.md)
 - [PaceText.swift](PaceText.swift): Words what the pace does to the estimate in hand, the footnote's travel segment and the answer at the terminal
 - [Settings.swift](Settings.swift): Everything the rider chose
 - [TerminalChoice.swift](TerminalChoice.swift): What the terminal pickers list and select: the picker on a stop, the first run's list, the watch's lists and Siri's
-- [Trip.swift](Trip.swift): Which trip is on screen: the shapes, the captions, the manual pick, the default destination, the last departure, the one spoken announcement and setup
+- [Trip.swift](Trip.swift): Which trip is on screen: the shapes, the captions, the manual pick, one end picked, the default destination, the last departure, the one spoken announcement…
 - [TripChooser.swift](TripChooser.swift): Chooses the trip on screen, FROM and TO
 - [TripDevice.swift](TripDevice.swift): The commute model's two device-only files: - the device file: whether setup was shown, the trip memory and the pick
 - [TripMemory.swift](TripMemory.swift): The trip memory: what the rider looked at, by terminal-local date, on this device only

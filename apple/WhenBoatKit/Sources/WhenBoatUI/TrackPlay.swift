@@ -139,8 +139,8 @@ public struct TapWobble: Hashable, Sendable {
 /// Whether a tap may splash (spec §17.1). The sound follows the rider's
 /// existing sound setting (Quiet: none), plays at most once a second, never
 /// within 3 s of a leave alert that sounded in the foreground, and never in
-/// the Mac's menu-bar popover. Elapsed time is measured on a `ContinuousClock`,
-/// as the stopwatch is: it times a sound, never an answer.
+/// the Mac's menu-bar popover. Elapsed time is measured on a `ContinuousClock`:
+/// it times a sound, never an answer.
 public struct SplashGate: Sendable {
     public enum Surface: Sendable, Hashable {
         /// The app's main screen: iPhone, iPad, the Mac window.

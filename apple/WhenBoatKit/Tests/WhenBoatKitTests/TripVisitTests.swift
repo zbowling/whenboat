@@ -22,10 +22,11 @@ struct TripVisitTests {
     }
 
     func input(
-        _ now: Date, pick: TripPick? = nil, located: Located? = nil, memory: [TripEntry]? = nil, fix: TripChooser.Fix? = nil
+        _ now: Date, pick: TripPick? = nil, located: Located? = nil, memory: [TripEntry]? = nil, fix: TripChooser.Fix? = nil,
+        trip: TripPair? = nil
     ) -> TripChooser.Input {
         TripChooser.Input(
-            catalog: scene.catalog, boards: scene.boards, timeZone: scene.timeZone, now: now, trip: nil, pick: pick, located: located,
+            catalog: scene.catalog, boards: scene.boards, timeZone: scene.timeZone, now: now, trip: trip, pick: pick, located: located,
             memory: memory ?? TripMemory.seeded(settings.pendingTripMigration?.entries ?? [], now: now, timeZone: scene.timeZone),
             seed: settings.seed, fix: fix)
     }
@@ -191,6 +192,54 @@ struct TripVisitTests {
         #expect(welcome.contains("if !shows, tripScreen.heldAnnouncement != nil { recompute() }"))
         let news = HereSourceChecks.code(try HereSourceChecks.read("WhenBoat/Views/WelcomeNews.swift"))
         #expect(news.contains(".onDisappear { model.newsShown(false) }"))
+    }
+
+    /// On my way runs: its terminals show at once and stay through a located terminal, a fix, a pick and a forgotten
+    /// memory. When it ends the usual rules choose at once. Neither is announced.
+    @Test func aRunningTripKeepsItsTerminalsUntilItEnds() throws {
+        let now = Self.at("08:05")
+        let before = try #require(TripChooser.choose(input(now)).pair)
+        let running = before.reversed
+        var visit = TripVisit()
+        visit.show()
+        _ = visit.choose(input(now), data: "v", locationOn: true, visible: true)
+        func during(_ i: TripChooser.Input) -> TripVisit.Outcome { visit.choose(i, data: "v", locationOn: true, visible: true) }
+        let picked = TripChooser.pick(input(now), choice: before).pick
+        for (what, i) in [
+            ("it starts", input(now, trip: running)),
+            ("a located terminal", input(now, located: located(running.to), trip: running)),
+            ("a fix", input(now, fix: fix(now, home: 0.5, work: 11), trip: running)),
+            ("the other fix", input(now, fix: fix(now, home: 11, work: 0.5), trip: running)),
+            ("a widget's flip", input(now, pick: picked, trip: running)),
+            ("forgotten trips", input(now, memory: [], trip: running)),
+        ] {
+            let out = during(i)
+            #expect(out.choice.pair == running && out.choice.source == .trip, "\(what)")
+            #expect(out.choice.caption == "ON YOUR WAY", "\(what)")
+            #expect(out.announcement == nil, "\(what)")
+        }
+        // It ends: the usual rules, at once.
+        let after = during(input(now))
+        #expect(after.choice.pair == before && after.choice.source != .trip && after.announcement == nil)
+        #expect(during(input(now, pick: picked)).choice.source == .pick, "a pick made meanwhile shows")
+    }
+
+    /// What the app does with a running trip: the engine hears of it, and nothing on the main screen changes it.
+    @Test func theMainScreenHoldsARunningTrip() throws {
+        func code(_ file: String) throws -> String { HereSourceChecks.code(try HereSourceChecks.read(file)) }
+        let trips = try code("WhenBoat/App/AppModel+Trip.swift")
+        #expect(trips.contains("trip: heldTrip, pick: tripDevice.pick"))
+        #expect(trips.contains("if let look = picked.look, heldTrip == nil {"))
+        #expect(trips.contains("if heldTrip == nil { endArriveTime(unless: pair) }"))
+        #expect(try code("WhenBoat/App/AppModel.swift").contains("func flipDirection() {\n        guard heldTrip == nil else { return }"))
+        #expect(try code("WhenBoat/App/AppModel+Notices.swift").contains("if let trip = heldTrip {"))
+        #expect(try code("WhenBoat/App/WhenBoatApp.swift").contains(#".keyboardShortcut("d").disabled(model.heldTrip != nil)"#))
+        for route in ["WhenBoat/Views/EndsRoute.swift", "WhenBoat/Views/ClockScreen.swift"] {
+            #expect(try code(route).contains("held: model.heldTrip != nil"), "\(route)")
+        }
+        let live = try code("WhenBoat/App/AppModel+Live.swift")
+        #expect(live.contains("if heldTrip == nil { show(from: r.from.id, to: r.to.id) }"))
+        #expect(live.contains("guard trips != held else { return }"))
     }
 
     /// Location changes the trip within a visit: said once, politely; a

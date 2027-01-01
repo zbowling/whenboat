@@ -181,6 +181,22 @@ struct TripAnswerTests {
         #expect(picked.canShow(next) && !picked.isShowing(next.sailing.id))
     }
 
+    /// At the terminal the panel's track counts to departures: the answer's boat is the solid one, and there is no buoy
+    /// to leave by (docs/design/track-continuum.md).
+    @Test func atTheTerminalTheTrackHasNoBuoy() throws {
+        let here = TripHere(
+            here: nil, mode: .walk, held: nil, hereBand: nil, driveFloor: nil, atFrom: true, suppressReach: true, est: nil)
+        let typed = try Self.state(DemoData.tripSettings(UserSettings()))
+        let at = typed.tripLocated(here, now: TripWiring.morning, deviceTimeZone: TripWiring.zone)
+        let rail = at.rail(now: TripWiring.morning)
+        #expect(rail.boats.filter { $0.role == .primary }.map(\.sailingId) == [try #require(at.answer.primary).sailing.id])
+        #expect(rail.buoyMinutes == nil)
+        #expect(!rail.marks.contains { $0.id == "buoy" })
+        let words = rail.marks.compactMap(\.status) + rail.marks.map(\.spoken)
+        #expect(!words.contains { $0.localizedCaseInsensitiveContains("leave by") }, "\(words)")
+        #expect(typed.rail(now: TripWiring.morning).buoyMinutes != nil)
+    }
+
     /// `state` answered again at `now`, as the app does each minute.
     static func moved(_ state: ClockState, to now: Date) -> ClockState? {
         var s = state
@@ -231,6 +247,25 @@ struct TripAnswerTests {
         let a = Engine.answer(board: board, now: now, plan: plan, deviceTimeZone: board.timeZone, style: .h12)
         #expect(a.text.headline == "Past your leave time")
         #expect(a.footnote.first?.text == "at least 18 min to the terminal")
+    }
+
+    /// The floor is for boats that depart today: with tomorrow's 7:10 picked at 4:48 PM the leave time uses the usual 10
+    /// minutes, and the footnote names them.
+    @Test func aBoatOfAnotherDayNamesTheUsualTimeNotTheDriveFloor() throws {
+        let board = Fixtures.decode(DepartureBoard.self, Fixtures.json("scenarios/here-browse-farther.json")["board"]!)
+        let trip = TripPlan(
+            usual: UsualTime(minutes: 10, source: .standard, mode: nil), pace: "usual",
+            driveFloor: PaceMinutes(hiMinutes: 35, floorMinutes: 9))
+        let plan = Plan(accessMinutes: 10, marginMinutes: 0, placeLabel: nil, trip: trip)
+        let now = try #require(WBTime.parse("2026-12-07T16:48:00-08:00"))
+        func answer(_ picked: String?) -> Answer {
+            Engine.answer(board: board, now: now, plan: plan, deviceTimeZone: board.timeZone, style: .h12, picked: picked)
+        }
+        #expect(answer(nil).footnote.first?.text == "at least 35 min to the terminal")
+        let tomorrow = try #require(board.sailings.first { $0.tripId == "T0710" })
+        let a = answer(tomorrow.id)
+        #expect(a.picked && a.primary?.leaveBy == WBTime.parse("2026-12-08T07:00:00-08:00"))
+        #expect(a.footnote.first?.text == "10 min to the terminal")
     }
 
     /// At FROM the boat still in port is right there: never out of reach by

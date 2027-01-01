@@ -22,7 +22,7 @@ struct StopTripIntent: LiveActivityIntent {
 
     @MainActor
     func perform() async throws -> some IntentResult {
-        await LiveActivities.stop(key: key)
+        await LiveActivities.stop(key: key, defaults: IntentContext.load().defaults)
         IntentContext.changed()
         return .result()
     }

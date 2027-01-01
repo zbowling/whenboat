@@ -25,7 +25,7 @@ struct RowsFixtureTests {
     ) -> ClockState {
         let answer = Engine.answer(board: board, now: now, plan: plan, here: here, deviceTimeZone: zone, style: style, picked: picked)
         return ClockState(
-            route: .init(region: board.region, from: board.from.id, to: board.to.id), direction: nil, caption: nil, from: board.from,
+            route: .init(region: board.region, from: board.from.id, to: board.to.id), caption: nil, from: board.from,
             to: board.to, plan: plan, board: board, answer: answer, style: style, synthetic: board.schedule.synthetic,
             nextChange: Engine.nextTextChange(answer, now: now), here: here)
     }
@@ -85,6 +85,66 @@ struct RowsFixtureTests {
         #expect(untimed.rowModel(day: nil, arrivals: false).spokenLabel == "5:20 PM ferry, estimated 5:30 PM")
         let snippet = try row("a-late-boat").rowModel(day: nil, arrivals: false, estimates: false)
         #expect(snippet.estimate == nil && snippet.spokenLabel == "5:20 PM ferry, leave by 5:00 PM")
+    }
+
+    /// A row with no words (no leave time, and no arrival in the timetable) is heard as the ferry, with its gate, its
+    /// estimate and its day when it has them, and nothing after the last one: in the lists, a widget and Siri's answer.
+    @Test func aRowWithNoWordsIsHeardAsTheFerry() throws {
+        let c = Fixtures.find(Self.estimates, "at-the-terminal-no-arrival")
+        let (s, now) = try Self.state(c, .h12)
+        var rows = s.rows(limit: 2, armed: [], now: now)
+        #expect(rows.map(\.kind) == [.atTerminal, .atTerminal] && rows.map(\.statusText) == ["", ""])
+        #expect(rows.map(\.spoken) == ["5:20 PM ferry", "6:05 PM ferry"], "a widget's row")
+        rows[0].gate = "Gate G"
+        #expect(rows[0].rowModel(day: nil, arrivals: true).spokenLabel == "5:20 PM ferry, Gate G, estimated 5:30 PM")
+        let heard = Voice.nextFerries(
+            answer: s.answer, rows: Engine.rows(board: s.board, now: now, plan: s.plan, style: .h12), board: s.board, now: now, style: .h12,
+            demo: false)
+        #expect(heard.supporting.hasSuffix(". 5:20 PM ferry."), "\(heard.supporting)")
+
+        // With no time to the terminal, on another day too.
+        var later = rows[0]
+        later.kind = .noLeaveTime
+        func sentence(_ now: String, _ lang: String = "en", gate: String? = nil) -> String {
+            Voice.rowSentence(
+                departure: WBTime.parse("2026-12-07T17:20:00-08:00")!, now: WBTime.parse(now)!, timeZone: s.board.timeZone, style: .h12,
+                spokenStatus: "", lang: lang, gate: gate)
+        }
+        later.spoken = sentence("2026-12-06T23:50:00-08:00")
+        #expect(later.spoken == "tomorrow 5:20 PM ferry")
+        #expect(later.rowModel(day: "tomorrow", arrivals: true).spokenLabel == "tomorrow 5:20 PM ferry, estimated 5:30 PM")
+        #expect(sentence("2026-12-04T12:00:00-08:00") == "Mon 5:20 PM ferry")
+        #expect(sentence("2026-12-07T12:00:00-08:00", gate: "Gate G") == "5:20 PM ferry, Gate G")
+        for lang in engineLanguages {
+            for day in ["04", "06", "07"] {
+                let said = sentence("2026-12-\(day)T12:00:00-08:00", lang)
+                #expect(!said.hasSuffix(L10n.tr(lang, "punct.spokenSeparator")) && !said.contains("{"), "\(lang) \(said)")
+            }
+        }
+    }
+
+    /// At the terminal the day a boat departs decides its row (docs/domain/commute-model.md "At the terminal"): today's
+    /// give their arrivals, whatever boat is picked, and one after midnight or on another day keeps its leave time.
+    @Test func atTheTerminalOnlyTodaysBoatsLoseTheirLeaveTime() throws {
+        func words(_ id: String, here: Here? = nil) throws -> [String] {
+            let c = ContinuumFixture.byId(id)
+            let now = try #require(Fixtures.date(c["now"]))
+            let plan = ArriveFixtureTests.plan(c, c)
+            #expect(plan.trip?.atFrom == true)
+            let board = Fixtures.decode(DepartureBoard.self, c["board"]!)
+            return Engine.rows(board: board, now: now, plan: plan, here: here, style: .h12).map(\.text)
+        }
+        // The 12:30 AM less the usual 14 + 5 and 24 + 5 minutes, also while it is the boat picked.
+        #expect(try words("at-the-terminal-after-midnight-2300") == ["arrives 11:45", "leave 12:11"])
+        #expect(try words("at-the-terminal-after-midnight-picked-2300") == ["arrives 11:45", "leave 12:01"])
+        let morning = ["arrives 11:43", "arrives 12:28", "arrives 1:13", "leave 6:41"]
+        #expect(try words("at-the-terminal-tomorrows-boat-picked-1115") == morning)
+        // The 11:18 past its time, still in port: nobody there is late to leave, with or without a walking time.
+        let late = "at-the-terminal-tomorrows-boat-picked-late-boat-1120"
+        #expect(try words(late) == morning)
+        let now = try #require(Fixtures.date(ContinuumFixture.byId(late)["now"]))
+        let band = TravelBand(loMinutes: 1, hiMinutes: 2, reachMinutes: 1, observedAt: now, confident: true)
+        #expect(try words(late, here: Here(mode: .walk, status: .band, band: band)) == morning)
     }
 
     @Test(arguments: Fixtures.ids(days))

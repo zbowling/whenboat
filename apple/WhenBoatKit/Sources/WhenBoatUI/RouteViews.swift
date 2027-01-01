@@ -39,6 +39,9 @@ public struct RouteView: View {
     /// The mode row (docs/design/mode-picker.md), between the You line and
     /// FROM, right of the dots: the leg it chooses. Nil: none.
     var modes: AnyView?
+    /// On my way runs, so nothing here changes the trip: the stops are plain
+    /// text and there is no flip button (commute-model.md "While a trip runs").
+    var held = false
     @ScaledMetric(relativeTo: .caption2) private var labelLine: CGFloat = 13
     @ScaledMetric(relativeTo: .body) private var stopLine: CGFloat = 21
 
@@ -57,8 +60,8 @@ public struct RouteView: View {
     /// after TO; nil draws neither (the menu-bar popover, and WhenBoat's main
     /// screen, whose `RouteEndRow`s are above and below: FROM is then heard as `spokenFrom`).
     public init(
-        caption: String?, spokenCaption: String?, from: TerminalRef, to: TerminalRef, onFlip: (() -> Void)?,
-        onChooseFrom: @escaping () -> Void,
+        caption: String?, spokenCaption: String?, from: TerminalRef, to: TerminalRef, held: Bool = false,
+        onFlip: (() -> Void)?, onChooseFrom: @escaping () -> Void,
         onChooseTo: @escaping () -> Void, journey: YouLineResult? = nil, directions: DirectionsControl? = nil, modes: AnyView? = nil,
         spokenFrom: String? = nil, bell: RouteBellControl? = nil
     ) {
@@ -74,6 +77,7 @@ public struct RouteView: View {
         self.directions = directions
         self.modes = modes
         self.bell = bell
+        self.held = held
     }
 
     public var body: some View {
@@ -108,17 +112,27 @@ public struct RouteView: View {
             .accessibilityElement(children: onChooseFrom == nil ? .ignore : .contain)
             .accessibilityLabel(onChooseFrom == nil ? spoken : "")
             .accessibilityHint(onChooseRoute == nil ? "" : String(localized: "Choose terminals", bundle: .module))
-            if let onFlip { FlipButton(from: from, to: to, action: onFlip) }
+            if held {
+                // The flip button's room, so the names keep their lines.
+                Color.clear.frame(width: WB.Metric.tapTarget, height: WB.Metric.tapTarget)
+            } else if let onFlip {
+                FlipButton(from: from, to: to, action: onFlip)
+            }
         }
     }
 
     /// The button follows FROM's name when there's no You line to end.
     private var directionsAtFrom: DirectionsControl? { you == nil ? directions : nil }
 
+    /// A stop's name, with the chevron while it is a control.
+    private func stopName(_ name: String) -> some View {
+        (held ? Text(verbatim: name) : StopChevron.name(name)).font(.wbStop).foregroundStyle(WB.ink).lineSpacing(1)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+
     /// FROM's name, followed on its first line by the directions glyph's hidden copy (8 pt after it) when the button is there.
     @ViewBuilder private var fromName: some View {
-        let name = StopChevron.name(shortFrom ?? from).font(.wbStop).foregroundStyle(WB.ink).lineSpacing(1).fixedSize(
-            horizontal: false, vertical: true)
+        let name = stopName(shortFrom ?? from)
         if directionsAtFrom != nil {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 name
@@ -131,8 +145,7 @@ public struct RouteView: View {
 
     /// TO's name, followed on its first line by the bell's hidden copy when there is one.
     @ViewBuilder private var toName: some View {
-        let name = StopChevron.name(shortTo ?? to).font(.wbStop).foregroundStyle(WB.ink).lineSpacing(1).fixedSize(
-            horizontal: false, vertical: true)
+        let name = stopName(shortTo ?? to)
         if bell != nil {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 name
@@ -154,37 +167,39 @@ public struct RouteView: View {
 
     static let dotInset: CGFloat = (WB.Metric.tapTarget - 12) / 2
 
+    /// One stop, heard as one element: a button that opens its picker, or plain text while a trip holds it.
+    @ViewBuilder private func stop(_ action: @escaping () -> Void, hint: Text, @ViewBuilder name: () -> some View) -> some View {
+        let words = name().frame(maxWidth: .infinity, minHeight: WB.Metric.tapTarget, alignment: .leading)
+        if held {
+            words.accessibilityElement(children: .ignore).accessibilityAddTraits(.isStaticText)
+        } else {
+            Button(action: action) { words.contentShape(Rectangle()) }
+                .buttonStyle(StopButtonStyle())
+                .accessibilityElement(children: .ignore)
+                .accessibilityHint(hint)
+                .accessibilityAddTraits(.isButton)
+        }
+    }
+
     /// The dots show which stop is which: `From` and `To` are heard, not shown.
     private func stopButtons(_ onFrom: @escaping () -> Void, _ onTo: @escaping () -> Void) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            Button(action: onFrom) {
+            stop(onFrom, hint: Text("Changes where you're leaving from.", bundle: .module)) {
                 VStack(alignment: .leading, spacing: 2) {
                     if let caption { DotSeparatedText(caption).wbLabelStyle().wbSwaps() }
                     fromName.wbTradesPlaces([from, to], from: WB.Metric.tapTarget)
                 }
-                .frame(maxWidth: .infinity, minHeight: WB.Metric.tapTarget, alignment: .leading)
-                .contentShape(Rectangle())
             }
-            .buttonStyle(StopButtonStyle())
-            .accessibilityElement(children: .ignore)
             .accessibilityLabel(
                 [spokenCaption, spokenFrom ?? String(localized: "From \(from)", bundle: .module)].compactMap { $0 }
                     .joined(separator: Self.sentenceJoin)
             )
-            .accessibilityHint(Text("Changes where you're leaving from.", bundle: .module))
-            .accessibilityAddTraits(.isButton)
             .accessibilityIdentifier("route-from")
             .directionsButton(directionsAtFrom, font: .wbStop)
-            Button(action: onTo) {
+            stop(onTo, hint: Text("Changes where you're going.", bundle: .module)) {
                 toName.wbTradesPlaces([from, to], from: -WB.Metric.tapTarget)
-                    .frame(maxWidth: .infinity, minHeight: WB.Metric.tapTarget, alignment: .leading)
-                    .contentShape(Rectangle())
             }
-            .buttonStyle(StopButtonStyle())
-            .accessibilityElement(children: .ignore)
             .accessibilityLabel(String(localized: "To \(to)", bundle: .module))
-            .accessibilityHint(Text("Changes where you're going.", bundle: .module))
-            .accessibilityAddTraits(.isButton)
             .accessibilityIdentifier("route-to")
             .routeBell(bell, font: .wbStop)
         }

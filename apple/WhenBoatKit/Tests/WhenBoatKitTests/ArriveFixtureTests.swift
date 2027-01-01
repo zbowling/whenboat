@@ -27,12 +27,30 @@ struct ArriveFixtureTests {
         return Fixtures.decode(DepartureBoard.self, b)
     }
 
-    /// The scenario's plan, for a rider at the from-terminal where the case says so.
+    /// The scenario's plan. A case with `atFrom`, `usual` or `heldEstimate` has a trip: the rider is at the
+    /// from-terminal only where it says so. `usual` says where the plan's minutes came from (typed when absent), and
+    /// `heldEstimate` is both what the plan holds and the estimate from here now.
     static func plan(_ c: [String: Any], _ sc: [String: Any]) -> Plan {
         var plan = Fixtures.scenarioPlan(sc)
-        if c["atFrom"] as? Bool == true {
-            plan.trip = TripPlan(usual: UsualTime(minutes: plan.accessMinutes, source: .typed, mode: nil), pace: "usual", atFrom: true)
+        guard ["atFrom", "usual", "heldEstimate"].contains(where: { c[$0] != nil }) else { return plan }
+        var usual = UsualTime(minutes: plan.accessMinutes, source: .typed, mode: nil)
+        if let u = c["usual"] as? [String: Any] {
+            usual.source = UsualTime.Source(rawValue: u["source"] as! String)!
+            usual.mode = (u["mode"] as? String).map { TravelMode(rawValue: $0)! }
+            usual.pastDate = u["pastDate"] as! Bool
         }
+        var trip = TripPlan(usual: usual, pace: "usual", atFrom: c["atFrom"] as? Bool == true)
+        if let h = c["heldEstimate"] as? [String: Any] {
+            let from = (sc["board"] as! [String: Any])["from"] as! [String: Any]
+            let band = Fixtures.paceBand(h["band"])!
+            let key = PaceHoldKey(
+                terminal: from["id"] as! String, mode: TravelMode(rawValue: h["mode"] as! String)!, usualMinutes: plan.accessMinutes,
+                pace: h["pace"] as! String)
+            trip.mode = key.mode
+            trip.held = PaceHold(key: key, minutes: h["minutes"] as! Int, source: .band, band: band)
+            trip.hereBand = band
+        }
+        plan.trip = trip
         return plan
     }
 

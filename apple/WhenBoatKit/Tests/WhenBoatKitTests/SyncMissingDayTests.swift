@@ -23,7 +23,8 @@ struct SyncMissingDayTests {
         let other = SnapshotStore(directory: store.directory)
         #expect(other.manifest?.schedule.version == "v-a")
         #expect(other.state.lastSync == now)
-        #expect(ClockState.make(settings: commuteSettings(), store: other, now: now, deviceTimeZone: DemoData.zone)?.answer.state == .leave)
+        #expect(
+            ClockState.make(settings: demoTripSettings(), store: other, now: now, deviceTimeZone: DemoData.zone)?.answer.state == .leave)
 
         // Today's file arrives: the new version answers.
         service.serve(try .demo(version: "v-b", around: now))
@@ -109,7 +110,8 @@ struct SyncMissingDayTests {
         let missing = String(describing: SyncEngine.SyncError.missingDay("2026-12-06"))
         #expect(await sync.refresh(now: now) == .failed(missing, changed: true))
         #expect(store.state.cached == Coverage(start: "2026-12-07", end: "2026-12-21"))
-        #expect(ClockState.make(settings: commuteSettings(), store: store, now: now, deviceTimeZone: DemoData.zone)?.answer.state == .leave)
+        #expect(
+            ClockState.make(settings: demoTripSettings(), store: store, now: now, deviceTimeZone: DemoData.zone)?.answer.state == .leave)
     }
 
     /// Without a coverage nothing promised the day: the days end there, and the sync worked.
@@ -179,7 +181,8 @@ struct SyncMissingDayTests {
         service.serve(b)
         #expect(await sync.refresh(now: now + 60) == .updated(version: "v-b"))
         #expect(store.day("2026-12-07")?.region == "sfbay")
-        #expect(ClockState.make(settings: commuteSettings(), store: store, now: now, deviceTimeZone: DemoData.zone)?.answer.state == .leave)
+        #expect(
+            ClockState.make(settings: demoTripSettings(), store: store, now: now, deviceTimeZone: DemoData.zone)?.answer.state == .leave)
     }
 
     /// A file saved before syncs refused it: it is removed when it is read back, and the next refresh brings a good one.
@@ -207,7 +210,8 @@ struct SyncMissingDayTests {
                 == ["2026-12-06", "2026-12-07", "2026-12-08", "2026-12-09"].filter { $0 < held.start || $0 >= held.end })
         #expect(await sync.refresh(now: now + 60) == .unchanged)
         #expect(store.state.cached == whole)
-        #expect(ClockState.make(settings: commuteSettings(), store: store, now: now, deviceTimeZone: DemoData.zone)?.answer.state == .leave)
+        #expect(
+            ClockState.make(settings: demoTripSettings(), store: store, now: now, deviceTimeZone: DemoData.zone)?.answer.state == .leave)
     }
 
     /// The published days end at a day the service doesn't have when no coverage promised it, never at one that can't be used.
@@ -250,6 +254,7 @@ struct SyncMissingDayTests {
             return
         }
         #expect(SnapshotStore(directory: store.directory).manifest?.schedule.version == "v-a")
-        #expect(ClockState.make(settings: commuteSettings(), store: store, now: now, deviceTimeZone: DemoData.zone)?.answer.state == .leave)
+        #expect(
+            ClockState.make(settings: demoTripSettings(), store: store, now: now, deviceTimeZone: DemoData.zone)?.answer.state == .leave)
     }
 }

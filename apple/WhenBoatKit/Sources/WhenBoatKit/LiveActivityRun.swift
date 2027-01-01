@@ -144,6 +144,28 @@ public enum LiveActivityRun {
         return all.first { $0.sailingId == sailingId } ?? all.first { $0.key == key }
     }
 
+    /// What the activity is, for `LiveActivityPlanner.turn`. `byAlert`: a leave alert started it. A trip's boat is
+    /// the one it is on; `Show on Lock Screen`'s is the one it was opened for, not one it rolled on to.
+    public static func kind(
+        _ state: LiveActivityState, byAlert: Bool, board: DepartureBoard?, now: Date
+    ) -> LiveActivityPlanner.Running.Kind {
+        let follow = state.follow
+        if follow.trip == nil, byAlert { return .alert }
+        let id = follow.trip == nil ? follow.picked : follow.sailingId
+        let plan = Plan(accessMinutes: 0, marginMinutes: 0, placeLabel: nil)
+        let listed = board?.sailings.first { $0.id == id }.map { Engine.evaluate($0, now: now, plan: plan).effectiveDeparture }
+        let departure = listed ?? follow.boats[id]?.scheduledDeparture ?? state.face.departure
+        return follow.trip == nil ? .own(departure: departure) : .trip(departure: departure)
+    }
+
+    /// The armed alert for the boat the activity under `key` shows now, when it isn't its own: a next-boat switch
+    /// moved it on to a boat with an alert set. `LiveActivityPlanner.turn` lets that alert take over, and a stopped or
+    /// swiped countdown isn't started again as that alert's (`LiveActivityPlanner.Shown`).
+    /// Flow: docs/flows/live-countdown.md#pick-one-alerts-countdown
+    public static func rolledTo(key: String, follow: LiveFollow, armed: [ArmedReminder]) -> String? {
+        armed.first { $0.sailingId == follow.sailingId && $0.key != key }?.key
+    }
+
     /// Whether the activity under `key` ends when the rider stops the one
     /// under `stoppedKey`, which showed `sailingId`: that one, and every
     /// countdown showing the same boat (two alerts can end up on one boat

@@ -24,7 +24,7 @@ struct WalkOrDriveRemovedTests {
                     "sf-ferry-building": ["typedMinutes": 18, "ownTime": false],
                 ],
             ])
-            #expect(s.schemaVersion == 6 && s.gettingThere == GettingThere.walk.rawValue && s.gettingThereAsked, "schema \(version)")
+            #expect(s.schemaVersion == 7 && s.gettingThere == GettingThere.walk.rawValue && s.gettingThereAsked, "schema \(version)")
             #expect(s.pace == "quick" && s.bufferMinutes == 7)
             #expect(s.pendingGettingThereMigration)
             #expect(s.terminals["alameda-seaplane"] == TerminalTime(typedMinutes: 25, drove: true, gettingThere: "drive"))
@@ -44,7 +44,7 @@ struct WalkOrDriveRemovedTests {
         #expect(GettingThere(setting: "auto") == .walk && GettingThere(rawValue: "auto") == nil)
         // A rolled-back newer blob keeps its values; the engine reads `auto`, app-wide or a terminal's own, as the walk.
         let newer = try Self.decode([
-            "schemaVersion": 7, "gettingThere": "auto", "terminals": ["vallejo": ["ownTime": false, "gettingThere": "auto"]],
+            "schemaVersion": 8, "gettingThere": "auto", "terminals": ["vallejo": ["ownTime": false, "gettingThere": "auto"]],
         ])
         #expect(GettingThere(setting: newer.gettingThere) == .walk && newer.gettingThere(from: "vallejo") == .walk)
     }
@@ -67,7 +67,7 @@ struct WalkOrDriveRemovedTests {
         #expect(s.gettingThere(from: "sf-ferry-building") == .walk)
         // Saved and read again: the choices stay, nothing is pending, and a second run changes nothing.
         let again = SettingsCodec.decode(SettingsCodec.encode(s))
-        #expect(again.terminals == s.terminals && !again.pendingGettingThereMigration && again.schemaVersion == 6)
+        #expect(again.terminals == s.terminals && !again.pendingGettingThereMigration && again.schemaVersion == 7)
         #expect(TripSetup.gettingThereMigration(gettingThere: "auto", terminals: again.terminals, memory: memory).terminals == s.terminals)
     }
 

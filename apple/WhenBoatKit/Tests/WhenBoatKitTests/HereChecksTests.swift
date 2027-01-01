@@ -260,7 +260,7 @@ struct HereSourceChecks {
             }
         }
         let stop = Self.code(try Self.read("Shared/App/LiveTripIntents.swift"))
-        #expect(stop.contains("LiveActivities.stop(key: key)"))
+        #expect(stop.contains("LiveActivities.stop(key: key, "))
         // The leave alert's action reaches the trip through the notification delegate only.
         #expect(support.contains("let action = response.actionIdentifier"))
         #expect(support.contains("if action == LeaveAlertCategory.onMyWay {"))

@@ -5,15 +5,16 @@ import Foundation
 /// holding the manifest, terminal catalog, a contiguous range of day files and
 /// the latest realtime document. Everything the UI shows is computed from these
 /// files. The directory is excluded from device and iCloud backups: it is public
-/// and re-downloadable (settings, commutes and reminders are backed up).
+/// and re-downloadable (settings and reminders are backed up).
 ///
 /// Layout: `state.json` and `realtime.json` at the top; each timetable
 /// version in its own folder, `versions/<generation>/` (`manifest.json`,
 /// `terminals.json`, `days/<date>.json`). `state.json` names the active
 /// folder, so a new version is written next to the live one (`stage`) and
 /// readers, in this process or another (the widgets), switch to it in one
-/// atomic write of `state.json` (`commit`). A refresh that is interrupted
-/// halfway leaves the previous timetable untouched and usable. The day files
+/// atomic write of `state.json` (`commit`). A refresh interrupted before the
+/// new version's file for today leaves the previous timetable untouched and
+/// usable; one interrupted later switches with the days that came. The day files
 /// of one version never change, so a same-version refresh adds days to the
 /// active folder in place. A store written before generations existed keeps
 /// its files at the top (`generation == nil`) until its first refresh moves

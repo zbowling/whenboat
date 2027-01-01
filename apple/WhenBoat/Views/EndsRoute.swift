@@ -29,7 +29,7 @@ struct EndsRoute: View {
             )
             .zIndex(1)
             RouteView(
-                caption: state.caption, spokenCaption: state.spokenCaption, from: state.from, to: state.to,
+                caption: state.caption, spokenCaption: state.spokenCaption, from: state.from, to: state.to, held: model.heldTrip != nil,
                 onFlip: { model.flipDirection() }, onChooseFrom: { show(.pickFrom) }, onChooseTo: { show(.pickTo) },
                 directions: onYouLine ? nil : directions,
                 spokenFrom: ends.from == .here ? state.youLine().spokenFrom : nil,
@@ -92,7 +92,7 @@ struct EndsRoute: View {
         case .place(let place, let mode, _):
             PlaceModeRow(place: place, mode: mode, terminal: state.from.id).modeRowPlace(toFrom: 4)
         case .here, .own, .usual:
-            if model.choosesGettingThere || model.locationOff { GettingThereRow(state: state, invites: false).modeRowPlace(toFrom: 4) }
+            if model.showsModeRow { GettingThereRow(state: state, invites: false).modeRowPlace(toFrom: 4) }
         case .unset: EmptyView()
         }
     }
@@ -140,6 +140,53 @@ struct PlaceModeRow: View {
                 asking = false
             }
         }
+    }
+}
+
+/// The minutes the rider sets, under what they are for.
+struct OwnMinutes: View {
+    let title: String
+    let selected: Int?
+    let choose: (Int) -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(title).font(.wbLink).foregroundStyle(WB.ink)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityAddTraits(.isHeader)
+            MinuteChips(selected: selected, choose: choose)
+        }
+    }
+}
+
+/// Typical minutes from 5 to 90, and the rider's own number when it is another.
+private struct MinuteChips: View {
+    @Environment(AppModel.self) private var model
+    let selected: Int?
+    let choose: (Int) -> Void
+    @ScaledMetric(relativeTo: .footnote) private var chipWidth: CGFloat = 66
+
+    var body: some View {
+        let all = TripEnds.minuteChoices(including: selected)
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: chipWidth), spacing: 8)], alignment: .leading, spacing: 8) {
+            ForEach(all, id: \.self) { n in
+                let on = n == selected
+                Button {
+                    choose(n)
+                } label: {
+                    Text("\(n) min").font(.wbNote).foregroundStyle(on ? WB.bg : WB.ink)
+                        .fixedSize()
+                        .frame(maxWidth: .infinity, minHeight: WB.Metric.tapTarget)
+                        .background(Capsule().fill(on ? WB.accent : WB.bg))
+                        .contentShape(Capsule())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(L10n.tr(model.lang, "arrive.spoken.min", ["n": "\(n)"]))
+                .accessibilityAddTraits(on ? .isSelected : [])
+                .accessibilityIdentifier("minutes-\(n)")
+            }
+        }
+        .padding(.vertical, 4)
     }
 }
 #endif

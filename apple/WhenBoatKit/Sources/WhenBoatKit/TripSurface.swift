@@ -38,7 +38,7 @@ extension ClockState {
         let style = settings.clockStyle
         let answer = Engine.answer(board: board, now: now, plan: plan, deviceTimeZone: deviceTimeZone, style: style, lang: lang)
         var state = Self(
-            route: .init(region: manifest.region, from: from, to: to), direction: nil, caption: caption.caption, from: board.from,
+            route: .init(region: manifest.region, from: from, to: to), caption: caption.caption, from: board.from,
             to: board.to, plan: plan, board: board, answer: answer, style: style, synthetic: board.schedule.synthetic,
             nextChange: Engine.nextTextChange(answer, now: now), lang: lang)
         state.spokenCaption = caption.spokenCaption
@@ -105,6 +105,7 @@ extension ClockState {
                 units: units, basis: basis, ownWay: found.ownWay, hereBand: found.hereBand != nil, early: found.early,
                 accessTo: s.plan.accessTo, from: s.from.name)
             s.journey = input
+            s.covered = found.placing?.covered ?? true
             // Worked out again just after the fix stops counting, so the line goes with it even when nothing else changes.
             if Journey.youLine(input, lang: lang).line != nil, let until = found.youUntil {
                 s.nextChange = min(s.nextChange, until.addingTimeInterval(0.001))

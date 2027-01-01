@@ -6,10 +6,13 @@ func tempStore() -> SnapshotStore {
     SnapshotStore(directory: FileManager.default.temporaryDirectory.appendingPathComponent("wb-sync-\(UUID().uuidString)"))
 }
 
-func commuteSettings() -> UserSettings {
+/// The screenshot's trip: San Francisco to Alameda Seaplane, 15 minutes to the ferry and 5 early.
+func demoTripSettings() -> UserSettings {
     var s = UserSettings()
-    s.commutes = [DemoData.commute]
-    s.defaultCommuteId = DemoData.commute.id
+    s.browsing = true
+    s.browseRoute = .init(from: "sf-ferry-building", to: "alameda-seaplane")
+    s.browseAccessMinutes = 15
+    s.browseMarginMinutes = 5
     s.clock = .h12
     return s
 }

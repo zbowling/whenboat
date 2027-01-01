@@ -25,10 +25,12 @@ extension AppModel {
         reminderNotices = found + reminderNotices.filter { !ids.contains($0.id) && $0.action == .none }
         await post(found)
         await scheduler.removeRetiredHeadsUps()
+        // The same data moves, ends or cancels the Lock Screen activities, and can change whose alert's countdown
+        // shows: a boat has left, or one more than 8 hours away has come within reach.
         #if os(iOS)
-        // The same data moves, ends or cancels the Lock Screen activities.
         await reconcileLiveActivities()
         #endif
+        await showDueLiveActivities()
         recompute()
         #if DEBUG
         await Diagnostics.dumpPendingNotifications()
@@ -57,10 +59,7 @@ extension AppModel {
             // An alert the rider sets is a look that counts as a pick (memory only), then the Lock Screen.
             alertSetForTrip(s)
             used(.reminders)
-            #if !WOODSTOCK
-            // Woodstock's countdown starts only from `Show on Lock Screen` (decision 13a: reminders stay secondary), as on Android.
-            await showLiveActivity(key: plan.key, board: s.board, sailingId: sailingId, access: access, margin: margin)
-            #endif
+            await showLiveActivity(alertSet: plan.key)
         default: break
         }
         recompute()
@@ -78,6 +77,7 @@ extension AppModel {
             // That boat's countdown goes with its alert, whichever started it, also one that moved on to it
             // after a next-boat switch; a trip the rider started goes on (as on Android).
             await endLiveActivities(withAlert: key, sailingId: sailingId)
+            await showDueLiveActivities()
             #if DEBUG
             await Diagnostics.dumpPendingNotifications()
             #endif
@@ -125,11 +125,16 @@ extension AppModel {
     }
 
     /// A pair the rider chose (the picker, a widget's link, Woodstock's switch): a pick. False, with nothing
-    /// changed, for a pair the timetable doesn't serve.
+    /// changed, for a pair the timetable doesn't serve. While On my way runs its trip stays, and another pair only
+    /// shows for a moment.
     @discardableResult
     func browse(from: String, to: String) -> Bool {
         guard serves(from: from, to: to) else { return false }
         let (from, to) = followedPair(from, to)
+        if let trip = heldTrip {
+            if followedPair(trip.from, trip.to) == (from, to) { returnToTrip() } else { show(from: from, to: to) }
+            return true
+        }
         // Woodstock remembers the tap as its direction too (`FixedPair.choosing`), for a rider with no memory yet.
         if let pair = config.fixedPair, let way = pair.way(from: from, to: to) { settings = pair.choosing(way, in: settings) }
         pickTrip(TripPair(from: from, to: to))

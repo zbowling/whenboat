@@ -226,20 +226,29 @@ final class ReminderAcceptanceTests: XCTestCase {
     }
 
     /// A new timetable renames two armed trips (docs/platforms/apple.md "Live
-    /// Activity"). The rider had taken the 5:20 off the Lock Screen (as a
-    /// swipe would): it stays off under its new key, never brought back by
-    /// itself. The 6:05 was on the Lock Screen: it stays on, under its new key
-    /// (its timer start, read from the dump, is unchanged). Runs after the
-    /// grant flow, on a simulator that already allows notifications.
+    /// Activity"). The soonest alert's boat had the countdown and the rider
+    /// took it off the Lock Screen (as a swipe would): it stays off under its
+    /// new key, never brought back by itself. The rider then showed the 6:05
+    /// there: it stays on, under its new key (its timer start, read from the
+    /// dump, is unchanged). Runs after the grant flow, on a simulator that
+    /// already allows notifications.
     func testRenamedTripKeepsTheLockScreenChoice() throws {
         // The sheet's own: the panel behind it has a button of the same name for a running countdown.
         let removeFromLockScreen = app.buttons["reminder-remove-lock-screen"]
         launchFirst()
         arm("5:20 PM ferry", confirmation: "Boat horn set for 4:55 PM")
         arm("6:05 PM ferry", confirmation: "Boat horn set for 5:40 PM")
+        openFromTimetable("6:05 PM ferry")
+        expect(app.buttons["Show on Lock Screen"], "one countdown at a time: the 6:05 has none")
+        XCTAssertFalse(removeFromLockScreen.exists, "one countdown at a time")
+        closeSheets()
         openFromTimetable("5:20 PM ferry")
-        expect(removeFromLockScreen, "the 5:20 on the Lock Screen once armed").tap()
+        expect(removeFromLockScreen, "the soonest boat on the Lock Screen once armed").tap()
         expect(app.buttons["Show on Lock Screen"], "the 5:20 off the Lock Screen")
+        closeSheets()
+        openFromTimetable("6:05 PM ferry")
+        expect(app.buttons["Show on Lock Screen"], "the place stays the 5:20's until its alert or its boat has gone").tap()
+        expect(removeFromLockScreen, "the 6:05 on the Lock Screen")
         closeSheets()
 
         app.terminate()

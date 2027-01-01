@@ -215,7 +215,15 @@ public enum DemoData {
         return s
     }
 
-    /// The screenshot commute: home Alameda Seaplane, work SF Ferry Building.
+    /// The demo choices as a version with saved commutes stored them (schema 2, `commute`), migrated as at an update.
+    public static func settingsFromACommute() -> UserSettings {
+        guard let saved = try? JSONSerialization.jsonObject(with: JSONEncoder.wb.encode([commute])),
+            let data = try? JSONSerialization.data(withJSONObject: ["schemaVersion": 2, "commutes": saved, "defaultCommuteId": commute.id])
+        else { return UserSettings() }
+        return SettingsCodec.decode(data)
+    }
+
+    /// The commute behind the screenshots, as an older version saved one: home Alameda Seaplane, work SF Ferry Building.
     public static var commute: Commute {
         Commute(
             id: "demo-commute", name: "Alameda ⇄ SF", timeZone: zone, days: [1, 2, 3, 4, 5], home: "alameda-seaplane",

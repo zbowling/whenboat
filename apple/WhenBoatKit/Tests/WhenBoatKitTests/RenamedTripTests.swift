@@ -182,6 +182,11 @@ struct RenamedTripTests {
 
     // MARK: The Live Activity's shown mark
 
+    /// The one alert's activity that starts by itself now.
+    static func starts(_ r: ArmedReminder, shown: Set<String>, now: Date) -> String? {
+        LiveActivityPlanner.turn([.init(r, board: nil, now: now)], running: [], shown: shown, now: now).start
+    }
+
     /// The rider swiped away (or removed) the 5:20's activity; then a new
     /// timetable renames the trip. Its activity isn't brought back by itself
     /// under the new key. One that never showed still starts.
@@ -190,17 +195,19 @@ struct RenamedTripTests {
         let rekey = try #require(ReminderPlanner.reconcile(saved, board: board, now: now, style: .h12).rekey)
         let kept = saved.rekeyed(rekey)
         let shown: Set = [saved.key]
-        #expect(LiveActivityPlanner.due([saved], shown: shown, now: now).isEmpty)
+        #expect(Self.starts(saved, shown: shown, now: now) == nil)
         // Without carrying the mark, the re-keyed reminder would look never shown.
-        #expect(LiveActivityPlanner.due([kept], shown: shown, now: now) == [kept])
+        #expect(Self.starts(kept, shown: shown, now: now) == kept.key)
 
-        let carried = LiveActivityPlanner.shown(shown, rekeyedFrom: saved.key, to: kept.key)
-        #expect(carried == [Self.oldKey, Self.newKey])
-        #expect(LiveActivityPlanner.due([kept], shown: carried, now: now).isEmpty)
+        var carried = LiveActivityPlanner.Shown(keys: shown)
+        carried.rekey(from: saved.key, to: kept.key)
+        #expect(carried.keys == [Self.oldKey, Self.newKey])
+        #expect(Self.starts(kept, shown: carried.keys, now: now) == nil)
 
-        let never = LiveActivityPlanner.shown([], rekeyedFrom: saved.key, to: kept.key)
-        #expect(never.isEmpty)
-        #expect(LiveActivityPlanner.due([kept], shown: never, now: now) == [kept])
+        var never = LiveActivityPlanner.Shown()
+        never.rekey(from: saved.key, to: kept.key)
+        #expect(never.keys.isEmpty)
+        #expect(Self.starts(kept, shown: never.keys, now: now) == kept.key)
     }
 
     /// An activity starts by itself only for a boat within 8 hours whose alert
@@ -208,9 +215,9 @@ struct RenamedTripTests {
     @Test func anActivityStartsOnlyWithinTheWindowBeforeItsAlert() throws {
         let (saved, _, _) = try Self.fixture("renamed-trip-keeps-the-reminder")
         // The 5:20, alert at 5:00.
-        #expect(LiveActivityPlanner.due([saved], shown: [], now: Self.at("2026-12-07T09:19:59-08:00")).isEmpty)
-        #expect(LiveActivityPlanner.due([saved], shown: [], now: Self.at("2026-12-07T09:20:00-08:00")) == [saved])
-        #expect(LiveActivityPlanner.due([saved], shown: [], now: Self.at("2026-12-07T16:59:59-08:00")) == [saved])
-        #expect(LiveActivityPlanner.due([saved], shown: [], now: Self.at("2026-12-07T17:00:00-08:00")).isEmpty)
+        #expect(Self.starts(saved, shown: [], now: Self.at("2026-12-07T09:19:59-08:00")) == nil)
+        #expect(Self.starts(saved, shown: [], now: Self.at("2026-12-07T09:20:00-08:00")) == saved.key)
+        #expect(Self.starts(saved, shown: [], now: Self.at("2026-12-07T16:59:59-08:00")) == saved.key)
+        #expect(Self.starts(saved, shown: [], now: Self.at("2026-12-07T17:00:00-08:00")) == nil)
     }
 }

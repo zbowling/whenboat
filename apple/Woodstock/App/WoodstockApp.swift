@@ -81,7 +81,7 @@ struct WoodstockRootView: View {
         .alert(
             TripSetup.Note.title,
             isPresented: Binding(
-                get: { model.migrationNote != nil && !model.isCovered }, set: { if !$0 { model.migrationNote = nil } })
+                get: { model.migrationNote != nil && !model.isCovered }, set: { if !$0 { model.closeMigrationNote() } })
         ) {
             Button("OK", role: .cancel) {}
         } message: {

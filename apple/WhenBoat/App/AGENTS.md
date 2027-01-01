@@ -90,6 +90,9 @@ Spec: [commute-model.md](../../../docs/domain/commute-model.md). Detail:
 - The bands and `LiveMemory` stay in the controller's memory, never stored or
   logged.
 - `UIBackgroundModes` has `location` in WhenBoat only.
+- While a trip runs, `AppModel.heldTrip` holds the main screen on its terminals
+  ([commute-model.md](../../../docs/domain/commute-model.md#while-a-trip-runs)):
+  nothing there flips or picks, and what opens from outside shows for a moment.
 
 ## Shuttle-to-ferry connections
 

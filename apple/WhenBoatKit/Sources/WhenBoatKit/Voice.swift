@@ -91,21 +91,35 @@ public enum Voice {
     }
 
     /// One row heard: `5:20 PM ferry, leave by 5:00 PM`, `7:10 AM ferry
-    /// tomorrow, …`, `7:00 AM ferry on Mon, …`. With a gate, `5:20 PM ferry, Gate G, leave by 5:00 PM`.
+    /// tomorrow, …`, `7:00 AM ferry on Mon, …`. With a gate, `5:20 PM ferry, Gate G, leave by 5:00 PM`. A row with
+    /// neither a gate nor words of its own is the ferry alone: `5:20 PM ferry`, `tomorrow 7:10 AM ferry`.
     public static func rowSentence(
         departure: Date, now: Date, timeZone: String, style: ClockStyle, spokenStatus: String, lang: String = "en", gate: String? = nil
     ) -> String {
-        let status = [gate, spokenStatus].compactMap { $0 }.joined(separator: L10n.tr(lang, "punct.spokenSeparator"))
+        let status = rowStatus(gate: gate, spokenStatus: spokenStatus, lang: lang)
         let date = WBTime.localDate(departure, timeZone)
         let today = WBTime.localDate(now, timeZone)
         let time = WBTime.full(departure, timeZone, style, lang: lang)
         switch WBTime.dayKind(date, today: today) {
-        case .today: return L10n.tr(lang, "voice.row", ["time": time, "status": status])
+        case .today: return rowSentence(time: time, gate: gate, spokenStatus: spokenStatus, lang: lang)
+        case _ where status.isEmpty: return WBTime.dayVehicle(.ferry, time: time, date: date, today: today, lang: lang)
         case .tomorrow: return L10n.tr(lang, "voice.rowTomorrow", ["time": time, "status": status])
         case .weekday, .date:
             return L10n.tr(
                 lang, "voice.rowOn", ["time": time, "day": WBTime.dayLabel(date, today: today, lang: lang), "status": status])
         }
+    }
+
+    /// `rowSentence` for a boat of today whose departure is heard as `time`.
+    public static func rowSentence(time: String, gate: String? = nil, spokenStatus: String, lang: String = "en") -> String {
+        let status = rowStatus(gate: gate, spokenStatus: spokenStatus, lang: lang)
+        if status.isEmpty { return L10n.vehicle(lang, .ferry, .time, time: time) }
+        return L10n.tr(lang, "voice.row", ["time": time, "status": status])
+    }
+
+    /// What follows the ferry in a row: its gate and its own words, whichever it has.
+    private static func rowStatus(gate: String?, spokenStatus: String, lang: String) -> String {
+        [gate, spokenStatus].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: L10n.tr(lang, "punct.spokenSeparator"))
     }
 
     /// Next ferries: full `{route}. {three rows}.`, supporting `{route}.

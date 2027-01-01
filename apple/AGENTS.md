@@ -90,7 +90,8 @@ The acceptance runs, screenshots, translation check and accessibility audit are 
 ## Time
 
 - `WBClock` is injected everywhere: the app, the watch, the widget provider and the
-  App Intents. The stopwatch measures elapsed time with `ContinuousClock`.
+  App Intents. `ContinuousClock` measures only elapsed time, such as the wait before
+  a failed sync is tried again.
 - Surfaces wake at `ClockState.nextRefresh` or `Engine.nextTextChange`, which includes
   midnight at the terminal. They never poll for the time.
 

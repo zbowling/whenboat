@@ -105,6 +105,45 @@ extension Pace {
         public init(ferry: Date, arrival: Date?) { self.ferry = ferry; self.arrival = arrival }
     }
 
+    /// The time left to a departure, for a rider with no way to go: `Departs in 32 min`, `Departs at 4:35` from 3
+    /// hours out, `Departing now` in the last minute. The panel's headline at the terminal, and your boat's caption
+    /// on the track there. `nextChange` is when the words change.
+    static func departureCountdown(
+        now: Date, departure: Date, timeZone: String, style: ClockStyle, lang: String
+    ) -> (said: Said, nextChange: Date) {
+        let departs = WBTime.millis(departure)
+        let seconds = Travel.floorDiv(departs - WBTime.millis(now), 1000)
+        let minutes = Int(Travel.floorDiv(seconds, 60))
+        if seconds < 60 {
+            let words = L10n.tr(lang, "gate.departingNow")
+            return (Said(text: words, spoken: words), departure)
+        }
+        guard minutes < 180 else {
+            func at(_ time: String) -> String { L10n.tr(lang, "gate.departsAt", ["time": time]) }
+            return (
+                Said(text: at(WBTime.clock(departure, timeZone, style)), spoken: at(WBTime.full(departure, timeZone, style, lang: lang))),
+                WBTime.date(millis: departs - 180 * 60_000 + 1)
+            )
+        }
+        let (h, m) = (minutes / 60, minutes % 60)
+        let key = h == 0 ? "departsInMin" : m == 0 ? "departsInHr" : "departsInHrMin"
+        let params = ["n": "\(m)", "h": "\(h)", "m": "\(m)"]
+        return (
+            Said(text: L10n.tr(lang, "gate.\(key)", params), spoken: L10n.tr(lang, "gate.spoken.\(key)", params)),
+            WBTime.date(millis: departs - Int64(minutes) * 60_000 + 1)
+        )
+    }
+
+    /// The boat after the answer's, with no leave time: `Then 6:05 ferry · arrives 6:30`, or `Then 6:05 ferry` with no
+    /// arrival in the timetable. `spoken` is the whole sentence, `Then the 6:05 PM ferry arrives at 6:30 PM.` `t` writes
+    /// the times.
+    static func thenLine(_ next: NextFerry, lang: String, spoken: Bool, _ t: (Date) -> String) -> String {
+        let key = spoken ? "gate.spoken" : "gate"
+        let ferry = L10n.vehicle(lang, .ferry, spoken ? .theTime : .time, time: t(next.ferry))
+        guard let arrival = next.arrival else { return L10n.tr(lang, "\(key).then", ["ferry": ferry]) }
+        return L10n.tr(lang, "\(key).thenArrives", ["ferry": ferry, "time": t(arrival)])
+    }
+
     /// The answer state `atTerminal`: `Departs in 8 min` / `You're at the
     /// terminal · 5:20 ferry` / `Then 6:05 ferry · arrives 6:30`. `departure`
     /// is the primary's effective departure and `ferry` its scheduled
@@ -117,28 +156,7 @@ extension Pace {
     ) -> AtTerminalText {
         func clock(_ d: Date) -> String { WBTime.clock(d, timeZone, style) }
         func full(_ d: Date) -> String { WBTime.full(d, timeZone, style, lang: lang) }
-        let departs = WBTime.millis(departure)
-        let seconds = Travel.floorDiv(departs - WBTime.millis(now), 1000)
-        let minutes = Int(Travel.floorDiv(seconds, 60))
-        let (h, m) = (minutes / 60, minutes % 60)
-        let headline: String
-        let heard: String
-        let nextChange: Int64
-        if seconds < 60 {
-            headline = L10n.tr(lang, "gate.departingNow")
-            heard = headline
-            nextChange = departs
-        } else if minutes < 180 {
-            let key = h == 0 ? "departsInMin" : m == 0 ? "departsInHr" : "departsInHrMin"
-            let params = ["n": "\(m)", "h": "\(h)", "m": "\(m)"]
-            headline = L10n.tr(lang, "gate.\(key)", params)
-            heard = L10n.tr(lang, "gate.spoken.\(key)", params)
-            nextChange = departs - Int64(minutes) * 60_000 + 1
-        } else {
-            headline = L10n.tr(lang, "gate.departsAt", ["time": clock(departure)])
-            heard = L10n.tr(lang, "gate.departsAt", ["time": full(departure)])
-            nextChange = departs - 180 * 60_000 + 1
-        }
+        let left = departureCountdown(now: now, departure: departure, timeZone: timeZone, style: style, lang: lang)
         let at = accessTo == .dock ? "atDock" : "atTerminal"
         let detail =
             boat?.text
@@ -146,22 +164,11 @@ extension Pace {
         // The sentence ends itself, so the gate goes in with the ferry.
         let heardFerry = L10n.said(lang, L10n.afterGate(lang, L10n.vehicle(lang, .ferry, .theTime, time: full(ferry)), gate))
         let heardDetail = boat?.spoken ?? L10n.tr(lang, "gate.spoken.\(at)", ["ferry": heardFerry])
-        var then = L10n.tr(lang, "answer.lastBoat")
-        var heardThen = L10n.tr(lang, "gate.spoken.lastBoat")
-        if let next {
-            let shown = L10n.vehicle(lang, .ferry, .time, time: clock(next.ferry))
-            let heardFerry = L10n.vehicle(lang, .ferry, .theTime, time: full(next.ferry))
-            if let arrival = next.arrival {
-                then = L10n.tr(lang, "gate.thenArrives", ["ferry": shown, "time": clock(arrival)])
-                heardThen = L10n.tr(lang, "gate.spoken.thenArrives", ["ferry": heardFerry, "time": full(arrival)])
-            } else {
-                then = L10n.tr(lang, "gate.then", ["ferry": shown])
-                heardThen = L10n.tr(lang, "gate.spoken.then", ["ferry": heardFerry])
-            }
-        }
+        let then = next.map { thenLine($0, lang: lang, spoken: false, clock) } ?? L10n.tr(lang, "answer.lastBoat")
+        let heardThen = next.map { thenLine($0, lang: lang, spoken: true, full) } ?? L10n.tr(lang, "gate.spoken.lastBoat")
         return AtTerminalText(
-            headline: headline, detail: detail, next: then,
-            spoken: L10n.tr(lang, "gate.spoken", ["headline": heard, "detail": heardDetail, "then": heardThen]), spokenNext: heardThen,
-            nextChange: WBTime.date(millis: nextChange))
+            headline: left.said.text, detail: detail, next: then,
+            spoken: L10n.tr(lang, "gate.spoken", ["headline": left.said.spoken, "detail": heardDetail, "then": heardThen]),
+            spokenNext: heardThen, nextChange: left.nextChange)
     }
 }

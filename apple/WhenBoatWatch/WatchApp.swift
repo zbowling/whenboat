@@ -88,6 +88,7 @@ final class WatchModel: NSObject, WCSessionDelegate, UNUserNotificationCenterDel
             demo
             ? SettingsStore(defaults: UserDefaults(suiteName: "whenboat.demo") ?? .standard)
             : SettingsStore.shared(appGroup: appGroup)
+        settingsStore.upgrade()
         decisionStore = TripFiles.decision(appGroup: appGroup, demo: demo)
         flagStore = TripFiles.tooFarFlag(appGroup: appGroup, demo: demo)
         choiceStore = demo ? nil : TripFiles.watchChoice(appGroup: appGroup)
@@ -380,7 +381,9 @@ final class WatchModel: NSObject, WCSessionDelegate, UNUserNotificationCenterDel
     }
 
     private func apply(_ data: Data, decision: TripDecision?, flag: TooFarFlag?) {
-        settingsStore.save(SettingsCodec.decode(data))
+        // An older phone sends saved commutes: they are read once and never stored here. A message that can't be read
+        // leaves the watch's settings as they are.
+        if let sent = SettingsCodec.read(data) { settingsStore.save(sent) }
         // The same decision sent again keeps the watch's choice; a new trip from the phone wins.
         let kept = WatchTrip.afterPhone(choice, old: decisionStore.load(), new: decision, now: clock.now())
         if kept != choice {

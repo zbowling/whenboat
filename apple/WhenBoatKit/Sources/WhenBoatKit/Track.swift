@@ -179,6 +179,12 @@ extension Engine {
         return .atDock
     }
 
+    /// A boat past its leave time but still in port, by the reach; nil for a boat of today at the terminal, where
+    /// nothing is left to reach.
+    static func trackReach(_ e: Evaluated, _ ctx: Context) -> BoatReach? {
+        ctx.atGate(e) ? nil : ctx.reach(e).map { $0 == .tight ? .tight : .cannot }
+    }
+
     /// A sailing's phase at `now`; nil when it isn't usable (cancelled, skips the stop, no boarding or drop-off).
     /// Not called by the app: the track reads the same `phase` for the boats it draws.
     /// Flow: docs/flows/track.md#tell-each-boats-phase
@@ -193,7 +199,7 @@ extension Engine {
         answer: Answer, board: DepartureBoard, plan: Plan, here: Here? = nil, now: Date, style: ClockStyle, lang: String = "en"
     ) -> Track {
         let window = trackWindowMinutes(plan.accessMinutes + plan.marginMinutes)
-        let leaving = answer.state == .leave || answer.state == .leaveNow
+        let leaving = answer.state.hasBoat
         if answer.state == .expired || answer.state == .unverified || answer.state == .untimed
             || (leaving && board.schedule.coverage == nil)
         {
@@ -219,7 +225,7 @@ extension Engine {
         var boats = ctx.all.filter { $0.usable && $0.leaveBy < now && now < $0.retainUntil }
             .sorted(by: departsBefore)
             .map { e in
-                boat(e, .pastLeave, noted: e.sailing.id == noted, reach: ctx.reach(e).map { $0 == .tight ? .tight : .cannot })
+                boat(e, .pastLeave, noted: e.sailing.id == noted, reach: trackReach(e, ctx))
             }
         // The answer's next, when it shares the primary's service date: another day's boat is never listed.
         let next = primary.flatMap { p in

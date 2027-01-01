@@ -209,12 +209,7 @@ extension Engine {
                 : L10n.tr(
                     lang, "answer.detail.\(who(ctx, fromHere: fromHere))",
                     whoParams(ctx, leave: t(p.leaveBy), ferry: L10n.vehicle(lang, .ferry, .time, time: t(p.scheduled))))
-        let next: String
-        if let n = choice.second, n.sailing.serviceDate == p.sailing.serviceDate {
-            next = L10n.tr(lang, "answer.nextOption", ["time": t(n.leaveBy)])
-        } else {
-            next = L10n.tr(lang, "answer.lastBoat")
-        }
+        let next = nextLine(ctx, t, choice, after: p, spoken: false)
 
         var notes = cancellationNotes(ctx, t, choice, before: p)
         if let m = missed {
@@ -228,12 +223,44 @@ extension Engine {
                 L10n.tr(
                     lang, pred > p.scheduled ? "note.estimateLater" : "note.estimateEarlier",
                     ["estimate": t(pred), "leave": t(p.leaveBy)]))
-        } else if p.estimate == .stale, let pred = p.predicted, let obs = p.sailing.predictionObservedAt.flatMap(WBTime.parse) {
-            let age = Int((ctx.now.timeIntervalSince1970 - obs.timeIntervalSince1970) / 60)
-            notes.append(L10n.tr(lang, "note.estimateStale", ["estimate": t(pred), "n": "\(age)"]))
+        } else if let stale = staleNote(ctx, t, p) {
+            notes.append(stale)
         }
         if ctx.coverage == nil { notes.append(L10n.tr(lang, "note.coverageUnknown")) }
         return (headline, L10n.afterGate(lang, detail, p.sailing.gate), next, notes)
+    }
+
+    /// The next line of an answer with a leave time: when to leave for the next boat that can be caught on the same
+    /// service date; with only boats past their own leave time after `p`, the first of them and its arrival
+    /// (`Then 12:30 ferry · arrives 12:55`); else `Last boat of the day`.
+    /// Flow: docs/flows/answer.md#word-the-answer
+    static func nextLine(_ ctx: Context, _ t: (Date) -> String, _ choice: Choice, after p: Evaluated, spoken: Bool) -> String {
+        if let n = choice.sameDay(as: p) {
+            return L10n.tr(ctx.lang, spoken ? "answer.spoken.nextOption" : "answer.nextOption", ["time": t(n.leaveBy)])
+        }
+        guard let later = following(ctx, p) else { return L10n.tr(ctx.lang, "answer.lastBoat") }
+        let line = Pace.thenLine(later.nextFerry, lang: ctx.lang, spoken: spoken, t)
+        // The heard line ends itself, and `L10n.sentences` ends it again.
+        let end = L10n.tr(ctx.lang, "punct.sentenceEnd")
+        return spoken && line.hasSuffix(end) ? String(line.dropLast(end.count)) : line
+    }
+
+    /// The first usable boat on `p`'s service date that departs after it and hasn't left, whether or not its leave time
+    /// has passed. Nil when `p` is the day's last boat (docs/domain/leave-time.md "The day's last boat").
+    static func following(_ ctx: Context, _ p: Evaluated) -> Evaluated? {
+        ctx.all.filter {
+            $0.usable && $0.retainUntil > ctx.now && $0.sailing.serviceDate == p.sailing.serviceDate && departsBefore(p, $0)
+        }
+        .min(by: departsBefore)
+    }
+
+    /// `Estimate of 5:15 is 28 min old · using timetable`: an estimate too old to use.
+    static func staleNote(_ ctx: Context, _ t: (Date) -> String, _ p: Evaluated) -> String? {
+        guard p.estimate == .stale, let pred = p.predicted, let obs = p.sailing.predictionObservedAt.flatMap(WBTime.parse) else {
+            return nil
+        }
+        let age = Int((ctx.now.timeIntervalSince1970 - obs.timeIntervalSince1970) / 60)
+        return L10n.tr(ctx.lang, "note.estimateStale", ["estimate": t(pred), "n": "\(age)"])
     }
 
     /// Cancellations and skipped stops between now and `p` (a picked sailing's rows say these themselves).
@@ -265,6 +292,11 @@ extension Engine {
         var held = false
         /// The suspended boats the answer is about, instead of a primary.
         var halted: [Evaluated] = []
+
+        /// The sailing after the answer's, when it is on `p`'s service date.
+        func sameDay(as p: Evaluated) -> Evaluated? {
+            second.flatMap { $0.sailing.serviceDate == p.sailing.serviceDate ? $0 : nil }
+        }
     }
 
     /// The state table in docs/domain/leave-time.md, evaluated in order.

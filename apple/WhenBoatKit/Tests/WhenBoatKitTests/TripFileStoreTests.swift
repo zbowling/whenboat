@@ -8,8 +8,9 @@ import Testing
 struct TripFileStoreTests {
     private let now = DemoData.screenshotInstant
 
-    private func onFullDisk<T>(_ file: TripFileStore<T>, _ body: () throws -> Void) throws {
+    static func onFullDisk<T>(_ file: TripFileStore<T>, _ body: () throws -> Void) throws {
         let folder = file.url.deletingLastPathComponent().path
+        try FileManager.default.createDirectory(atPath: folder, withIntermediateDirectories: true)
         try FileManager.default.setAttributes([.posixPermissions: 0o500], ofItemAtPath: folder)
         defer { try? FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: folder) }
         try body()
@@ -20,11 +21,11 @@ struct TripFileStoreTests {
         let file = TripWiring.temp(TripDevice.self)
         var device = TripDevice()
         device.pick = TripPick(from: "a", to: "b", setAt: now, lastShownAt: now, at: [])
-        file.save(device)
-        try onFullDisk(file) {
-            file.save(TripDevice())
+        #expect(file.save(device))
+        try Self.onFullDisk(file) {
+            #expect(!file.save(TripDevice()), "it says that nothing was written")
             #expect(file.load() == device)
-            file.save(TripDevice(), erases: true)
+            #expect(file.save(TripDevice(), erases: true))
             #expect(file.load() == TripDevice())
         }
         #expect(file.isExcludedFromBackup)
@@ -36,7 +37,7 @@ struct TripFileStoreTests {
         let exact = ExactTimes()
         exact.start(store: file, now: { [now] in now }, ask: { _, _ in nil })
         #expect(exact.on == true)
-        try onFullDisk(file) {
+        try Self.onFullDisk(file) {
             exact.forget()
             #expect(file.load()?.answers == [])
             #expect(file.load()?.on == true, "the choice stays")
@@ -55,7 +56,7 @@ struct TripFileStoreTests {
         #expect(file.load()?.answers.count == 1)
         let table = try #require(DemoTravel.table(.bay))
         clock.now += ExactTimes.keptFor
-        try onFullDisk(file) {
+        try Self.onFullDisk(file) {
             exact.consider(
                 table: table, terminal: "a",
                 fix: HereFix(latE6: 1, lonE6: 1, accuracyMeters: 10, speedMps: nil, observedAt: clock.now, injected: true), near: true,

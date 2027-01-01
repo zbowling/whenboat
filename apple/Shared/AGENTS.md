@@ -33,7 +33,7 @@ surface: [surfaces.md](../../docs/surfaces.md#apple-iphone-ipad-mac-watch).
 - **A renamed trip** (`rekey`): the OS request moves to the new key silently, the new
   one added before the old one is withdrawn. A confirmation on screen follows only its
   ids (`ReminderPlanner.followRekey`), and the Live Activity's shown mark follows it
-  (`LiveActivityPlanner.shown`).
+  (`LiveActivityPlanner.Shown`).
 - Every leave alert's request carries its reminder (`ReminderScheduler.userInfo`).
 - How the saved list and the OS queue stay in step:
   [the engine's guide](../WhenBoatKit/Sources/WhenBoatKit/AGENTS.md#reminders).
@@ -45,6 +45,9 @@ Spec: [live-activity.md](../../docs/domain/live-activity.md). Detail:
 
 - It is local only: `pushType: nil`, and no push token.
 - Its strings come from `LiveContent.make`, never from the views.
+- One leave alert's countdown at a time: `LiveActivityPlanner.turn` decides, and
+  `LiveActivities.showDue` runs it. Call it after anything that sets, removes, starts
+  or ends one.
 - Every engine result goes through `LiveActivityRun.action` and
   `LiveActivities.apply`.
 - Every presentation draws `fallback` when `context.isStale`

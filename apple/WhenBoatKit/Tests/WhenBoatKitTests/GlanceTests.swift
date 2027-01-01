@@ -30,11 +30,7 @@ struct GlanceTests {
     }
 
     @Test func rowsReadAsOneSentence() throws {
-        var s = UserSettings()
-        s.commutes = [DemoData.commute]
-        s.defaultCommuteId = DemoData.commute.id
-        s.clock = .h12
-        let state = try #require(ClockState.make(settings: s, store: store(), now: DemoData.screenshotInstant))
+        let state = try #require(ClockState.make(settings: demoTripSettings(), store: store(), now: DemoData.screenshotInstant))
         let rows = state.rows(limit: 2, armed: [], now: DemoData.screenshotInstant)
         #expect(rows.map(\.spoken) == ["5:20 PM ferry, leave by 5:00 PM", "6:05 PM ferry, leave by 5:45 PM"])
         try? FileManager.default.removeItem(at: dir)

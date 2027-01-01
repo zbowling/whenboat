@@ -279,11 +279,9 @@ private struct SetupColumn<Content: View>: View {
 /// (`HereController.nearYou`, commute-model.md "Near you: the picker's
 /// closest terminals"), then `All terminals`, every one by name.
 struct TripPickerSheet: View {
-    enum Stop { case from, to }
-
     @Environment(AppModel.self) private var model
     private var dismiss = CloseSheet()
-    let stop: Stop
+    let stop: TripStop
 
     var body: some View {
         let all = model.store.terminals?.terminals ?? []
@@ -390,24 +388,15 @@ struct TripPickerSheet: View {
         .accessibilityIdentifier(id)
     }
 
-    /// A pick of FROM keeps TO while FROM still goes there, else fills in the likely destination.
+    /// A pick changes this end and keeps the other; today's TO as FROM swaps the trip.
+    /// Flow: docs/flows/trip.md#settle-a-pick
     private func choose(_ id: String) {
-        guard let s = model.state else { return }
-        switch stop {
-        case .to: model.browse(from: s.from.id, to: id)
-        case .from:
-            let all = model.store.terminals?.terminals ?? []
-            var to = s.to.id
-            if id == to || !(all.first { $0.id == id }?.destinations.contains(to) ?? false) {
-                let scene = model.tripScene()
-                to =
-                    scene.flatMap {
-                        TripChooser.defaultDestination(
-                            catalog: $0.catalog, boards: $0.boards, terminal: id, now: model.now, timeZone: $0.timeZone)
-                    } ?? (id == s.to.id ? s.from.id : to)
-            }
-            model.browse(from: id, to: to)
-        }
+        guard let scene = model.tripScene(),
+            let trip = TripChooser.pickStop(
+                catalog: scene.catalog, boards: scene.boards, shown: model.state.map { TripPair(from: $0.from.id, to: $0.to.id) },
+                stop: stop, terminal: id, now: model.now, timeZone: scene.timeZone)
+        else { return }
+        model.browse(from: trip.from, to: trip.to)
     }
 }
 
