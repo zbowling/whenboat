@@ -167,6 +167,8 @@ def track(path):
     if not hold.any():
         sys.exit(f"{path}: all of it is skipped")
     private = np.column_stack([x_, y_])[hidden | (np.arange(len(t_)) == 0) | (np.arange(len(t_)) == len(t_) - 1)]
+    # A skipped part may be shorter than the time between two points.
+    private = np.vstack([private, *(np.column_stack([np.interp((a, b), t_, v) for v in (x_, y_)]) for a, b in told["skip"])])
     return dict(t=t_[hold], x=x_[hold], y=y_[hold], heading=heading[hold], speed=speed[hold], bad=int((~good).sum()), start=raw[keep[0]][6], told=told, lean=lean, private=private)
 
 
