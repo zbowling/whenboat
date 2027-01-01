@@ -128,8 +128,8 @@ import Testing
 
     @Test func theDemoRowsInTheirColumns() throws {
         let rows = try rows()
-        #expect(rows.map(\.cells.leave) == ["5:00", "5:45", "6:40"])
-        #expect(rows.map(\.cells.arrives?.time) == ["5:45", "6:30", "7:25"])
+        #expect(rows.map(\.cells.leave) == ["5:00 PM", "5:45 PM", "6:40 PM"])
+        #expect(rows.map(\.cells.arrives?.time) == ["5:45 PM", "6:30 PM", "7:25 PM"])
         #expect(rows.allSatisfy { $0.cells.words == nil && $0.tableDay == "Today" })
     }
 

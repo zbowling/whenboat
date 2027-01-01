@@ -395,7 +395,7 @@ export function computeArriving(args: AnswerArgs & { arriveBy: ArriveBy }): { an
         .map((b) => ({
           sailingId: b.e.sailing.id,
           kind: kindOf(b.spare),
-          time: clockTime(b.there, tz, clock),
+          time: fullTime(b.there, tz, clock, lang),
           diff: diffOf(b.spare, lang, false),
           spoken: there(b).spoken,
         })),

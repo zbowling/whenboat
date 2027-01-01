@@ -82,7 +82,7 @@ export const detail = (page: Page) => page.locator("#detail");
 export const next = (page: Page) => page.locator("#next");
 /**
  * The main rows as shown, one string a sailing, in the columns' order:
- * `5:00 5:20 est. 5:28 5:45`, then the line under it (`– 5:20 5:45 past leave time`).
+ * `5:00 PM 5:20 PM est. 5:28 5:45 PM`, then the line under it (`– 5:20 PM 5:45 PM past leave time`).
  */
 export const rowTexts = (page: Page) =>
   page.locator("#rows tbody:has([data-sailing-row])").evaluateAll((groups) =>

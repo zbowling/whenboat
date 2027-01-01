@@ -51,7 +51,7 @@
             "sailingId": "fx:2026-12-07:T1720:sf-ferry-building:alameda-seaplane",
             "kind": "early",
             "time": {
-              "h12": "5:57",
+              "h12": "5:57 PM",
               "h24": "17:57"
             },
             "diff": "1 hr 3 min early",
@@ -64,7 +64,7 @@
             "sailingId": "fx:2026-12-07:T1805:sf-ferry-building:alameda-seaplane",
             "kind": "early",
             "time": {
-              "h12": "6:42",
+              "h12": "6:42 PM",
               "h24": "18:42"
             },
             "diff": "18 min early",
@@ -77,7 +77,7 @@
             "sailingId": "fx:2026-12-07:T1900:sf-ferry-building:alameda-seaplane",
             "kind": "late",
             "time": {
-              "h12": "7:37",
+              "h12": "7:37 PM",
               "h24": "19:37"
             },
             "diff": "37 min late",
@@ -90,7 +90,7 @@
             "sailingId": "fx:2026-12-07:T2010:sf-ferry-building:alameda-seaplane",
             "kind": "late",
             "time": {
-              "h12": "8:47",
+              "h12": "8:47 PM",
               "h24": "20:47"
             },
             "diff": "1 hr 47 min late",
@@ -213,7 +213,7 @@
             "sailingId": "fx:2026-12-07:T1720:sf-ferry-building:alameda-seaplane",
             "kind": "early",
             "time": {
-              "h12": "5:57",
+              "h12": "5:57 PM",
               "h24": "17:57"
             },
             "diff": "49 min early",
@@ -226,7 +226,7 @@
             "sailingId": "fx:2026-12-07:T1805:sf-ferry-building:alameda-seaplane",
             "kind": "tight",
             "time": {
-              "h12": "6:42",
+              "h12": "6:42 PM",
               "h24": "18:42"
             },
             "diff": "4 min early, tight",
@@ -239,7 +239,7 @@
             "sailingId": "fx:2026-12-07:T1900:sf-ferry-building:alameda-seaplane",
             "kind": "late",
             "time": {
-              "h12": "7:37",
+              "h12": "7:37 PM",
               "h24": "19:37"
             },
             "diff": "51 min late",
@@ -252,7 +252,7 @@
             "sailingId": "fx:2026-12-07:T2010:sf-ferry-building:alameda-seaplane",
             "kind": "late",
             "time": {
-              "h12": "8:47",
+              "h12": "8:47 PM",
               "h24": "20:47"
             },
             "diff": "2 hr 1 min late",
@@ -899,7 +899,7 @@
             "sailingId": "fx:2026-12-07:T1805:sf-ferry-building:alameda-seaplane",
             "kind": "late",
             "time": {
-              "h12": "6:42",
+              "h12": "6:42 PM",
               "h24": "18:42"
             },
             "diff": "22 min late",
@@ -912,7 +912,7 @@
             "sailingId": "fx:2026-12-07:T1900:sf-ferry-building:alameda-seaplane",
             "kind": "late",
             "time": {
-              "h12": "7:37",
+              "h12": "7:37 PM",
               "h24": "19:37"
             },
             "diff": "1 hr 17 min late",
@@ -925,7 +925,7 @@
             "sailingId": "fx:2026-12-07:T2010:sf-ferry-building:alameda-seaplane",
             "kind": "late",
             "time": {
-              "h12": "8:47",
+              "h12": "8:47 PM",
               "h24": "20:47"
             },
             "diff": "2 hr 27 min late",
@@ -1345,7 +1345,7 @@
             "sailingId": "fx:2026-12-07:T1805:sf-ferry-building:alameda-seaplane",
             "kind": "late",
             "time": {
-              "h12": "6:42",
+              "h12": "6:42 PM",
               "h24": "18:42"
             },
             "diff": "37 min late",
@@ -1358,7 +1358,7 @@
             "sailingId": "fx:2026-12-07:T1900:sf-ferry-building:alameda-seaplane",
             "kind": "late",
             "time": {
-              "h12": "7:37",
+              "h12": "7:37 PM",
               "h24": "19:37"
             },
             "diff": "1 hr 32 min late",
@@ -1371,7 +1371,7 @@
             "sailingId": "fx:2026-12-07:T2010:sf-ferry-building:alameda-seaplane",
             "kind": "late",
             "time": {
-              "h12": "8:47",
+              "h12": "8:47 PM",
               "h24": "20:47"
             },
             "diff": "2 hr 42 min late",
@@ -1523,7 +1523,7 @@
             "sailingId": "fx:2026-12-07:T1720:sf-ferry-building:alameda-seaplane",
             "kind": "early",
             "time": {
-              "h12": "5:57",
+              "h12": "5:57 PM",
               "h24": "17:57"
             },
             "diff": "1 hr 3 min early",
@@ -1536,7 +1536,7 @@
             "sailingId": "fx:2026-12-07:T1900:sf-ferry-building:alameda-seaplane",
             "kind": "late",
             "time": {
-              "h12": "7:37",
+              "h12": "7:37 PM",
               "h24": "19:37"
             },
             "diff": "37 min late",
@@ -1549,7 +1549,7 @@
             "sailingId": "fx:2026-12-07:T2010:sf-ferry-building:alameda-seaplane",
             "kind": "late",
             "time": {
-              "h12": "8:47",
+              "h12": "8:47 PM",
               "h24": "20:47"
             },
             "diff": "1 hr 47 min late",
@@ -1657,7 +1657,7 @@
             "sailingId": "fx:2026-12-07:T1805:sf-ferry-building:alameda-seaplane",
             "kind": "late",
             "time": {
-              "h12": "6:42",
+              "h12": "6:42 PM",
               "h24": "18:42"
             },
             "diff": "37 min late",
@@ -1670,7 +1670,7 @@
             "sailingId": "fx:2026-12-07:T1900:sf-ferry-building:alameda-seaplane",
             "kind": "late",
             "time": {
-              "h12": "7:37",
+              "h12": "7:37 PM",
               "h24": "19:37"
             },
             "diff": "1 hr 32 min late",
@@ -1683,7 +1683,7 @@
             "sailingId": "fx:2026-12-07:T2010:sf-ferry-building:alameda-seaplane",
             "kind": "late",
             "time": {
-              "h12": "8:47",
+              "h12": "8:47 PM",
               "h24": "20:47"
             },
             "diff": "2 hr 42 min late",
@@ -1747,7 +1747,7 @@
             "sailingId": "fx:2026-12-07:T1720:sf-ferry-building:alameda-seaplane",
             "kind": "early",
             "time": {
-              "h12": "5:57",
+              "h12": "5:57 PM",
               "h24": "17:57"
             },
             "diff": "1 hr 3 min early",
@@ -1760,7 +1760,7 @@
             "sailingId": "fx:2026-12-07:T1900:sf-ferry-building:alameda-seaplane",
             "kind": "late",
             "time": {
-              "h12": "7:37",
+              "h12": "7:37 PM",
               "h24": "19:37"
             },
             "diff": "37 min late",
@@ -1773,7 +1773,7 @@
             "sailingId": "fx:2026-12-07:T2010:sf-ferry-building:alameda-seaplane",
             "kind": "late",
             "time": {
-              "h12": "8:47",
+              "h12": "8:47 PM",
               "h24": "20:47"
             },
             "diff": "1 hr 47 min late",
@@ -1839,7 +1839,7 @@
             "sailingId": "fx:2026-12-08:T0710:sf-ferry-building:alameda-seaplane",
             "kind": "early",
             "time": {
-              "h12": "7:47",
+              "h12": "7:47 AM",
               "h24": "07:47"
             },
             "diff": "13 min early",
@@ -1852,7 +1852,7 @@
             "sailingId": "fx:2026-12-08:T0840:sf-ferry-building:alameda-seaplane",
             "kind": "late",
             "time": {
-              "h12": "9:17",
+              "h12": "9:17 AM",
               "h24": "09:17"
             },
             "diff": "1 hr 17 min late",

@@ -55,12 +55,19 @@ export function tableHead(boat: boolean, named: BoatHead, arrives = "table.arriv
   );
 }
 
-/** A shown time and how it is heard (`5:00`, `leave by 5:00 PM`); a dash when the row has none. */
+/** A time with its day period smaller than its digits, on whichever side the language writes it (`5:00 PM`, `下午5:00`). */
+const withPeriod = (time: string) =>
+  time
+    .split(/([\d:]+)/)
+    .filter((part) => part !== "")
+    .map((part) => (/^[\d:]+$/.test(part) ? part : h("span", { class: "period" }, part)));
+
+/** A shown time and how it is heard (`5:00 PM`, `leave by 5:00 PM`); a dash when the row has none. */
 function timeCell(cls: string, shown: string | null, heard: string | null, ...sub: (string | HTMLElement | null)[]) {
   return h(
     "td",
     { class: cls },
-    h("span", { "aria-hidden": "true" }, shown ?? "–"),
+    h("span", { "aria-hidden": "true" }, ...(shown === null ? ["–"] : withPeriod(shown))),
     shown !== null && heard !== null ? h("span", { class: "vh" }, heard) : null,
     ...sub.map((x) => (x === null ? null : h("span", { class: "sub" }, x))),
   );
@@ -186,7 +193,7 @@ export function sailingRows(
       "tr",
       { class: cls || null, "data-sailing-row": r.sailingId },
       timeCell("l", r.cells.leave, own(r.spoken.label)),
-      timeCell("t", r.dep, own(r.spoken.dep), day, r.estimate, gate),
+      timeCell("t", r.cells.departs, own(r.spoken.dep), day, r.estimate, gate),
       opts.there
         ? timeCell(`a there ${opts.there.kind}`, opts.there.time, own(opts.there.spoken), opts.there.diff)
         : timeCell("a", r.cells.arrives?.time ?? null, own(r.spoken.arrival), r.cells.arrives?.day ?? null),

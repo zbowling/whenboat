@@ -212,16 +212,16 @@ class LikelyBoatsTest {
 
     @Test
     fun theRowsAreSetOutInColumnsUnderTheirDay() {
-        fun MainUiState.table() = rows.map { listOf(it.tableDay, it.cells.leave, it.departs, it.cells.arrives?.time, it.cells.words) }
+        fun MainUiState.table() = rows.map { listOf(it.tableDay, it.cells.leave, it.cells.departs, it.cells.arrives?.time, it.cells.words) }
         val main = mainUiState(inputs(emptyList()), null)
-        assertEquals(listOf("Today", "5:00", "5:20", "5:45", null), main.table().first())
+        assertEquals(listOf("Today", "5:00 PM", "5:20 PM", "5:45 PM", null), main.table().first())
         // Past its leave time: a dash, and the words under the times.
         val late = mainUiState(inputs(emptyList(), now = parseInstant("2026-12-07T17:05:00-08:00")), null)
-        assertEquals(listOf("Today", null, "5:20", "5:45", "past leave time"), late.table().first())
+        assertEquals(listOf("Today", null, "5:20 PM", "5:45 PM", "past leave time"), late.table().first())
         // The boat you're on.
         assertEquals("departed", main.departed?.cells?.words)
         // Woodstock's table has no arrivals.
         val shuttle = mainUiState(inputs(emptyList(), arrivals = false), null)
-        assertEquals(listOf("Today", "5:00", "5:20", null, null), shuttle.table().first())
+        assertEquals(listOf("Today", "5:00 PM", "5:20 PM", null, null), shuttle.table().first())
     }
 }

@@ -223,7 +223,7 @@ private struct ArriveWords {
 
     func row(_ b: Candidate) -> Arrive.Row {
         Arrive.Row(
-            sailingId: b.id, kind: b.kind, time: WBTime.clock(b.there, zone, style), diff: diff(b.spare, spoken: false),
+            sailingId: b.id, kind: b.kind, time: WBTime.full(b.there, zone, style, lang: lang), diff: diff(b.spare, spoken: false),
             spoken: about("arrive.there", b).spoken)
     }
 

@@ -1423,9 +1423,13 @@ button.adv-header:hover {
   height: auto;
 }
 
-/* Four columns: the times take a fifth each, the boat what is left. */
+/* Four columns: the times take a little over a fifth each, the boat what is left. */
 .with-boat col:nth-child(-n + 3) {
-  width: 20.5%;
+  width: 22%;
+}
+
+.period {
+  font-size: 0.6875em;
 }
 
 :is(.rows, .tt) col:last-child {
