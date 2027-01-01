@@ -45,7 +45,8 @@ In a clean worktree on current `main`, in the order given in [Running it](../../
 1. `python3 T/photos/group.py collect QUEUE WORKTREE OUT` copies the drawings of the group in `OUT`, all accepted by then, and their lines of `spots.json`.
 2. `python3 T/photos/group.py pack OUT WORKTREE FACTS` packs the tiles that `test` built, raises the map's revision, runs `split.py` and
    redraws the changed blocks of the farthest view. It names the `.mass.glb` files that `FACTS` lacks for those, before it changes anything. If a building went back since, run `test` again first, without it. Then the building fronts and the packs, in the README's order.
-3. In `web/`, `npx vitest run test/bay`. Then look at every building on `/map/sf`, close and from afar.
+3. In `web/`, `npx vitest run test/bay`. If `bay-spots` finds something too high in a row of shops, a taller neighbor stands within `across`: raise the second number of `top` for that line in `spots.json`, nothing else.
+   Then look at every building on `/map/sf`, close and from afar. In its `?at=x,z,metres,tilt,turn`, a `turn` of 360 minus the drawing's `TURN` looks at the front.
 4. Run the apps once with the new packs, on one iPhone simulator and one Android emulator, following
    [`whenboat-verify`](../whenboat-verify/SKILL.md). The apps download the near models, and the new ones aren't on the server yet: put the files that are new in
    `web/brand/bay/detail`, inflated and named by their SHA-256, in the app's cache (`BayDetail`). Look at every building in the group on both, and at a place that did not change. [How](references/simulators.md), with the mistakes that cost time.

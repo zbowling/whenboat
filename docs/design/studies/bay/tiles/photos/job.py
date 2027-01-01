@@ -508,6 +508,8 @@ def submit(queue, work, name, *facts):
     if not told["photos"]:
         sys.exit("a job needs at least one photo")
     mark, _, height, score = measured(work, job, told)
+    if not hasattr(mark.code, "OUTLINE"):
+        sys.exit("state OUTLINE, the building's walls without awnings: otherwise the margin of SITE counts as walls")
     seen = job / "check" / "score.json"
     if not seen.exists() or json.loads(seen.read_text()).get("drawing") != sha(job / f"{name}.py"):
         sys.exit("the drawing changed since the last look: run look, and look at the pictures")

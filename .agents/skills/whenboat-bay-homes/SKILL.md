@@ -1,6 +1,6 @@
 ---
 name: whenboat-bay-homes
-description: Turn a 360 drive (or public street photos) into the real fronts of ordinary homes on WhenBoat's 3D Bay map, for about 1,100 tokens a home and with any vision model. Code flattens the photos, a model looks once at six homes and fills in a short form, and code draws them. Use it for residential streets, to run another stretch of a drive, or to compare models on the same homes.
+description: Turn a 360 drive (or public street photos) into the real fronts of ordinary homes on WhenBoat's 3D Bay map, for about 1,400 tokens a home and with any vision model. Code flattens the photos, a model looks once at six homes and fills in a short form, and code draws them. Use it for residential streets, to run another stretch of a drive, or to compare models on the same homes.
 ---
 
 # Real fronts for ordinary homes
@@ -25,7 +25,7 @@ that comes out wrong is left out, and keeps the front that the map gives it. Mai
 
 ```bash
 python3 T/photos/homes.py flat WORK AREA I,J OUT VIDEO from=S to=S mount=D lean=D most=48 keep=yes
-python3 T/photos/homes.py read OUT MODEL                                             # the `claude` command
+python3 T/photos/homes.py read OUT MODEL answer=full                                 # the `claude` command; the fuller form, for a real drive
 python3 T/photos/homes.py read OUT MODEL url=http://localhost:11434/v1               # a local server that speaks OpenAI's chat format
 python3 T/photos/homes.py read OUT MODEL url=https://HOST/v1 key=NAME_OF_VARIABLE    # a hosted one
 python3 T/photos/homes.py draw WORK AREA I,J OUT TILES

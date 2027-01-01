@@ -24,6 +24,7 @@ where they are. Setup and the format of a job are in
 3. **Find the front.** The starting file may face the wrong street. The front in the photos belongs on the side at `-y`. If it is elsewhere, run
    `python3 T/photos/job.py turn QUEUE NAME 90` (or 180, 270), which turns `TURN`, `SITE` and `OUTLINE` together, and look again. Do this
    first: every other number depends on it. It is right when the side with the front is in the same place in both halves of every row of `check/photos.jpg`.
+   If no photo shows the front well enough to draw it, stop and give the job back. Never guess a building.
 4. **Write down the three to six things** people would know the building by, at the top of the file. Draw those first.
 5. **Draw** `NAME.py` with the shapes in [`kit.py`](../../../docs/design/studies/bay/tiles/landmarks/kit.py). The rules for sizes, colors, windows
    and the simple model seen from afar are in [Drawing](../../../docs/design/studies/bay/tiles/landmarks/README.md#drawing). Skip that page's other parts: `job.py` does their work.
@@ -42,6 +43,7 @@ where they are. Setup and the format of a job are in
 - A camera's place can be a few metres off. If the model beside a photo is too small or to one side while the scan agrees with it, change that
   photo's `at`, `look` or `fov` in `job.json`, not the building. A camera on a drive is within 2 or 3 m. If one seems farther off, the building's
   height or place is wrong.
+- State `OUTLINE`, the building's walls without awnings and signs. Without it the margin of `SITE` counts as walls, and the tester sees the building run into its neighbors. `submit` asks for it.
 - A building attached to others fills its lot, and its front follows the street. Lots on a slanted street aren't square: compare the front's two ends in the
   scan, and give `SLANT` if they differ (see Drawing). `gaps` in `check/score.json` names the strips left open. Signs, awnings and piers end at
   its own side walls. Don't shrink `SITE` to silence a remark: it needs its margin, and the sites of attached buildings may overlap.
