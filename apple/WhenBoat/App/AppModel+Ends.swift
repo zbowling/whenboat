@@ -145,7 +145,7 @@ extension AppModel {
         if location.refused || location.approximate { presentedSheet = .turnOnLocation(.distance) } else { setUseLocation(true) }
     }
 
-    /// `Your own time`: the terminal's typed minutes, as in Settings.
+    /// `Set manually`: the terminal's typed minutes, as in Settings.
     func leaveInOwnTime(_ minutes: Int) {
         guard let from = state?.from.id else { return }
         leave(nil)

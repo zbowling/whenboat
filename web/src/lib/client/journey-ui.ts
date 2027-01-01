@@ -39,7 +39,7 @@ export function createJourney(deps: JourneyDeps) {
   let dirAsked = false;
 
   /** The line under the FROM end when the journey line has nothing to say, with the same dots into FROM. */
-  function drawFromTime(text: string) {
+  function drawFromTime(text: string, spoken: string) {
     const youEl = $("you");
     const el = $("you-text");
     if (el.dataset.text !== text) {
@@ -49,7 +49,7 @@ export function createJourney(deps: JourneyDeps) {
     youEl.classList.remove("legless", "finding");
     youEl.classList.add("fixed");
     show(youEl, true);
-    setText($("you-heard"), text);
+    setText($("you-heard"), spoken);
     deps.fromSel.setAttribute("aria-describedby", "you-heard");
     drawDirections(dirFrom);
   }

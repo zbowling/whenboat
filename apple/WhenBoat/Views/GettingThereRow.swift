@@ -20,7 +20,7 @@ struct GettingThereRow: View {
     @Environment(\.terminalLabels) private var labels
     @Environment(\.dynamicTypeSize) private var typeSize
     let state: ClockState
-    /// `Turn on location` above the greyed ways. Not under `Your own time`, whose minutes sit there.
+    /// `Turn on location` above the greyed ways. Not under the rider's own minutes, where `Set manually` sits.
     var invites = true
     @State private var asking = false
 

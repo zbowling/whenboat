@@ -246,8 +246,14 @@ export function createEnds(deps: EndsDeps) {
     show($("set-from"), v.from.kind === "none");
     show($("from-end"), v.from.kind !== "none");
     if (v.from.kind === "none") return;
-    const words = { here: "ends.here", usual: "ends.usual", minutes: "ends.ownTime" };
-    setText($("from-end-title"), v.from.kind === "place" ? nameOf(v.from.place) : t(words[v.from.kind]));
+    setText($("from-end-title"), fromTitle(v.from));
+  }
+
+  /** `Current location`, `Work`, `Your usual time`; the rider's own minutes are the name themselves. */
+  function fromTitle(from: Exclude<FromEnd, { kind: "none" }>): string {
+    if (from.kind === "place") return nameOf(from.place);
+    if (from.kind === "minutes") return endTime("to", "other", from.minutes);
+    return t(from.kind === "here" ? "ends.here" : "ends.usual");
   }
 
   function drawBy(v: EndsView) {
@@ -267,11 +273,12 @@ export function createEnds(deps: EndsDeps) {
     $("by-end-sub").classList.toggle("ask", v.to.minutes === null);
   }
 
-  /** `Work · 12 min walk from the ferry`, `Your usual time · 12 min after the ferry`, `Just the ferry terminal`. */
+  /** `Work · 12 min walk from the ferry`, `12 min after the ferry · Set manually`, `Your usual time · 12 min after the ferry`, `Just the ferry terminal`. */
   function toWords(v: EndsView): string {
     const { choice, place, mode, minutes } = v.to;
     if (choice === "terminal") return t("ends.terminal");
-    const name = place ? nameOf(place) : t(choice === "usual" ? "ends.usual" : "ends.ownTime");
+    if (!place && choice !== "usual") return `${endTime("after", mode, minutes ?? 0)} · ${t("ends.ownTime")}`;
+    const name = place ? nameOf(place) : t("ends.usual");
     return `${name} · ${minutes === null ? t("ends.setMinutes") : endTime("after", mode, minutes)}`;
   }
 

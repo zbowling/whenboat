@@ -79,7 +79,7 @@ test("location off: after the FROM name, Google Maps off Apple devices, from a t
   // The table loads for the link alone, location off.
   expect(hits.map((u) => new URL(u).pathname)).toEqual([TRAVEL_PATH]);
   // Placement B: in the FROM stop, after its picker in the tab order; the line above has only their own minutes.
-  await expect(page.locator("#you-text")).toHaveText("10 min to the ferry");
+  await expect(page.locator("#you-text")).toHaveText("Set manually");
   await expect(page.locator("#from-value > #directions")).toHaveCount(1);
   expect(await linkFollowsFrom(page)).toBe(true);
   // A 44 px target, centred on a glyph the size of the name, 8 px after its last word (glued to it).

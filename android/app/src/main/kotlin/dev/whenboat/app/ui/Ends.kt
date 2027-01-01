@@ -55,7 +55,7 @@ sealed interface FromEnd {
 
     data object Here : FromEnd
 
-    /** `Your own time`. */
+    /** `12 min to the ferry`, `Set manually`. */
     data class Own(
         val minutes: Int,
     ) : FromEnd
@@ -522,7 +522,7 @@ internal object EndsText {
             }
 
             is ToEnd.Own -> {
-                tr(lang, "ends.ownTime") + DOT_SEPARATOR + minutes(end.own, GettingThere.Other, PlaceLeg.After, lang)
+                minutes(end.own, GettingThere.Other, PlaceLeg.After, lang) + DOT_SEPARATOR + tr(lang, "ends.ownTime")
             }
 
             is ToEnd.Usual -> {

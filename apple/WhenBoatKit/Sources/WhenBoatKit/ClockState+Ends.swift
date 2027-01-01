@@ -10,7 +10,7 @@ public enum FromEnd: Hashable, Sendable {
     /// Nothing says how long they take: the blue text, and the untimed answer.
     case unset
     case here
-    /// `Your own time`.
+    /// `12 min to the ferry`, `Set manually`.
     case own(Int)
     /// `Your usual time`: learned from their trips.
     case usual(Int)
@@ -302,7 +302,7 @@ extension EndsText {
         let parts: [String] =
             switch end {
             case .terminal: [L10n.tr(lang, "ends.terminal")]
-            case .own(let n): [L10n.tr(lang, "ends.ownTime"), minutes(n, .other, .after, lang: lang)]
+            case .own(let n): [minutes(n, .other, .after, lang: lang), L10n.tr(lang, "ends.ownTime")]
             case .usual(let n): [L10n.tr(lang, "ends.usual"), minutes(n, .other, .after, lang: lang)]
             case .place(let place, let mode, let n):
                 [place.label(lang), n.map { minutes($0, mode, .after, lang: lang) } ?? L10n.tr(lang, "ends.setMinutes")]

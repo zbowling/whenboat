@@ -2082,7 +2082,9 @@ export function boot() {
       route.from,
     );
     const fromTime = fromWords(origin);
-    if (fromTime !== null) journey.drawFromTime(fromTime);
+    // The minutes are the name above `Set manually`: the FROM picker is heard with both.
+    const length = origin.kind === "minutes" ? `${endTime("to", "other", origin.minutes)}, ` : "";
+    if (fromTime !== null) journey.drawFromTime(fromTime, length + fromTime);
     if (arriveBy) targets.push(arriveBy.at);
     maybeTelemetry(route, board.timeZone, now);
     // The track's own instants too: boarding starts, a boat docks or sails off.
@@ -2508,9 +2510,10 @@ export function boot() {
     ...(plan.line && { line: plan.line }),
   });
 
-  /** `12 min walk to the ferry`, for an end the journey line has no words for; null when nobody knows the minutes. */
+  /** `12 min walk to the ferry`, or `Set manually` under the rider's own minutes; null where the journey line has its own words. */
   function fromWords(origin: FromEnd): string | null {
-    if (origin.kind === "minutes" || origin.kind === "usual") return endTime("to", "other", origin.minutes);
+    if (origin.kind === "minutes") return tr(uiLang(), "ends.ownTime");
+    if (origin.kind === "usual") return endTime("to", "other", origin.minutes);
     if (origin.kind !== "place") return null;
     return origin.minutes === null ? tr(uiLang(), "ends.setMinutes") : endTime("to", origin.mode, origin.minutes);
   }

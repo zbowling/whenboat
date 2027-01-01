@@ -63,8 +63,9 @@ test("their own minutes bring the leave time, and the × takes it away", async (
   await from(page).getByRole("button", { name: "Custom time", exact: true }).click();
   await from(page).getByRole("button", { name: "15 min", exact: true }).click();
   await from(page).getByRole("button", { name: "Done" }).click();
-  await expect(page.locator("#from-end")).toContainText("Your own time");
-  await expect(page.locator("#you")).toHaveText("15 min to the ferry");
+  await expect(page.locator("#from-end")).toContainText("15 min to the ferry");
+  await expect(page.locator("#you")).toHaveText("Set manually");
+  await expect(page.locator("#you-heard")).toHaveText("15 min to the ferry, Set manually");
   await expect(headline(page)).toHaveText("Leave here in 12 min");
   await page.getByRole("button", { name: "Clear where you're leaving from" }).click();
   await expect(setFrom(page)).toBeFocused();
@@ -181,7 +182,7 @@ test("the way after the ferry is its own, and leaving custom time drops the minu
   const way = (name: string) => by(page).getByRole("button", { name, exact: true });
   await way("Custom time").click();
   await by(page).getByRole("button", { name: "30 min", exact: true }).click();
-  await expect(page.locator("#by-end-sub")).toHaveText("Your own time · 30 min after the ferry");
+  await expect(page.locator("#by-end-sub")).toHaveText("30 min after the ferry · Set manually");
   await way("Walk").click();
   await expect(page.locator("#by-end-sub")).toHaveText("Just the ferry terminal");
 });
@@ -223,7 +224,7 @@ test("a time picks the latest boat that gets there", async ({ page }) => {
   await expect(by(page).locator("#ends-result-sub > [aria-hidden]")).toHaveText("There about 6:40 · 20 min early");
   await by(page).getByRole("button", { name: "Done" }).click();
   await expect(page.locator("#by-end-title")).toHaveText("Arrive by 7:00 PM");
-  await expect(page.locator("#by-end-sub")).toHaveText("Your own time · 10 min after the ferry");
+  await expect(page.locator("#by-end-sub")).toHaveText("10 min after the ferry · Set manually");
   await expect(detail(page)).toContainText("6:05 ferry");
   await expect(page.locator("#there > [aria-hidden]")).toHaveText("There about 6:40 · 20 min early");
   await expect(page.locator("#rows .heads")).toContainText("You're there");
@@ -272,7 +273,7 @@ test("closing Arrive by keeps the time, the minutes and the boat from before", a
   await by(page).getByRole("button", { name: "Close" }).click();
   await expect(by(page)).toBeHidden();
   await expect(page.locator("#by-end-title")).toHaveText("Arrive by 7:00 PM");
-  await expect(page.locator("#by-end-sub")).toHaveText("Your own time · 10 min after the ferry");
+  await expect(page.locator("#by-end-sub")).toHaveText("10 min after the ferry · Set manually");
   await expect(detail(page)).toContainText("5:20 ferry");
   expect(await kept(page)).toMatchObject(set);
 });
@@ -415,7 +416,7 @@ test("a time no boat meets says so, and offers the soonest", async ({ page }) =>
   await expect(page.locator("#cant-title > [aria-hidden]")).toHaveText(/by 5:30 PM$/);
   await expect(page.locator("#by-end-title")).toHaveText("Can't make 5:30 PM");
   await expect(page.locator("#by-end-why > [aria-hidden]")).toHaveText("Soonest is about 5:55, 25 min late");
-  await expect(page.locator("#by-end-sub")).toHaveText("Your own time · 10 min after the ferry");
+  await expect(page.locator("#by-end-sub")).toHaveText("10 min after the ferry · Set manually");
   await expect(page.locator("#by-end-open")).toHaveAccessibleName(
     /^Can't make 5:30 PM\b.*Soonest is about 5:55 PM, 25 minutes late/,
   );
@@ -487,7 +488,7 @@ test("leaving from another terminal keeps the time and the place after the ferry
   await expect(page.locator("#from-name")).toHaveText("Alameda Seaplane");
   await expect(page.locator("#to-name")).toHaveText("San Francisco");
   await expect(page.locator("#by-end-title")).toHaveText("Can't make 7:00 PM");
-  await expect(page.locator("#by-end-sub")).toHaveText("Your own time · 10 min after the ferry");
+  await expect(page.locator("#by-end-sub")).toHaveText("10 min after the ferry · Set manually");
   await page.locator("#from").selectOption("oakland");
   await expect(page.locator("#by-end-title")).toHaveText("Arrive by 7:00 PM");
 });
@@ -595,7 +596,8 @@ test("minutes learned from their trips are their usual time", async ({ page }) =
   await from(page).getByRole("button", { name: "Custom time", exact: true }).click();
   await expect(from(page).locator('[data-minutes] [aria-pressed="true"]')).toHaveCount(0);
   await from(page).getByRole("button", { name: "20 min", exact: true }).click();
-  await expect(page.locator("#from-end-title")).toHaveText("Your own time");
+  await expect(page.locator("#from-end-title")).toHaveText("20 min to the ferry");
+  await expect(page.locator("#you")).toHaveText("Set manually");
 });
 
 test("OpenStreetMap is credited while a place's minutes come from it", async ({ page }) => {

@@ -246,7 +246,8 @@ test("location off, their own minutes: no distance, and no dots after TO until a
   await openBoard(page, { path: "/?from=sf-ferry-building&to=alameda-seaplane" });
   // A fresh board's 10 min to the terminal and its default 5 min early.
   await expect(detail(page)).toHaveText("Leave by 5:05 · 5:20 ferry");
-  await expect(youText(page)).toHaveText("10 min to the ferry");
+  await expect(page.locator("#from-end-title")).toHaveText("10 min to the ferry");
+  await expect(youText(page)).toHaveText("Set manually");
   const dots = page.locator(".route .line .after span");
   await expect(dots.first()).toBeHidden();
   await page.locator("#set-by").click();

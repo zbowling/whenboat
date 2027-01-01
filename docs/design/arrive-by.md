@@ -50,7 +50,7 @@ One choice per FROM terminal, kept on the device:
 |---|---|---|---|
 | Current location | `Current location`, with the `You` line's distance and directions | The estimate from the fix, as before | `Leave here in` |
 | A saved place | Its name, or `Pinned spot` | `placeMinutes`, `to` | `Leave Home in`, or `Leave in` |
-| Their own minutes | `Your own time` | The terminal's typed time, as in Settings | `Leave here in` |
+| Their own minutes | `12 min to the ferry`, then `Set manually` | The terminal's typed time, as in Settings | `Leave here in` |
 | Their usual time | `Your usual time` | The time learned from their trips, with location off and none typed | `Leave here in` |
 | Cleared (×) | The blue text | None: the untimed answer | `Departs in` |
 
@@ -88,7 +88,7 @@ One choice per FROM terminal, kept on the device:
 |---|---|---|
 | A saved place | `Work · 12 min walk from the ferry` | `placeMinutes`, `after`, or the rider's own |
 | Your usual time | `Your usual time · 12 min after the ferry` | The learned time to that terminal, when there is one |
-| Their own minutes | `Your own time · 20 min after the ferry` | As picked |
+| Their own minutes | `20 min after the ferry · Set manually` | As picked |
 | Just the ferry terminal | `Just the ferry terminal` | 0 |
 
 The place is remembered per TO terminal. The first time, it is the place they
