@@ -59,6 +59,8 @@ Then pack the tiles for the apps ([how](../../../../domain/content-packs.md#chan
 | `close.py` | A tile's four close models: the fronts, lamps, signals, parking lines and fuller trees |
 | [`review/squares.py`](review/squares.md) | Pictures of whole squares beside the aerial photo, to look for mistakes |
 | [`homefronts.py`](homefronts.py) | The real fronts of the homes in [`seen/homes.json`](photos/README.md#onto-the-map) |
+| [`openings.py`](openings.py) | Checks the doors, garage doors and steps of such a front against each other |
+| [`dress.py`](dress.py) | Draws such a front: windows, bays, porches, entrances, steps and small gables |
 | `highways.py` | Raised roads, on the deck heights of the scan |
 | `bridge.py` | The Bay Bridge |
 | `crossings.py` | The Park Street, Fruitvale, High Street, Dennison Street and Bay Farm bridges, at the real road's width, height and bends |

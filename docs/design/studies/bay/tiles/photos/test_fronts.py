@@ -1,0 +1,102 @@
+"""Checks openings.py and dress.py on eight fronts that are hard to read, each as two models read it (fronts.json): python3 photos/test_fronts.py [PICTURE.jpg]
+
+With a picture's name it also draws them side by side on plain houses, in a few seconds and without the map's data. `over` is the height of the map's gable on that wall and the slope of a roof that leans back."""
+import json, sys
+from pathlib import Path
+from types import SimpleNamespace
+import numpy as np
+
+HERE = Path(__file__).resolve().parent
+sys.path[:0] = [str(HERE.parent), str(HERE.parent / "review"), str(HERE)]
+import dress, frame as f, openings
+from landmarks import kit
+from shapes import Mesh
+
+CASES = {(c["home"], c["by"]): c for c in json.loads((HERE / "fronts.json").read_text())}
+MOST = 260  # triangles that one front may take
+
+
+def kinds(parts):
+    return {k: sum(p["kind"] == k for p in parts) for k in openings.KINDS | {"entry"}}
+
+
+def front(c, m):
+    """The parts of a front on a house of its size. Returns how many triangles they are."""
+    f.stand, dress.over = lambda *a: 0., lambda *a: tuple(c["over"])
+    before = sum(map(len, m.p))
+    dress.dress(m, dict(kind="home", middle=[0, 0], base=0, roof="b9ada0", parts=[]), dict(c, a=[-c["wide"] / 2, 0], b=[c["wide"] / 2, 0]))
+    return (sum(map(len, m.p)) - before) // 3
+
+
+def one(**told):
+    """A plain front with the parts to try."""
+    return openings.check(dict(ends=[0, 10], foot=0, top=6, door="seen") | told)
+
+
+def check():
+    got = {k: kinds(openings.check(c)[0]) for k, c in CASES.items()}
+    for (home, by), n in got.items():
+        entrances = n["door"] + n["entry"]
+        assert 1 <= entrances <= 2, (home, by, n)
+        assert n["door"] + n["entry"] > 0 or not n["steps"], (home, by)
+    assert got["2-4", "G"]["door"] == 1, "shade beside a door is no second door"
+    assert got["4-6", "S"] | {"door": 1, "entry": 1} == got["4-6", "S"], "the long steps lead to an entrance over the lower door"
+    assert got["6-5", "S"]["door"] == 2, "two doors of one color stay"
+    assert got["7-6", "S"]["entry"] == got["7-6", "G"]["entry"] == 1, "steps don't end at a blank wall"
+    assert got["1-6", "S"]["entry"] == 1 and got["1-6", "S"]["door"] == 0, "a guessed door under an arch is a recess"
+    assert got["3-6", "S"]["garage"] == 3 and got["3-6", "S"]["entry"] == 0, "steps to a porch's floor need no door of their own"
+    assert kinds(one(parts=[["garage", 1, 4, 2.5, 4.5]])[0])["win"] == 1, "no garage upstairs"
+    assert kinds(one(parts=[["door", 1, 2, 0, 2.2], ["door", 5, 6, 1.1, 3.2]])[0])["door"] == 1, "a raised door without a way to it, where another has one"
+    assert kinds(one(parts=[["door", 1, 2, 1.1, 3.2]])[0])["steps"] == 1, "the only door gets steps"
+    assert not kinds(one(door="guessed", parts=[["door", 1, 2, 0, 2.2]])[0])["door"], "a guess that nothing leads to"
+    assert kinds(one(parts=[["win", 1, 2, 1, 2.5], ["win", 3, 9, 1, 2.5]])[0])["win"] == 2
+    many = {k: front(c, Mesh()) for k, c in CASES.items()}
+    assert max(many.values()) < MOST, many
+    # Each window that was read on a bay is drawn once, and none by rule.
+    bay = dict(CASES["6-5", "G"], parts=[p for p in CASES["6-5", "G"]["parts"] if p[0] == "bay" or p[0] == "win" and p[3] == 4.8])
+    m = Mesh()
+    front(bay, m)
+    panes = {tuple(np.round(t.mean(0), 6)) for t, c in zip(np.concatenate(m.p).reshape(-1, 3, 3), np.concatenate(m.c).reshape(-1, 3, 3)) if np.allclose(c, paint(kit.GLASS))}
+    assert len(panes) == 2 * 4, len(panes)
+    print("fronts: ok,", sum(many.values()) // len(many), "triangles each,", max(many.values()), "at most")
+
+
+def paint(color):
+    m = Mesh()
+    kit.Model(m, 0, 0, 0, 0).face([(0, 0, 0), (1, 0, 0), (1, 0, 1)], color)
+    return np.concatenate(m.c)[0]
+
+
+def picture(path):
+    import job, serve, tempfile
+    from PIL import Image, ImageDraw
+    with tempfile.TemporaryDirectory() as tmp:
+        jobs = []
+        for (home, by), c in CASES.items():
+            wide, tall, (rise, slope) = c["wide"], c["tall"], c["over"]
+
+            def draw(mesh, height, plain):
+                house = kit.Model(mesh, 0, 0, 0, 0)
+                if rise:
+                    house.gable(0, 6, wide, 12, -1, tall, tall + rise, c["wall"], "b9ada0")
+                else:
+                    house.box(0, 6, wide, 12, -1, tall, c["wall"])
+                    house.hip(0, 6, wide, 12, tall, tall + 5 * slope, "b9ada0")
+                front(c, mesh)
+            import shapely as sh
+            glb = Path(tmp) / f"{home}-{by}.glb"
+            job.model(SimpleNamespace(draw=draw, x=0, y=0, site=sh.box(0, 0, 1, 1)), lambda x, y: np.zeros(np.shape(x)), glb)
+            jobs.append(dict(query=f"x=0&z=0&y={tall * .5 * f.TALL / f.SCALE:.6f}&w=1400&h=1050&zoom={f.SCALE / .62 / wide:.1f}&look=345&tilt=12&glb=/@fs{glb}", out=str(glb.with_suffix(".png"))))
+        serve.shoot(jobs, Path(tmp))
+        sheet = Image.new("RGB", (4 * 640, -(-len(jobs) // 4) * 620), "white")
+        for n, (j, (home, by)) in enumerate(zip(jobs, CASES)):
+            im = Image.open(j["out"]).convert("RGB").crop((380, 200, 1020, 820))
+            ImageDraw.Draw(im).text((10, 8), f"{home} {by}", fill="black", font_size=26)
+            sheet.paste(im, (n % 4 * 640, n // 4 * 620))
+        sheet.save(path, quality=88)
+
+
+if __name__ == "__main__":
+    check()
+    if len(sys.argv) > 1:
+        picture(Path(sys.argv[1]).resolve())
