@@ -33,6 +33,14 @@ def one(**told):
     return openings.check(dict(ends=[0, 10], foot=0, top=6, door="seen") | told)
 
 
+def drawn(**told):
+    """A front on a plain house 10 m wide: its remarks, and how far out and how high its corners are."""
+    f.stand, dress.over = lambda *a: 0., lambda *a: (0., 0.)
+    m = Mesh()
+    said = dress.dress(m, dict(kind="home", middle=[0, 0], base=0, roof="b9ada0", parts=[]), dict(dict(a=[-5, 0], b=[5, 0], ends=[0, 10], foot=0, top=6, tall=6, door="seen", wall="ffffff", trim="eeeeee", gables=[]), **told))
+    return [s[0] for s in said], np.concatenate(m.p).reshape(-1, 3)
+
+
 def check():
     got = {k: kinds(openings.check(c)[0]) for k, c in CASES.items()}
     for (home, by), n in got.items():
@@ -66,10 +74,16 @@ def check():
     panes = [t for t, c in zip(np.concatenate(m.p).reshape(-1, 3, 3), np.concatenate(m.c).reshape(-1, 3, 3)) if np.allclose(c, paint(kit.GLASS))]
     assert len(panes) == 2 * 3, len(panes)
     # A shop's awning hangs on the wall, without posts in the sidewalk.
-    shop = dict(CASES["6-5", "G"], ends=[0, 8], foot=0, top=5, roof="flat", gables=[], parts=[["porch", 1, 7, 2.6, 3.2], ["door", 3, 4, 0, 2.2, "112233"]])
+    shop = dict(CASES["6-5", "G"], ends=[0, 8], foot=0, top=5, roof="flat", gables=[], parts=[["porch", 1, 7, 2.6, 3.2], ["door", 3, 4, 0, 2.2, "112233"], ["win", 4.3, 6.8, .5, 2.4]])
     shops = [Mesh(), Mesh()]
     front(shop, shops[0]), front(dict(shop, roof="hip"), shops[1])
     assert sum(map(len, shops[0].p)) < sum(map(len, shops[1].p)), "posts under an awning"
+    # A home with a flat roof has a porch on posts, out to where it ends.
+    _, home = drawn(roof="flat", parts=[["porch", 0, 6, 3, 3.4], ["door", 4, 5, .1, 2.5, "112233"], ["win", 1, 3, 1, 2.6]])
+    assert ((home[:, 2] < .1 * f.TALL / f.SCALE + 1e-9) & (abs(home[:, 1] * 1) > 1.2)).any(), "no posts under a home's porch"
+    assert drawn(parts=[["porch", 2, 7, 3.3, 4.4], ["win", 2.5, 4, 4.6, 5.6]])[0] == ["porch-blind"], "a porch whose door is hidden"
+    low, high = (drawn(parts=[["win", 1, 2, 1, 2.5], ["win", 4, 5, z, z + 1.1]]) for z in (5.4, 6.2))
+    assert low[0] == [] and len(low[1]) > len(high[1]) and high[0] == ["win-high"], "a window across the eaves"
     print("fronts: ok,", sum(many.values()) // len(many), "triangles each,", max(many.values()), "at most")
 
 
