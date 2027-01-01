@@ -35,4 +35,7 @@ with tempfile.TemporaryDirectory() as tmp:
     told = json.loads((queue / "done" / "job.json").read_text())
     (queue / "done" / "job.json").write_text(json.dumps(dict(told, spent=[dict(at=time.time(), by="x", tokens=300000)])))
     assert "300,000 tokens spent" in ask("next", queue, "by=x")
+    ask("run", queue, "tokens=250000")
+    (queue / "done" / "job.json").write_text(json.dumps(dict(told, spent=[dict(at=time.time(), by="x", tokens=None)])))
+    assert "240,000 tokens spent" in ask("next", queue, "by=x"), "a drawing without a count takes what is usual"
 print("queue: ok")

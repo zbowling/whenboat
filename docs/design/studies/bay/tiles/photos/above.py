@@ -27,7 +27,8 @@ def whole(path):
         if "scale" in node:
             turn = 2 * np.arctan2(node["rotation"][1], node["rotation"][3])
             m = np.array([[np.cos(turn), 0, np.sin(turn)], [0, 1, 0], [-np.sin(turn), 0, np.cos(turn)]])
-            p, n = p * node["scale"] @ m.T + node["translation"], n @ m.T
+            p, n = p * node["scale"] @ m.T + node["translation"], n / node["scale"] @ m.T
+            n /= np.linalg.norm(n, axis=1)[:, None]
         for some, a in zip(out, (p, n, c, i + start)):
             some.append(a)
         start += len(p)

@@ -50,7 +50,7 @@ The queue is a folder, and [`plan.py`](plan.py) decides what comes next:
 - Each job has a `priority`. It starts from [`levels.py`](levels.py): 90 on Park and Webster Streets, 85 on a historic register, 75 for public buildings, 40 for large stores and 10 for the
   rest. `plan.py rank` sets another, and 100 goes before all of them. Jobs under way aren't disturbed.
 - `plan.py next` gives an agent the most important free job. A lock lets one agent at a time count and take, so only one can get a job, and a claim ends after two hours.
-- `plan.py run QUEUE tokens=NUMBER` sets a limit for a run. `next` stops when the tokens reported with `submit`, with what a job usually takes for each one under way, would pass it. That is 240,000 until four jobs have a count.
+- `plan.py run QUEUE tokens=NUMBER` sets a limit for a run. `next` stops when the tokens reported with `submit`, with what a job usually takes for each one under way, would pass it. That is 240,000 until four jobs have a count. A drawing handed in without a count takes as much.
 
 [`test_plan.py`](test_plan.py) checks the order, the claims and the limit, and [`test_job.py`](test_job.py) what a drawing may do. Every agent has to see the same folder, so one computer is enough until a second one should take jobs.
 
@@ -78,7 +78,7 @@ Fields of `job.json`, format 1:
 | `spot` | The line for [`spots.json`](../README.md#fixed-spots), written by `submit` |
 | `drawing` | The SHA-256 of the drawing that was looked at and submitted |
 | `priority` | How much it matters, from 0 to 100 |
-| `spent` | The tokens that each drawing took, as its maker reported them |
+| `spent` | The tokens that each drawing took, as its maker reported them, or null |
 | `tall` | How high the starting block is, in metres, for aiming the cuts |
 | `roads`, `neighbors` | What is around it, so that a look needs no map |
 
