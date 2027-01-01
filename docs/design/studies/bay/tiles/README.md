@@ -201,7 +201,7 @@ After a change to a few buildings of a tile, the lots aren't needed. Run `city.m
 the new tile, run `city.mjs` again, and then:
 
 ```bash
-python3 facades.py keep OLD al-12--19   # each wall that didn't move keeps its entry
+python3 facades.py keep OLD al-12--19   # each wall with the place and color it had keeps its entry
 ```
 
 Run `city.mjs` once more to pack it. Walls with a paint of their own, as on landmarks and the homes of `seen/homes.json`, have their windows in the model and get none from the shader.
