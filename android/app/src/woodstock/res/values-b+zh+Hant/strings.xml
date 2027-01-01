@@ -23,7 +23,6 @@
     <string name="trip_pick_no_fix">目前無法找到你的位置。請選擇一個碼頭，Woodstock 下次會再試一次。</string>
     <string name="trip_pick_far">你目前離接駁船很遠。請選擇你會使用的碼頭。</string>
     <string name="trip_pick_footer">你隨時可以用切換按鈕變更。</string>
-    <string name="trip_all_terminals">碼頭</string>
     <string name="trip_pace_footer">你到碼頭的速度。%1$s</string>
     <string name="trip_pace_scales">Woodstock 會依你所在位置調整估算。</string>
     <string name="trip_buffer_spoken">提早抵達碼頭</string>

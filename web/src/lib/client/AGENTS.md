@@ -282,6 +282,11 @@ Up: [web](../../../AGENTS.md)
 
 - [share-sheet.ts](share-sheet.ts): The sheet a rider shares a boat from: the picture, what it says, then the device's own share sheet, or the link and the picture where there is none
 
+### [The terminal picker](../../../../docs/flows/terminal-picker.md)
+
+- [terminal-map.ts](terminal-map.ts): The terminal picker's map: a dot and a name for each ferry terminal, lines where the ferries go, and the rider's own dot, which is only ever drawn here
+- [terminal-sheet.ts](terminal-sheet.ts): The terminal picker: a sheet with a map of the ferry terminals and the list of their names
+
 ### [Time to the terminal: the minutes behind every leave-by](../../../../docs/flows/time-to-terminal.md)
 
 - [location-sheet.ts](location-sheet.ts): The "Turn on location" sheet, opened by a greyed way of getting there and by the link under the route

@@ -11,6 +11,10 @@ shipped alongside.
 
 ### Added
 
+- Picking a terminal now opens a map. It shows every ferry terminal, where you
+  are and where the ferries go, over a list by area that says where each
+  terminal's ferries go. Tap a name, or tap a dot and `Leave from here`. On the
+  web board, iPhone, iPad, Mac and Android.
 - A new first launch, on iPhone, iPad, Mac and Android: pin the ferries you
   ride, with or without alerts, choose what to share, and see what else the app
   can do. Woodstock asks about the shuttle's alerts. `Not now` is on every

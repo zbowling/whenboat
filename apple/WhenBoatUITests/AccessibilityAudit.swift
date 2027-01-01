@@ -456,6 +456,12 @@ enum A11yFindings {
             // parking line hidden, one at a time (iPhone 17 Pro, iOS 27.2).
             return "the audit names no element; every word on the screen is in the accessibility tree"
         }
+        if r.type == "elementDetection", r.element.isEmpty, r.label.isEmpty, r.identifier.isEmpty, r.frame.isEmpty,
+            r.screen.hasPrefix("route-"), !r.screen.contains("-ax5")
+        {
+            // At AX5, where the list has no map over it, nothing is reported.
+            return "the names drawn on the picker's map, which VoiceOver skips: the list has every terminal"
+        }
         if ["contrast", "textClipped"].contains(r.type), let frame = rect(r.frame),
             frame.minY < statusBarBottom || frame.maxY > homeIndicatorTop
         {
@@ -515,7 +521,7 @@ enum A11yFindings {
     /// drawn whole (iPhone 17 Pro, iOS 27.2), by label prefix.
     /// Any other named textClipped issue fails.
     static let drawnWhole: [String: String] = [
-        "Location is off": "the trip picker's `Closest to me` subtitle, drawn whole",
+        "Turn on location to see yourself on the map": "the trip picker's `Closest to me` subtitle, drawn whole",
         "Arrive early at the": "the stepper's label is longer than its visible `Arrive early: 5 min`, drawn whole",
         "Arrive early: ": "the stepper's visible text, drawn whole (wrapping at AX5)",
         "San Francisco Ferry Building": "Settings' terminal row, drawn whole (wrapping at AX5)",

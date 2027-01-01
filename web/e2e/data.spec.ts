@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { blockSnapshot, mockApi, SNAPSHOT_PATH, SNAPSHOT_SIDECAR as sidecar, tuesdayInSnapshot } from "./support/api";
-import { detail, expectDefaultPair, headline, next, openBoard, rowTexts } from "./support/board";
+import { detail, expectDefaultPair, headline, next, openBoard, pickTerminal, rowTexts } from "./support/board";
 import { COMMUTE_PREFS } from "./support/mock-data";
 
 test("offline after load: the board keeps answering from the cache", async ({ page }) => {
@@ -229,8 +229,8 @@ test("share link has only from/to, and no preference ever reaches a URL", async 
   page.on("framenavigated", (f) => seen.push(f.url()));
   const { api } = await openBoard(page, { path: "/" });
   // Set distinctive preferences through the Settings dialog.
-  await page.locator("#from").selectOption("sf-ferry-building");
-  await page.locator("#to").selectOption("alameda-seaplane");
+  await pickTerminal(page, "from", "sf-ferry-building");
+  await pickTerminal(page, "to", "alameda-seaplane");
   await page.locator("#open-settings").click();
   await page.getByLabel("Time to San Francisco Ferry Building").selectOption("30");
   await page.getByLabel("Arrive early at the terminal, minutes").fill("4");
@@ -259,7 +259,7 @@ test("share link has only from/to, and no preference ever reaches a URL", async 
 
 test("settings: reset clears everything stored on this device", async ({ page }) => {
   await openBoard(page, { path: "/?from=sf-ferry-building&to=alameda-seaplane", unset: true });
-  await page.locator("#to").selectOption("oakland"); // writes wb:route
+  await pickTerminal(page, "to", "oakland"); // writes wb:route
   await page.locator("#open-settings").click();
   await page.getByLabel("Arrive early at the terminal, minutes").fill("7"); // saved as it's typed
   await page.locator("#s-done").click();
@@ -299,8 +299,8 @@ test("reset with settings from an earlier build (route counts on): everything go
   // Reopen WhenBoat and view a route.
   await page.goto("/");
   await expect(page.locator("#board")).toHaveAttribute("data-net", "online");
-  await page.locator("#from").selectOption("sf-ferry-building");
-  await page.locator("#to").selectOption("oakland");
+  await pickTerminal(page, "from", "sf-ferry-building");
+  await pickTerminal(page, "to", "oakland");
   await expect(page.locator("#board")).toHaveAttribute("data-state", "ready");
   await expect(headline(page)).toHaveText(/^Departs /);
   await page.waitForTimeout(300);

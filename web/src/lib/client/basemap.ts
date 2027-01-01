@@ -13,13 +13,17 @@ import { isDark } from "./theme";
 
 let protocolAdded = false;
 
+/** The worker and the tile protocol: before the first map is made, which starts its worker at once. */
+export function prepareBasemap() {
+  if (protocolAdded) return;
+  maplibregl.setWorkerUrl(workerUrl);
+  maplibregl.addProtocol("pmtiles", new Protocol().tile);
+  protocolAdded = true;
+}
+
 /** The style for the page's theme; rejects when it can't be fetched. */
 export async function loadBasemapStyle(apiBase: string, signal?: AbortSignal): Promise<StyleSpecification> {
-  if (!protocolAdded) {
-    maplibregl.setWorkerUrl(workerUrl);
-    maplibregl.addProtocol("pmtiles", new Protocol().tile);
-    protocolAdded = true;
-  }
+  prepareBasemap();
   const res = await fetch(`${apiBase}/v1/basemap/style-${isDark() ? "dark" : "light"}.json`, {
     signal: signal ?? null,
   });

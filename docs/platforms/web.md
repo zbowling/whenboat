@@ -692,22 +692,24 @@ changes one end by the engine's `pickStop`
 picking the trip's To as From swaps the trip, and a From with no boat to the
 old To gets the likely destination. A pick replaces
 the look the board recorded by itself in the same visit, never an earlier
-visit's. A look recorded later by the 10 s timer is never `picked`, even under a pick. `Closest to
-me (…)`, the first option of the From picker where location is available,
-names the located terminal, `Not found yet` or `Location is off` in its
-brackets, drops the pick and goes back to automatic; while the browser blocks location for
+visit's. A look recorded later by the 10 s timer is never `picked`, even under a pick. The stops are
+buttons that open `#terminal-sheet` ([the terminal
+picker](../flows/terminal-picker.md); `terminal-sheet.ts`, and
+`terminal-map.ts` with MapLibre, loaded when it opens). `Closest to me`, its
+first row where location is available,
+names the located terminal, `Not found yet` or `Turn on location to see
+yourself on the map` under it, drops the pick and goes back to automatic; while the browser blocks location for
 the site it asks nothing, leaves the switch as it was, and says `Location is
 off for WhenBoat` under the route. Under it, while location has placed the
-rider, the `Near you` group lists the engine's `nearYou` rows (
+rider, `Near you` lists the engine's `nearYou` rows (
 [commute-model.md](../domain/commute-model.md#near-you-the-pickers-closest-terminals)):
 the located terminal or candidates, then the terminals within 30 minutes
 of the fix `nearHold` last acted on, the quickest way there first, at most
 4, and no group when that is one terminal or every terminal listed. `HereState` keeps that fix and the instant it
 was read in memory beside the hold (`nearFix`), never stored, and drops
 nothing else; `HereSession.nearYou(listed)` is empty with the switch off or
-without the grant. `All terminals` then lists every terminal by name, the
-ones under `Near you` included (a terminal can be in both groups; selecting
-either is the same pick). Names only. The address bar never carries a trip
+without the grant. The rider's dot on the map is drawn from that fix on the
+page alone. The address bar never carries a trip
 the engine chose. Each look is recorded with the engine's `recordLook`
 (times rounded as the engine rounds them).
 
@@ -2112,8 +2114,7 @@ follow `docs/design/components.md`; screenshots: `docs/screenshots/web/`.
 - **Route caption.** The FROM label carries the engine's caption verbatim
   plus `· FROM`, so it reads `NEAR YOU · FROM`; an engine word is never
   dropped to shorten it.
-- **Pickers.** The stop names are native `<select>`s under the transit-map
-  labels, with a small `ink2` chevron as the only hint they can be changed.
+- **Pickers.** The stop names are buttons that open the terminal sheet, with a small `ink2` chevron as the only hint they can be changed.
   The name's last word and the chevron are one unbreakable unit, so the
   chevron never sits alone on a line and the filled TO dot lines up with a
   word.

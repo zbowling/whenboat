@@ -6,7 +6,7 @@ import XCTest
 /// goes only to San Francisco, as every Golden Gate Ferry terminal does.
 /// A From that doesn't serve the current To never leaves a pair nobody runs
 /// on screen: the trip chooser fills in a destination that From serves, and
-/// `Going to` lists only those.
+/// `Ferry to` lists only those.
 ///
 ///   xcodebuild test -project WhenBoat.xcodeproj -scheme WhenBoatUITests \
 ///     -destination 'platform=iOS Simulator,name=iPhone 17' -only-testing:WhenBoatUITests/RoutePickerTests
@@ -35,7 +35,9 @@ final class RoutePickerTests: XCTestCase, UITestSupport {
     /// The row with this accessibility identifier, scrolled to.
     private func scrolled(_ app: XCUIApplication, _ identifier: String) -> XCUIElement {
         let row = app.buttons[identifier]
-        for _ in 0..<4 where !(row.exists && row.isHittable) { app.swipeUp() }
+        // The list, not the map above it, which a swipe moves.
+        let list = app.collectionViews["terminal-list"]
+        for _ in 0..<8 where !(row.exists && row.isHittable) { list.swipeUp(velocity: .slow) }
         XCTAssertTrue(row.exists && row.isHittable, "row \(identifier)")
         return row
     }
@@ -60,13 +62,13 @@ final class RoutePickerTests: XCTestCase, UITestSupport {
     /// From a terminal with one destination: To becomes it, and the board is that route.
     func testAFromWithOneDestinationSelectsIt() throws {
         let app = launch()
-        // No pick is live: `Closest to me` is the one selected row (the terminal on screen keeps its checkmark,
-        // but assistive tech hears "selected" once), with why it can't find you as its value.
-        XCTAssertFalse(app.buttons["pick-sf-ferry-building"].isSelected, "selected is said once")
+        // Location is off: the terminal on screen is the one selected row, and `Closest to me` says what it needs.
         let closest = app.buttons["pick-closest"]
-        XCTAssertTrue(closest.isSelected, "automatic is on")
+        XCTAssertTrue(closest.waitForExistence(timeout: 5))
+        XCTAssertFalse(closest.isSelected, "nothing is closest")
         XCTAssertEqual(closest.label, "Closest to me")
-        XCTAssertEqual(closest.value as? String, "Location is off")
+        XCTAssertEqual(closest.value as? String, "Turn on location to see yourself on the map")
+        XCTAssertTrue(scrolled(app, "pick-sf-ferry-building").isSelected)
         attach(app, "route-picker-leaving-from")
         pick(app, "harbor-bay")
         XCTAssertTrue(app.navigationBars["Change your trip"].waitForNonExistence(timeout: 5), "one tap picks and closes")
@@ -85,11 +87,11 @@ final class RoutePickerTests: XCTestCase, UITestSupport {
         pick(app, "oakland")
         XCTAssertTrue(shows(app, "route-from", "Oakland Ferry Terminal"))
         app.buttons["route-to"].tap()
-        XCTAssertTrue(app.navigationBars["Going to"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["Ferry to"].waitForExistence(timeout: 5))
         pick(app, "main-street-alameda")
         XCTAssertTrue(shows(app, "route-to", "Main Street Alameda Ferry Terminal"))
         app.buttons["route-from"].tap()
-        XCTAssertTrue(app.navigationBars["Leaving from"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["Change your trip"].waitForExistence(timeout: 5))
         pick(app, "main-street-alameda")
         XCTAssertTrue(shows(app, "route-from", "Main Street Alameda Ferry Terminal"))
         XCTAssertTrue(shows(app, "route-to", "Oakland Ferry Terminal"), "the trip is swapped, not sent to its likely destination")
@@ -99,11 +101,9 @@ final class RoutePickerTests: XCTestCase, UITestSupport {
     /// terminals"): at Alameda City Hall (a public landmark, an injected
     /// `Demo location` on the bundled timetable and travel table), the
     /// three candidates and then Harbor Bay, the quickest way there first,
-    /// under `Closest to me`, which reads `Not found yet` between them. `All
-    /// terminals` still lists every terminal, those four included. Each row
-    /// has its own identifier (`near-pick-…` under `Near you`), and
-    /// "selected" is said once: `Closest to me` while automatic, then the
-    /// pick, under `Near you` when it is listed there.
+    /// under `Closest to me`, which reads `Not found yet` between them. Each
+    /// terminal is listed once, and "selected" is said once: `Closest to me`
+    /// while automatic, then the pick.
     func testNearYouListsTheClosestTerminalsFirst() throws {
         let app = XCUIApplication()
         app.launchArguments = [
@@ -124,36 +124,45 @@ final class RoutePickerTests: XCTestCase, UITestSupport {
         XCTAssertEqual(closest.value as? String, "Not found yet", "between terminals")
         XCTAssertTrue(closest.isSelected, "automatic is on")
         XCTAssertTrue(app.staticTexts["Near you"].exists)
-        let ids = { (prefix: String) in
-            app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", prefix)).allElementsBoundByIndex.map(\.identifier)
+        let near = ["pick-alameda-bohol-circle", "pick-alameda-seaplane", "pick-main-street-alameda", "pick-harbor-bay"]
+        // Read as it scrolls: a row above the list's edge is no longer there.
+        var ids: [String] = []
+        for _ in 0..<8 where !ids.contains(near[2]) {
+            if !ids.isEmpty { app.collectionViews["terminal-list"].swipeUp(velocity: .slow) }
+            ids += app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'pick-'")).allElementsBoundByIndex.map(\.identifier)
+                .filter { $0 != "pick-closest" && !ids.contains($0) }
         }
-        XCTAssertEqual(
-            ids("near-pick-"),
-            ["near-pick-alameda-bohol-circle", "near-pick-alameda-seaplane", "near-pick-main-street-alameda", "near-pick-harbor-bay"],
-            "Near you, the quickest way there first")
-        XCTAssertEqual(
-            Array(ids("pick-").filter { $0 != "pick-closest" }.prefix(2)), ["pick-alameda-bohol-circle", "pick-alameda-seaplane"],
-            "All terminals lists every terminal again")
+        XCTAssertEqual(Array(ids.prefix(3)), Array(near.prefix(3)), "Near you, the quickest way there first")
         let selected = app.buttons.matching(NSPredicate(format: "selected == true")).allElementsBoundByIndex.map(\.identifier)
             .filter { $0.contains("pick-") }
-        XCTAssertEqual(selected, ["pick-closest"], "selected is said once")
+        XCTAssertTrue(selected.allSatisfy { $0 == "pick-closest" }, "selected is said once: \(selected)")
         attach(app, "route-picker-near-you")
-        // A pick from `Near you` is the one selected row there, never also under `All terminals`.
-        app.buttons["near-pick-main-street-alameda"].tap()
+        pick(app, "main-street-alameda")
         XCTAssertTrue(app.navigationBars["Change your trip"].waitForNonExistence(timeout: 5), "one tap picks and closes")
         XCTAssertTrue(shows(app, "route-from", "Main Street Alameda Ferry Terminal"))
         from.tap()
         XCTAssertTrue(app.navigationBars["Change your trip"].waitForExistence(timeout: 5))
         XCTAssertFalse(closest.isSelected, "the rider's pick is on")
-        XCTAssertTrue(app.buttons["near-pick-main-street-alameda"].isSelected)
-        XCTAssertFalse(scrolled(app, "pick-main-street-alameda").isSelected, "not twice")
-        // By name, where the ids would put Sausalito first.
-        let sausalito = scrolled(app, "pick-sausalito")
-        XCTAssertLessThan(app.buttons["pick-sf-ferry-building"].frame.minY, sausalito.frame.minY)
+        XCTAssertTrue(scrolled(app, "pick-main-street-alameda").isSelected)
+        // Listed once: the rest follow by area.
+        _ = scrolled(app, "pick-sf-ferry-building")
+        XCTAssertLessThanOrEqual(app.buttons.matching(identifier: "pick-main-street-alameda").count, 1)
+    }
+
+    /// `Ferry to` has the map over the ferries from the terminal on screen.
+    func testFerryToHasTheMapAndTheFerriesFromHere() throws {
+        let app = XCUIApplication()
+        app.launchArguments = Self.demo + ["-WBOpen", "route-to"]
+        app.launch()
+        XCTAssertTrue(app.navigationBars["Ferry to"].waitForExistence(timeout: 15))
+        XCTAssertTrue(app.staticTexts["Ferries from San Francisco"].waitForExistence(timeout: 5))
+        // The map is there, above the list.
+        XCTAssertGreaterThan(app.collectionViews["terminal-list"].frame.minY, app.navigationBars["Ferry to"].frame.maxY + 150)
+        attach(app, "route-picker-map-to")
     }
 
     /// From a terminal with several destinations, none of them the current
-    /// To: To becomes one that From serves, and `Going to` offers only those.
+    /// To: To becomes one that From serves, and `Ferry to` offers only those.
     func testAFromWithSeveralDestinationsKeepsARealPair() throws {
         let app = launch()
         pick(app, "oakland")
@@ -161,7 +170,7 @@ final class RoutePickerTests: XCTestCase, UITestSupport {
         XCTAssertFalse(shows(app, "route-to", "Alameda Seaplane"), "Oakland doesn't go to Alameda Seaplane")
         attach(app, "route-picker-several")
         app.buttons["route-to"].tap()
-        XCTAssertTrue(app.navigationBars["Going to"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["Ferry to"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["pick-main-street-alameda"].waitForExistence(timeout: 5))
         XCTAssertFalse(app.buttons["pick-alameda-seaplane"].exists, "only where Oakland's boats go")
         XCTAssertFalse(app.buttons["pick-closest"].exists, "Closest to me is for where you leave from")

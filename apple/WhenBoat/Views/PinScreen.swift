@@ -284,7 +284,7 @@ struct PinScreen: View {
 }
 
 extension DirectionsPoint {
-    fileprivate var coordinate: CLLocationCoordinate2D { CLLocationCoordinate2D(latitude: latitude, longitude: longitude) }
+    var coordinate: CLLocationCoordinate2D { CLLocationCoordinate2D(latitude: latitude, longitude: longitude) }
 }
 
 /// The pin: a round head that narrows to a point on the lower edge of its box, at the middle.

@@ -135,6 +135,10 @@ Up: [web](../../../AGENTS.md)
 
 - [boat-share.ts](boat-share.ts): What a rider shares from Live boats: the words on the picture, the message and the link, and what that link says later
 
+### [The terminal picker](../../../../docs/flows/terminal-picker.md)
+
+- [picker.ts](picker.ts): The terminal picker's sheet: the list's sections, a row's second line, what the map opens on, and which dots and names fit on it
+
 ### [Timetable data: an answer with no signal](../../../../docs/flows/timetable-data.md)
 
 - [board.ts](board.ts): Offline board building: cached day files + optional realtime → DepartureBoard

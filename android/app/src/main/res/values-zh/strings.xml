@@ -31,8 +31,6 @@
     <string name="try_again">重试</string>
     <string name="state_selected">已选择</string>
     <string name="state_not_selected">未选择</string>
-    <string name="pick_from">出发地</string>
-    <string name="pick_to">目的地</string>
     <string name="back">返回</string>
     <string name="remind_title">提醒我出发</string>
     <string name="ferry">渡轮</string>
@@ -191,11 +189,9 @@
     <string name="trip_pick_far">你现在离渡轮很远。请选择你要使用的码头。</string>
     <string name="trip_pick_footer">你随时可以点按航线来更改。</string>
     <string name="trip_closest">离我最近</string>
-    <string name="trip_closest_off">定位已关闭</string>
     <string name="trip_closest_not_found">尚未找到</string>
     <string name="trip_use_estimate">使用 WhenBoat 的估算</string>
     <string name="trip_near_you">你附近</string>
-    <string name="trip_all_terminals">所有码头</string>
     <string name="trip_hint">不是你的行程？点按即可更改。</string>
     <string name="trip_pace">你的速度</string>
     <string name="trip_pace_footer">你到码头的速度。%1$s</string>

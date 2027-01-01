@@ -29,6 +29,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.RoborazziOptions
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.github.takahirom.roborazzi.captureScreenRoboImage
+import dev.whenboat.app.data.DriverDefaults
 import dev.whenboat.app.here.LocationAccess
 import dev.whenboat.app.settings.AppSettings
 import dev.whenboat.app.settings.SettingsSerializer
@@ -36,10 +37,13 @@ import dev.whenboat.app.settings.TripSeed
 import dev.whenboat.app.trips.TripDevice
 import dev.whenboat.app.trips.nearTerminals
 import dev.whenboat.app.trips.setupTerminals
+import dev.whenboat.app.ui.BrowseRoute
 import dev.whenboat.app.ui.LocationUi
 import dev.whenboat.app.ui.MainActions
 import dev.whenboat.app.ui.MainScreen
 import dev.whenboat.app.ui.PickReason
+import dev.whenboat.app.ui.PickerMap
+import dev.whenboat.app.ui.PickerPlace
 import dev.whenboat.app.ui.RoutePicker
 import dev.whenboat.app.ui.RouteStop
 import dev.whenboat.app.ui.SetupActions
@@ -63,6 +67,7 @@ import dev.whenboat.core.engine.TripEntry
 import dev.whenboat.core.engine.TripEstimate
 import dev.whenboat.core.engine.TripPair
 import dev.whenboat.core.engine.parseInstant
+import dev.whenboat.core.engine.tr
 import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import org.junit.Test
@@ -451,12 +456,13 @@ class TripScreenshotTest {
     @Test
     fun closestToMeIsInThePickerWithLocationOff() {
         var chosen = 0
+        val off = tr("en", "picker.seeYou")
         compose.setContent {
             WhenBoatTheme(dark = false, highContrast = false) {
-                RoutePicker(RouteStop.From, Demo.snapshot(), null, {}, {}, onClosest = { chosen++ }, closestValue = "Location is off")
+                RoutePicker(RouteStop.From, Demo.snapshot(), null, {}, {}, onClosest = { chosen++ }, place = PickerPlace(off, on = false))
             }
         }
-        compose.onNodeWithText("Location is off", useUnmergedTree = true).assertExists()
+        compose.onNodeWithText(off, useUnmergedTree = true).assertExists()
         compose.onNodeWithText("Closest to me", useUnmergedTree = true).assertExists()
         compose.onNodeWithText("Closest to me").performClick()
         assertEquals(1, chosen)
@@ -467,19 +473,12 @@ class TripScreenshotTest {
      * shipped timetable and travel table: the FROM picker has `Closest to me`
      * (`Not found yet`: the fix names candidates, not one terminal), then
      * `Near you` with the engine's four rows (:core `nearYou`: Bohol Circle,
-     * Seaplane Lagoon, Main Street, Harbor Bay, quickest first), then `All
-     * terminals`, every one by name, those four included (commute-model.md
-     * "The one-tap override"). Rows are names only.
+     * Seaplane Lagoon, Main Street, Harbor Bay, quickest first), then every
+     * other terminal by area, each listed once (docs/flows/terminal-picker.md).
      */
     @Test
     fun nearYouListsTheClosestTerminalsAtAlamedaCityHall() {
-        val assets = java.io.File(System.getProperty("user.dir"), "src/main/assets")
-        val snapshot =
-            assertNotNull(
-                dev.whenboat.app.data
-                    .BundledTimetable("sfbay") { java.io.File(assets, "timetable/sfbay-snapshot.deflate").inputStream() }
-                    .read { emptySet() },
-            ).toSnapshot()
+        val snapshot = shipped()
         val table =
             assertNotNull(
                 bundledRegion()?.travel(),
@@ -494,46 +493,106 @@ class TripScreenshotTest {
         val ids = here.nearYou(table, dev.whenboat.core.engine.LocationGrant.Precise, snapshot.boardingTerminals.map { it.id })
         assertEquals(listOf("alameda-bohol-circle", "alameda-seaplane", "main-street-alameda", "harbor-bay"), ids)
         val near = snapshot.nearTerminals(ids)
-        val notFound = ApplicationProvider.getApplicationContext<android.content.Context>().getString(R.string.trip_closest_not_found)
+        val driver = DriverDefaults.of(table)
+        // The basemap needs a graphics chip: here the same dots and names stand on open water.
+        val map =
+            PickerMap(
+                driver.points(snapshot.boardingTerminals.map { it.id }),
+                CITY_HALL_LAT to CITY_HALL_LON,
+            ) { ui, look, _, modifier -> MapOnWater(ui, look, modifier) }
+        val place = PickerPlace("Not found yet", near)
         compose.setContent {
             WhenBoatTheme(dark = false, highContrast = false) {
-                RoutePicker(RouteStop.From, snapshot, null, {}, {}, onClosest = {}, closestValue = notFound, near = near)
+                RoutePicker(RouteStop.From, snapshot, null, {}, {}, onClosest = {}, place = place, map = map)
             }
         }
         compose.onNodeWithText("NEAR YOU").assertExists()
-        compose.onNodeWithText("ALL TERMINALS").assertExists()
-        compose.onNodeWithText("Not found yet", useUnmergedTree = true).assertExists()
-        val rows =
-            compose
-                .onAllNodes(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.RadioButton))
-                .fetchSemanticsNodes()
-                .map { n -> n.config[SemanticsProperties.Text].joinToString { it.text } }
-        assertEquals(near.map { it.name } + snapshot.boardingTerminals.map { it.name }, rows)
-        assertTrue(near.all { it in snapshot.boardingTerminals }, "All terminals lists the near ones too")
+        val rows = pickerRows()
+        assertEquals(listOf("Closest to me") + near.map { it.name }, rows.take(5))
+        assertEquals(snapshot.boardingTerminals.map { it.name }.sorted(), rows.drop(1).sorted(), "each terminal once")
         captureScreenRoboImage("src/test/screenshots/trip_picker_near_you.png", roborazziOptions = options)
     }
 
-    /**
-     * Nothing located (location off, or no fix yet): no `Near you`, and every
-     * terminal by name under `All terminals`, which is always there, as on
-     * Apple (commute-model.md "The one-tap override").
-     */
+    /** The shipped timetable, read for its terminals. */
+    private fun shipped(): dev.whenboat.app.data.TimetableSnapshot {
+        val assets = java.io.File(System.getProperty("user.dir"), "src/main/assets")
+        return assertNotNull(
+            dev.whenboat.app.data
+                .BundledTimetable("sfbay") { java.io.File(assets, "timetable/sfbay-snapshot.deflate").inputStream() }
+                .read { emptySet() },
+        ).toSnapshot()
+    }
+
+    private fun pickerRows() =
+        compose
+            .onAllNodes(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.RadioButton))
+            .fetchSemanticsNodes()
+            .map { n ->
+                n.config[SemanticsProperties.Text]
+                    .first()
+                    .text
+            }
+
+    /** TO: the ferries from FROM, lines on the map, and the terminals with no ferry from there in gray. */
     @Test
-    fun withoutCandidatesThePickerIsAllTerminals() {
+    fun whereToShowsTheFerriesFromHere() {
+        val snapshot = shipped()
+        val picked = mutableListOf<String>()
+        var tap: (List<String>) -> Unit = {}
+        val map =
+            PickerMap(
+                assertNotNull(bundledRegion()?.travel()).let { DriverDefaults.of(it) }.points(snapshot.boardingTerminals.map { it.id }),
+                null,
+            ) {
+                ui,
+                look,
+                events,
+                modifier,
+                ->
+                tap = events.onTap
+                MapOnWater(ui, look, modifier)
+            }
+        compose.setContent {
+            WhenBoatTheme(dark = true, highContrast = false) {
+                RoutePicker(RouteStop.To, snapshot, BrowseRoute("sf-ferry-building", "oakland"), { picked += it }, {}, map = map)
+            }
+        }
+        assertEquals(snapshot.destinationsFrom("sf-ferry-building").map { it.name }.sorted(), pickerRows().sorted())
+        // A dot says what it is, and only a terminal with a ferry from here can be picked.
+        val none =
+            snapshot.boardingTerminals.first { t ->
+                t.id != "sf-ferry-building" && t !in snapshot.destinationsFrom("sf-ferry-building")
+            }
+        tap(listOf(none.id))
+        compose.waitForIdle()
+        compose.onNodeWithText("No ferry here from San Francisco").assertExists()
+        compose.onNodeWithText("Go here").assertDoesNotExist()
+        val other = snapshot.destinationsFrom("sf-ferry-building").first { it.id != "oakland" }
+        tap(listOf(other.id))
+        compose.waitForIdle()
+        captureScreenRoboImage("src/test/screenshots/trip_picker_to.png", roborazziOptions = options)
+        compose.onNodeWithText("Go here").performClick()
+        assertEquals(listOf(other.id), picked)
+    }
+
+    /** Nothing located, and no map: no `Near you`, every terminal by area, and a word about the map. */
+    @Test
+    fun withoutCandidatesThePickerListsEveryTerminal() {
         val snapshot = Demo.snapshot()
+        var fail = {}
+        val map =
+            PickerMap(mapOf("oakland" to (37.795 to -122.28)), null) { _, _, events, _ -> fail = events.onFail }
         compose.setContent {
             WhenBoatTheme(dark = false, highContrast = false) {
-                RoutePicker(RouteStop.From, snapshot, null, {}, {}, onClosest = {}, closestValue = "Location is off")
+                RoutePicker(RouteStop.From, snapshot, null, {}, {}, map = map)
             }
         }
         compose.onNodeWithText("NEAR YOU").assertDoesNotExist()
-        compose.onNodeWithText("ALL TERMINALS").assertExists()
-        val rows =
-            compose
-                .onAllNodes(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.RadioButton))
-                .fetchSemanticsNodes()
-                .map { n -> n.config[SemanticsProperties.Text].joinToString { it.text } }
-        assertEquals(snapshot.boardingTerminals.map { it.name }, rows)
+        compose.onNodeWithText("SAN FRANCISCO").assertExists()
+        assertEquals(snapshot.boardingTerminals.map { it.name }.sorted(), pickerRows().sorted())
+        fail()
+        compose.waitForIdle()
+        compose.onNodeWithText(tr("en", "picker.mapOff")).assertExists()
     }
 
     /** The ask at 200% text on a small phone: `Continue` stays pinned at the bottom. */

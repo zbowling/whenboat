@@ -89,6 +89,8 @@ import dev.whenboat.app.ui.LocationSheetActions
 import dev.whenboat.app.ui.MainActions
 import dev.whenboat.app.ui.MainTabBar
 import dev.whenboat.app.ui.NewsSheet
+import dev.whenboat.app.ui.PickerMap
+import dev.whenboat.app.ui.PickerPlace
 import dev.whenboat.app.ui.PinDialog
 import dev.whenboat.app.ui.PinMap
 import dev.whenboat.app.ui.PinUi
@@ -106,6 +108,7 @@ import dev.whenboat.app.ui.TAB_LIVE
 import dev.whenboat.app.ui.TAB_NEXT
 import dev.whenboat.app.ui.TAB_SETTINGS
 import dev.whenboat.app.ui.TerminalChoice
+import dev.whenboat.app.ui.TerminalMap
 import dev.whenboat.app.ui.TimetableScreen
 import dev.whenboat.app.ui.TimetableUiState
 import dev.whenboat.app.ui.TrackMotion
@@ -148,6 +151,7 @@ import dev.whenboat.core.engine.SharedFeature
 import dev.whenboat.core.engine.SharingAction
 import dev.whenboat.core.engine.SharingAsk
 import dev.whenboat.core.engine.parseInstant
+import dev.whenboat.core.engine.tr
 import dev.whenboat.core.engine.welcomeText
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -954,6 +958,7 @@ private fun Root(vm: AppViewModel) {
     LaunchedEffect(trip) { if (trip != null) vm.showRoutePicker(null) }
     routePicker?.let { stop ->
         val shown = main?.route?.let { BrowseRoute(it.from.id, it.to.id) }
+        val closest = if (tripsInputs.locationOn) vm.trips.closestTerminal() else null
         RoutePicker(
             stop,
             snapshot = snapshot,
@@ -976,9 +981,6 @@ private fun Root(vm: AppViewModel) {
                     onPin = { vm.welcome.pin(listOf(it)) },
                     onUnpin = vm.welcome::unpin,
                 ),
-            // `Near you`: the engine's nearYou (the closest terminals, quickest first, at most 4), in its order.
-            near = remember(snapshot, nearIds) { snapshot.nearTerminals(nearIds) },
-            automatic = tripChoice?.source != dev.whenboat.core.engine.TripSource.Pick,
             // The commute model: `Closest to me` is always the way back to automatic. It clears a pick, and with
             // location off (refused, or `Only this time` lapsed) it is the rider's tap that may ask again.
             onClosest =
@@ -1000,18 +1002,25 @@ private fun Root(vm: AppViewModel) {
                     vm.trips.pick(null)
                     vm.showRoutePicker(null)
                 },
-            // As on Apple: the located terminal's name, else `Not found yet`, else `Location is off`.
-            closestValue =
-                when {
-                    !tripsInputs.locationOn -> {
-                        stringResource(R.string.trip_closest_off)
-                    }
-
-                    else -> {
-                        vm.trips.closestTerminal()?.let { id -> snapshot.terminal(id)?.name }
-                            ?: stringResource(R.string.trip_closest_not_found)
-                    }
-                },
+            place =
+                PickerPlace(
+                    // The located terminal's name, else `Not found yet`, else what location is for.
+                    value =
+                        when {
+                            !tripsInputs.locationOn -> tr(rememberEngineLanguage(), "picker.seeYou")
+                            else -> closest?.let { id -> snapshot.terminal(id)?.name } ?: stringResource(R.string.trip_closest_not_found)
+                        },
+                    near = remember(snapshot, nearIds) { snapshot.nearTerminals(nearIds) },
+                    closest = closest,
+                    on = tripsInputs.locationOn,
+                    automatic = tripChoice?.source != dev.whenboat.core.engine.TripSource.Pick,
+                ),
+            map =
+                PickerMap(
+                    points = remember(snapshot, driver) { driver.points(snapshot.boardingTerminals.map { it.id }) },
+                    // The answer's last fix, on this map only.
+                    you = remember(nearIds, tripsInputs.locationOn) { vm.recentPlace() },
+                ) { ui, look, events, modifier -> TerminalMap(ui, look, events, loadStyle, modifier) },
         )
     }
     // Once, after the move from commutes: what was kept and what wasn't, in the words Apple and the web board use.

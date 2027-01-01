@@ -6,7 +6,7 @@
 import { expect, type Page, test } from "@playwright/test";
 import { fileURLToPath } from "node:url";
 import { blockSnapshot, mockApi } from "./support/api";
-import { headline, openBoard as openPage, openTimetable, type OpenOptions } from "./support/board";
+import { headline, openBoard as openPage, openTimetable, pickTerminal, type OpenOptions } from "./support/board";
 import {
   answerFix,
   FAR_SHORE,
@@ -529,7 +529,7 @@ async function larkspur(page: Page, at: string) {
   await page.setViewportSize({ width: 320, height: 700 });
   await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
   await openBoard(page, { path: "/?from=sf-ferry-building&to=oakland", at, mock: { world: twoOperators } });
-  await page.locator("#to").selectOption("larkspur");
+  await pickTerminal(page, "to", "larkspur");
   await expect(page.locator("#to-name")).toHaveText("Larkspur");
 }
 

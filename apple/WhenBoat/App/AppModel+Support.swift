@@ -16,7 +16,7 @@ import UIKit
 extension AppModel {
     enum Sheet: Identifiable, Hashable {
         case timetable, settings, route, notices
-        /// The picker sheet on a stop: `Leaving from`, `Going to`.
+        /// The picker sheet on a stop: `Ferry from`, `Ferry to`.
         case pickFrom, pickTo
         case reminder(sailingId: String)
         /// Both ends of the trip (docs/design/arrive-by.md): `Leaving from` and `Arrive by`.
@@ -24,6 +24,7 @@ extension AppModel {
         /// `Turn on location` (`LocationSheet`).
         case turnOnLocation(LocationReason)
         var id: String { "\(self)" }
+        var isPicker: Bool { [.route, .pickFrom, .pickTo].contains(self) }
         /// The boat a reminder sheet is for.
         var sailingId: String? { if case .reminder(let id) = self { id } else { nil } }
     }

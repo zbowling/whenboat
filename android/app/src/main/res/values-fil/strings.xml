@@ -31,8 +31,6 @@
     <string name="try_again">Subukan ulit</string>
     <string name="state_selected">Napili</string>
     <string name="state_not_selected">Hindi napili</string>
-    <string name="pick_from">Aalis mula sa</string>
-    <string name="pick_to">Papunta sa</string>
     <string name="back">Bumalik</string>
     <string name="remind_title">Paalalahanan akong umalis</string>
     <string name="ferry">Ferry</string>
@@ -192,11 +190,9 @@
     <string name="trip_pick_far">Malayo ka sa ferry ngayon. Piliin ang terminal na gagamitin mo.</string>
     <string name="trip_pick_footer">Mapapalitan mo ito anumang oras sa pag-tap sa ruta.</string>
     <string name="trip_closest">Pinakamalapit sa akin</string>
-    <string name="trip_closest_off">Naka-off ang lokasyon</string>
     <string name="trip_closest_not_found">Hindi pa nahahanap</string>
     <string name="trip_use_estimate">Gamitin ang tantiya ng WhenBoat</string>
     <string name="trip_near_you">Malapit sa iyo</string>
-    <string name="trip_all_terminals">Lahat ng terminal</string>
     <string name="trip_hint">Hindi ito ang biyahe mo? I-tap para palitan.</string>
     <string name="trip_pace">Ang bilis mo</string>
     <string name="trip_pace_footer">Gaano ka kabilis makarating sa terminal. %1$s</string>

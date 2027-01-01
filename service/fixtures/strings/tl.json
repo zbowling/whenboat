@@ -766,7 +766,27 @@
     "ends.nearest": "Pinakamalapit na numero",
     "ends.checkPin": "Malapit, pero hindi eksakto. Ilipat ang pin sa tamang lugar.",
     "ends.noMatch": "Walang nahanap. Subukan ang kalye at lungsod, o i-tap ang mapa.",
-    "ends.searchDown": "Hindi gumagana ang paghahanap ngayon. I-tap na lang ang mapa."
+    "ends.searchDown": "Hindi gumagana ang paghahanap ngayon. I-tap na lang ang mapa.",
+    "picker.from": "Ferry mula sa",
+    "picker.to": "Ferry papunta sa",
+    "picker.area.sf": "San Francisco",
+    "picker.area.east": "Alameda at Oakland",
+    "picker.area.marin": "Marin",
+    "picker.area.north": "North Bay at Richmond",
+    "picker.area.more": "Iba pang terminal",
+    "picker.goes": "Mga ferry papunta sa {names}",
+    "picker.goesMany": "Mga ferry papunta sa {n} terminal",
+    "picker.fromHere": "Mga ferry mula sa {name}",
+    "picker.noFerry": "Walang ferry papunta rito mula sa {name}",
+    "picker.leaveHere": "Umalis mula rito",
+    "picker.goHere": "Pumunta rito",
+    "picker.wholeBay": "Buong Bay",
+    "picker.nearMe": "Malapit sa akin",
+    "picker.you": "Ikaw",
+    "picker.seeYou": "I-on ang lokasyon para makita ang sarili mo sa mapa",
+    "picker.count": "{n} terminal",
+    "picker.map": "Mapa ng mga terminal ng ferry",
+    "picker.mapOff": "Hindi na-load ang mapa. Pumili ng terminal sa listahan."
   },
   "forms": {}
 }

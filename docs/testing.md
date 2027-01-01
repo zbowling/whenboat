@@ -789,6 +789,11 @@ were not re-rendered.
 
 ## Needs a runner or a human (not verified yet)
 
+- **The terminal picker's map.** Tests cover the list, the words, where the
+  dots and names go, and the map on the web board. Not checked on a real
+  phone: dragging and pinching the map inside the sheet, the rider's dot
+  outdoors, and the map coming back after the connection does.
+
 - **Small moves.** Watched on an iPhone simulator, in rendered Android
   frames and in Chromium; `MovesTest` (Android) and `moves.spec.ts` (web)
   pin them. Not watched on a real phone, an emulator, iPad, the Mac window,

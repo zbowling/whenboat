@@ -31,8 +31,6 @@
     <string name="try_again">Reintentar</string>
     <string name="state_selected">Seleccionada</string>
     <string name="state_not_selected">No seleccionada</string>
-    <string name="pick_from">¿De dónde sales?</string>
-    <string name="pick_to">¿A dónde vas?</string>
     <string name="back">Atrás</string>
     <string name="remind_title">Recuérdame salir</string>
     <string name="ferry">Ferry</string>
@@ -193,11 +191,9 @@
     <string name="trip_pick_far">Ahora estás lejos del ferry. Elige la terminal que vas a usar.</string>
     <string name="trip_pick_footer">Puedes cambiarlo cuando quieras tocando la ruta.</string>
     <string name="trip_closest">Más cerca de mí</string>
-    <string name="trip_closest_off">La ubicación está desactivada</string>
     <string name="trip_closest_not_found">Aún no se encontró</string>
     <string name="trip_use_estimate">Usar la estimación de WhenBoat</string>
     <string name="trip_near_you">Cerca de ti</string>
-    <string name="trip_all_terminals">Todas las terminales</string>
     <string name="trip_hint">¿No es tu destino? Toca para cambiarlo.</string>
     <string name="trip_pace">Tu ritmo</string>
     <string name="trip_pace_footer">Qué tan rápido llegas a la terminal. %1$s</string>

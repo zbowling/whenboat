@@ -1,0 +1,112 @@
+// The terminal picker (docs/flows/terminal-picker.md): the sheet, its map's
+// dots, and what it asks the API for.
+import AxeBuilder from "@axe-core/playwright";
+import { expect, type Page, test } from "@playwright/test";
+import { expectStop, openBoard, openPicker, pickTerminal } from "./support/board";
+import { answerFix, CITY_HALL, seedStorage, serveNearSlice, stubGeolocation, tripStorage } from "./support/geo";
+
+const sheet = (page: Page) => page.locator("#terminal-sheet");
+const row = (page: Page, id: string) => page.locator(`#terminal-list [data-terminal="${id}"]`);
+const dot = (page: Page, name: string) => page.locator(".terminal-dot").filter({ hasText: name });
+
+/** An empty basemap: the dots stand on plain water. */
+async function serveBasemap(page: Page) {
+  await page.route("**/v1/basemap/style-*.json", (route) =>
+    route.fulfill({
+      headers: { "access-control-allow-origin": "*" },
+      json: { version: 8, sources: {}, layers: [{ id: "background", type: "background" }] },
+    }),
+  );
+}
+
+test("each row says where the ferries go, and the terminal on screen is marked", async ({ page }) => {
+  const { problems } = await openBoard(page);
+  await openPicker(page, "from");
+  await expect(page.locator("#terminal-title")).toHaveText("Ferry from");
+  await expect(row(page, "sf-ferry-building")).toHaveAttribute("aria-pressed", "true");
+  await expect(row(page, "sf-ferry-building")).toContainText(
+    "Ferries to Alameda Seaplane, Main Street Alameda and Oakland",
+  );
+  await expect(row(page, "")).toContainText("Turn on location to see yourself on the map");
+  await page.keyboard.press("Escape");
+  await expect(sheet(page)).toBeHidden();
+  await expect(page.locator("#from")).toBeFocused();
+  expect(problems).toEqual([]);
+});
+
+test("a dot says what it is, and its button picks it", async ({ page }) => {
+  await openBoard(page);
+  await serveBasemap(page);
+  await openPicker(page, "from");
+  await expect(page.locator("#terminal-off")).toBeHidden();
+  // Two terminals too close for a finger are one dot, which zooms in.
+  await dot(page, "Mare Island and Vallejo").click();
+  await page.clock.runFor(1_000);
+  await dot(page, "Vallejo").and(page.locator(":not(.many)")).click();
+  await expect(page.locator("#terminal-card h3")).toHaveText("Vallejo Ferry Terminal");
+  await expect(page.locator("#terminal-card button")).toBeFocused();
+  await expectStop(page, "from", "sf-ferry-building");
+  await page.locator("#terminal-card button").click();
+  await expect(sheet(page)).toBeHidden();
+});
+
+test("going to: only where the ferries go, and a gray dot says there is none", async ({ page }) => {
+  await openBoard(page);
+  await serveBasemap(page);
+  await openPicker(page, "to");
+  await expect(page.locator("#terminal-title")).toHaveText("Ferry to");
+  await expect(page.locator("#terminal-list .group-h")).toHaveText("Ferries from San Francisco");
+  await expect(page.locator("#terminal-list .terminal-row")).toHaveCount(3);
+  await dot(page, "Treasure Island").click();
+  await expect(page.locator("#terminal-card")).toContainText("No ferry here from San Francisco");
+  await expect(page.locator("#terminal-card button")).toHaveCount(0);
+  await page.locator("#terminal-sheet [data-close]").click();
+  await pickTerminal(page, "to", "oakland");
+  await expectStop(page, "to", "oakland");
+});
+
+test("with no map the list still works", async ({ page }) => {
+  await openBoard(page);
+  await page.route("**/v1/basemap/**", (route) => route.abort());
+  await openPicker(page, "from");
+  await expect(page.locator("#terminal-off")).toBeVisible();
+  await row(page, "oakland").click();
+  await expectStop(page, "from", "oakland");
+});
+
+test("near the rider: their dot and the close terminals, and no request holds the position", async ({ page }) => {
+  await stubGeolocation(page, { state: "granted" });
+  await serveNearSlice(page, "alamedaCityHall");
+  await seedStorage(page, tripStorage());
+  await openBoard(page);
+  await answerFix(page, CITY_HALL);
+  await serveBasemap(page);
+  const asked: string[] = [];
+  page.on("request", (r) => asked.push(r.url()));
+  await openPicker(page, "from");
+  await expect(page.locator(".terminal-you")).toBeVisible();
+  await expect(dot(page, "Harbor Bay")).toBeVisible();
+  const view = page.locator("#terminal-view");
+  await expect(view).toHaveText("Whole Bay");
+  await view.click();
+  await page.clock.runFor(1_000);
+  await expect(dot(page, "Larkspur")).toBeVisible();
+  await expect(view).toHaveText("Near me");
+  for (const url of asked) expect(url).not.toMatch(/37\.?765|122\.?242/);
+});
+
+for (const scheme of ["light", "dark"] as const)
+  test(`the picker passes axe: ${scheme}`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme: scheme });
+    await openBoard(page);
+    await serveBasemap(page);
+    for (const stop of ["from", "to"] as const) {
+      await openPicker(page, stop);
+      await expect(page.locator(".terminal-dot").first()).toBeVisible();
+      // axe works with timers: the paused clock has to run.
+      await page.clock.resume();
+      const found = await new AxeBuilder({ page }).include("#terminal-sheet").analyze();
+      expect(found.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join()}`)).toEqual([]);
+      await page.locator("#terminal-sheet [data-close]").click();
+    }
+  });

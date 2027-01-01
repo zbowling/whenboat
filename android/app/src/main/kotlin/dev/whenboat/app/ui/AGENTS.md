@@ -161,7 +161,6 @@ Up: [android](../../../../../../../../AGENTS.md)
 
 - [CarryOverNote.kt](CarryOverNote.kt): The one-time note after the move from commutes: what was kept and what wasn't
 - [JourneyModel.kt](JourneyModel.kt): The journey line in the main screen's model: `You · 0.6 mi away · 15 min walk` above FROM
-- [RoutePicker.kt](RoutePicker.kt): The FROM and TO pickers
 - [TripController.kt](TripController.kt): The commute model on the main screen: which trip shows (the engine's chooseTrip, from the held terminal, the pick and the trip memory), the first-run ask and…
 - [TripMemoryScreen.kt](TripMemoryScreen.kt): `Trips WhenBoat remembers`: the page Settings' row opens, in both products, as on iPhone
 - [TripSettings.kt](TripSettings.kt): `Your timing` with the commute model: the pace, the buffer, how the rider gets there, their own time where there is no estimate, the location switch, and the…
@@ -214,6 +213,14 @@ Up: [android](../../../../../../../../AGENTS.md)
 ### [Helping improve WhenBoat: what a rider can share](../../../../../../../../../docs/flows/sharing.md)
 
 - [SharingScreen.kt](SharingScreen.kt): `Help improve WhenBoat?`: the full screen with the three choices, its page of switches, and the same choices in Settings
+
+### [The terminal picker](../../../../../../../../../docs/flows/terminal-picker.md)
+
+- [QuietStyle.kt](QuietStyle.kt): The basemap's style in quiet colors for the terminal picker's map: land and water, with no names of its own until the streets show
+- [RoutePicker.kt](RoutePicker.kt): The terminal picker: a sheet with a map of the ferry terminals and the list of their names
+- [TerminalDots.kt](TerminalDots.kt): The dots, names and ferry lines over the terminal picker's map, and the rider's own dot, which is only ever drawn here
+- [TerminalMap.kt](TerminalMap.kt): The terminal picker's map: the Live boats 2D basemap in quiet colors, under the dots of TerminalDots.kt
+- [TerminalMapLayout.kt](TerminalMapLayout.kt): Where each dot and name goes on the terminal picker's map: which terminals share a dot, and what it is called
 
 ### [Timetable data: an answer with no signal](../../../../../../../../../docs/flows/timetable-data.md)
 

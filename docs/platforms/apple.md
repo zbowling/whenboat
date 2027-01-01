@@ -1328,8 +1328,8 @@ a simulator.
   once per visit; a rider's own pick, a new visit and a clock rule post
   none (`locationIsAnnouncedOncePerVisit`).
 - **A pick always wins.** The flip, a tap on either stop (`TripPickerSheet`:
-  `Leaving from` with `Closest to me`, `Near you` and `All terminals`, or
-  `Going to`), a `whenboat://board` link and Woodstock's switch all go
+  [the terminal picker](../flows/terminal-picker.md), `Change your trip` or
+  `Ferry to`), a `whenboat://board` link and Woodstock's switch all go
   through `AppModel.pickTrip` (`TripChooser.pick`), which stores the pick
   in the device file and records a picked look. So does a tapped leave
   alert or Live Activity (`openSailing`: the spec counts a notification for
@@ -1339,7 +1339,7 @@ a simulator.
   renews its `lastShownAt` once, on its first draw, so it stays while the rider keeps coming back
   and lapses two hours after the last visit that showed it; a recompute
   off screen never renews it (`aPickShownAgainStaysPastTwoHoursFromTheTap`).
-  `Closest to me` clears it and is the selected row while no pick is live;
+  `Closest to me` clears it and is the selected row while no pick is live and location is on;
   after Don't Allow (or with Location Services off) it opens the app's page
   in the Settings app, as Settings' `Open Settings` does, and leaves the
   stored wish alone; with location on it takes a fix now. A reminder alternative shows its pair for a moment
@@ -1350,16 +1350,16 @@ a simulator.
   lists `HereController.nearYou(listed:)`, the engine's `Travel.nearYou`:
   the located terminal or candidates, then the terminals within 30 minutes
   of the fix `nearHold` last acted on, the quickest way there first, at
-  most 4, and no group when that is one terminal or every terminal `All
-  terminals` lists. VoiceOver hears "selected" once: `Closest to me` while
-  automatic, else the FROM under `Near you` (`near-pick-<id>`) when it is
-  there, else under `All terminals` (`pick-<id>`); the checkmarks stay on
-  every row of the current terminal. The controller keeps
+  most 4, and no group when that is one terminal or every terminal listed.
+  Each terminal is listed once (`pick-<id>`), and one row is selected. The
+  map is MapKit, with the dots and names placed by `TerminalMapLayout`, and
+  hidden from VoiceOver. Its lines are a `Canvas` over the map, because on an
+  iPhone MapKit draws a `MapPolyline` more than twice as wide as asked. On the
+  Mac the map stays light in dark mode, and the lines take its look. The controller keeps
   that fix and the instant it was read in memory beside the hold
   (`nearFix`): dropped with the switch, a grant that is no longer precise,
-  and Reset, never stored. Empty on the Mac (no location). `All terminals`
-  lists every terminal with a destination by name (`TerminalChoice.byName`),
-  the ones under `Near you` included. Names only. Woodstock has no picker (its
+  and Reset, never stored. Empty on the Mac (no location), whose picker has no
+  `Closest to me` and no dot for the rider. Woodstock has no picker (its
   switch), so no `Near you` either; its two docks would be every terminal
   listed (`bohol-circle-gate-woodstock`). Tests: `NearFixtureTests.nearYou`,
   `HereNearYouTests`, `RoutePickerTests.testNearYouListsTheClosestTerminalsFirst`.
@@ -2544,8 +2544,8 @@ instant and passes on any argument after the simulator's name.
 
 `-WBOpen` takes:
 
-- a sheet: `timetable`, `reminder` (the answer's boat), `route` (the `Leaving
-  from` picker), `route-to` (`Going to`), `leaving-from` and `arrive-by` (the
+- a sheet: `timetable`, `reminder` (the answer's boat), `route` (the terminal
+  picker on FROM), `route-to` (on TO), `leaving-from` and `arrive-by` (the
   [two ends](#both-ends-of-the-trip)), `location` (the sheet that asks to turn
   location on) or `notices` (the advisory list);
 - a tab: `live` (Live boats), or `settings` on iPhone and iPad;

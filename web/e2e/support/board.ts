@@ -64,6 +64,26 @@ export async function openBoard(page: Page, o: OpenOptions = {}): Promise<Opened
  */
 export const ARRIVE_EARLY_0 = { schema: 9, bufferMinutes: 0 } as const;
 
+/** A stop's button. Its left end: the directions link covers the middle of a short name's. */
+const LEFT = { position: { x: 24, y: 20 } };
+
+/** Opens the terminal picker on a stop. */
+export async function openPicker(page: Page, stop: "from" | "to") {
+  await page.locator(`#${stop}`).click(LEFT);
+  await expect(page.locator("#terminal-sheet")).toBeVisible();
+}
+
+/** Picks a terminal by its name in the picker's list; `null` is `Closest to me`. */
+export async function pickTerminal(page: Page, stop: "from" | "to", id: string | null) {
+  await openPicker(page, stop);
+  await page.locator(`#terminal-list [data-terminal="${id ?? ""}"]`).click();
+  await expect(page.locator("#terminal-sheet")).toBeHidden();
+}
+
+/** The terminal a stop shows. */
+export const expectStop = (page: Page, stop: "from" | "to", id: string) =>
+  expect(page.locator(`#${stop}`)).toHaveAttribute("value", id);
+
 export const headline = (page: Page) => page.locator("#headline");
 
 /**
@@ -73,8 +93,8 @@ export const headline = (page: Page) => page.locator("#headline");
  * doesn't serve Alameda Seaplane from San Francisco.
  */
 export async function expectDefaultPair(page: Page, to: string | null = "alameda-seaplane") {
-  await expect(page.locator("#from")).toHaveValue("sf-ferry-building");
-  if (to) await expect(page.locator("#to")).toHaveValue(to);
+  await expectStop(page, "from", "sf-ferry-building");
+  if (to) await expectStop(page, "to", to);
   await expect(page.locator("#caption-text")).toHaveText("");
   await expect(headline(page)).not.toHaveText("Choose your route");
 }

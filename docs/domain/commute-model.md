@@ -232,20 +232,23 @@ One list, in the app's design:
 ### The one-tap override
 
 - **Flip** (the round button, one tap): swaps FROM and TO.
-- **Tap a stop** (FROM or TO): a picker sheet opens on that stop. One tap
-  picks and closes. UI labels, owner copy:
+- **Tap a stop** (FROM or TO): a sheet opens on that stop, with a map of the
+  terminals and the list of their names ([the terminal
+  picker](../flows/terminal-picker.md)). One tap on a name picks and closes.
+  The words are the engine's (`picker.*`), but for `Closest to me` and `Near
+  you`:
 
   | Part | Label |
   |---|---|
-  | Title | `Leaving from` on FROM, `Going to` on TO |
-  | First row (FROM only) | `Closest to me`, with the located terminal's name under it when there is one |
+  | Title | `Ferry from` on FROM, `Ferry to` on TO. In WhenBoat's apps FROM's title is `Change your trip`, with `Your ferries` first and `Ferry from` as the next heading |
+  | First row (FROM only) | `Closest to me`, with the located terminal's name under it, `Not found yet`, or `Turn on location to see yourself on the map` |
   | First section, FROM only, while location has placed the rider | `Near you`: up to 4 terminals the rider could start from, the quickest way there first, none when that is one terminal ([Near you](#near-you-the-pickers-closest-terminals)) |
-  | The rest | `All terminals`: every terminal, by name, the ones under `Near you` included; on TO, only terminals with service from FROM |
+  | The rest | Every other terminal, by area; on TO, only terminals with service from FROM |
 
-  **Rows are names only.** The picker never shows minutes, a distance or a
-  way of getting there beside a terminal: that would be a second set of
-  numbers derived from location, with no rule for firmness or pace behind
-  them. The time to the trip's FROM is shown in the footnote and on
+  **Rows never show minutes, a distance or a way of getting there.** That
+  would be a second set of numbers derived from location, with no rule for
+  firmness or pace behind them. A row's second line says only where the
+  ferries go. The time to the trip's FROM is shown in the footnote and on
   [the journey line](#the-journey-line)
   above FROM, which repeats the footnote's own number beside an exact
   straight-line distance.
@@ -311,17 +314,13 @@ one `Closest to me` already shows. The rows are ordered by the time to get there
 - **The rows**: held, then reach, each terminal once, only terminals the
   picker lists, **at most 4**. No group when that is **one terminal** (the
   one `Closest to me` already names) or every terminal the picker lists
-  (it would repeat `All terminals`; Woodstock's two docks).
-- Names only, as every row of the picker. It changes no trip, hold,
-  answer, leave time or string: `chooseTrip`, `nearHold` and the candidates
-  are as they were.
-- **Said once.** On Apple and Android, assistive tech hears "selected" on
-  one row of `Leaving from`: `Closest to me` while automatic (no pick is
-  live), else the FROM under `Near you` when it is listed there, else under
-  `All terminals`. The checkmarks (Apple) and radios (Android) still show
-  on every row of the current terminal. Apple's rows have their own
-  identifiers (`near-pick-<id>` under `Near you`, `pick-<id>` under `All
-  terminals`). The web board's `<select>` has one selection.
+  (it would repeat the whole list; Woodstock's two docks).
+- No minutes and no distance, as on every row of the picker. It changes no
+  trip, hold, answer or leave time: `chooseTrip`, `nearHold` and the
+  candidates are as they were.
+- **Listed once, selected once.** A terminal under `Near you` isn't listed
+  again under its area. One row is selected: `Closest to me` while automatic
+  (no pick is live) with location on, else the FROM.
 
 On the shipped table (fixtures `alameda-city-hall`, `bohol-circle-gate`,
 `ferry-building`, every `q` a drive there): Alameda City Hall lists Bohol
@@ -2656,10 +2655,11 @@ Settings at the largest text size (frames 4a and 4b).
 | | the flip button | button, `Switch direction` | |
 | | the hint `Not your trip? Tap to change.` | hidden: the stops' hints already say it | Never a focus stop. |
 | | the mode row | one group named `Getting there`: Apple a segmented picker, Android a selectable group of radio buttons, the web a toolbar of pressed buttons; each segment named with the engine's label (`Walk`, `Bike`, `Drive`, `Custom time`), the current one selected; glyphs hidden | After the route (FROM, TO, swap), before the advisory and the panel; at accessibility sizes it follows the route below the panel. No announcement after a tap. |
-| **The picker sheet** | title | `Leaving from` or `Going to`, a heading; focus starts on the selected row | The sheet traps focus. Escape, the back gesture or `Done` closes it without a pick; focus returns to the stop that opened it. |
-| | `Closest to me` | button; value the located terminal's name, else `Not found yet`, else `Location is off`; selected when no pick is live | Activating it with location off or lapsed asks, as a tap does. |
-| | `Near you`, `All terminals` | headings | So a rotor or heading navigation jumps between them. |
-| | each terminal | button, its name; selected state on the current one | Names only: there are no minutes to read. |
+| **The picker sheet** | title | `Ferry from` or `Ferry to` (`Change your trip` on FROM in WhenBoat's apps), a heading; focus starts on the selected row | The sheet traps focus. Escape, the back gesture or `Done` closes it without a pick; focus returns to the stop that opened it. |
+| | `Closest to me` | button; value the located terminal's name, else `Not found yet`, else `Turn on location to see yourself on the map`; selected when no pick is live and location is on | Activating it with location off or lapsed asks, as a tap does. |
+| | the map | hidden | The list has everything the map has. |
+| | `Near you` and the areas | headings | So a rotor or heading navigation jumps between them. |
+| | each terminal | button, its name and where its ferries go; selected state on the current one | There are no minutes to read. |
 | **`Your pace`, sets A and B** | the three options | a radio group named `Your pace`; each option's name is its label, its hint the line under it; one is selected | Arrow keys and swipes move between options as a group. |
 | | the footer | static text; **re-announced, politely, when a choice changes it**: `From here now: 21 minutes, now 17 minutes.` | The arrow is read as `now`, never as "right arrow". With the floor: `at least 14 minutes`. |
 | **`Your pace`, set C** | the slider | an adjustable (`UISlider` semantics, Android `SeekBar` with `stateDescription`, the web's `role="slider"` with `aria-valuetext`); name `Your pace`; five steps | **Value text is the step's name and its effect, never a number alone**: `I'm fast. From here now: 15 minutes.`, `A bit quicker. …`, `About right. …`, `A bit slower. …`, `I need a few more minutes. …`. Swipe up and down (or arrow keys) move one step; the value is read after each. |
@@ -3912,7 +3912,7 @@ the research grid (all unchecked):
 ## Code that follows this page
 
 - **Apple:** [AppModel+Trip.swift](../../apple/WhenBoat/App/AppModel+Trip.swift), [ClockState.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/ClockState.swift), [CommuteRules.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/CommuteRules.swift), [EngineTrip.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/EngineTrip.swift), [HeadsUp.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/HeadsUp.swift), [HereController+Trip.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/HereController+Trip.swift), [Journey.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/Journey.swift), [Near.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/Near.swift), [NearHold.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/NearHold.swift), [NearRank.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/NearRank.swift), [Pace.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/Pace.swift), [PaceHold.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/PaceHold.swift), [PaceText.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/PaceText.swift), [Settings.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/Settings.swift), [TerminalChoice.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/TerminalChoice.swift), [TimingSettingsSection.swift](../../apple/WhenBoat/Views/TimingSettingsSection.swift), [Trip.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/Trip.swift), [TripChooser.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/TripChooser.swift), [TripDevice.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/TripDevice.swift), [TripMemory.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/TripMemory.swift), [TripMemoryText.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/TripMemoryText.swift), [TripSetup.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/TripSetup.swift), [TripSetupView.swift](../../apple/WhenBoat/Views/TripSetupView.swift), [TripSurface.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/TripSurface.swift), [TripVisit.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/TripVisit.swift)
-- **Android:** [AppSettings.kt](../../android/app/src/main/kotlin/dev/whenboat/app/settings/AppSettings.kt), [CarryOverNote.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/CarryOverNote.kt), [CommuteRules.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/CommuteRules.kt), [Journey.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/Journey.kt), [JourneyModel.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/JourneyModel.kt), [LegacySettings.kt](../../android/app/src/main/kotlin/dev/whenboat/app/settings/LegacySettings.kt), [Migration.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/Migration.kt), [Near.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/Near.kt), [NearHold.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/NearHold.kt), [Pace.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/Pace.kt), [PaceText.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/PaceText.kt), [RetiredTerminals.kt](../../android/app/src/main/kotlin/dev/whenboat/app/settings/RetiredTerminals.kt), [RoutePicker.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/RoutePicker.kt), [SettingsSerializer.kt](../../android/app/src/main/kotlin/dev/whenboat/app/settings/SettingsSerializer.kt), [Trip.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/Trip.kt), [TripController.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/TripController.kt), [TripDecision.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/TripDecision.kt), [TripMemory.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/TripMemory.kt), [TripMemoryScreen.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/TripMemoryScreen.kt), [TripMigration.kt](../../android/app/src/main/kotlin/dev/whenboat/app/settings/TripMigration.kt), [TripSettings.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/TripSettings.kt), [TripSetup.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/TripSetup.kt), [TripStore.kt](../../android/app/src/main/kotlin/dev/whenboat/app/trips/TripStore.kt), [TripWorld.kt](../../android/app/src/main/kotlin/dev/whenboat/app/trips/TripWorld.kt), [TripsInputs.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/TripsInputs.kt)
+- **Android:** [AppSettings.kt](../../android/app/src/main/kotlin/dev/whenboat/app/settings/AppSettings.kt), [CarryOverNote.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/CarryOverNote.kt), [CommuteRules.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/CommuteRules.kt), [Journey.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/Journey.kt), [JourneyModel.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/JourneyModel.kt), [LegacySettings.kt](../../android/app/src/main/kotlin/dev/whenboat/app/settings/LegacySettings.kt), [Migration.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/Migration.kt), [Near.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/Near.kt), [NearHold.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/NearHold.kt), [Pace.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/Pace.kt), [PaceText.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/PaceText.kt), [RetiredTerminals.kt](../../android/app/src/main/kotlin/dev/whenboat/app/settings/RetiredTerminals.kt), [SettingsSerializer.kt](../../android/app/src/main/kotlin/dev/whenboat/app/settings/SettingsSerializer.kt), [Trip.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/Trip.kt), [TripController.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/TripController.kt), [TripDecision.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/TripDecision.kt), [TripMemory.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/TripMemory.kt), [TripMemoryScreen.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/TripMemoryScreen.kt), [TripMigration.kt](../../android/app/src/main/kotlin/dev/whenboat/app/settings/TripMigration.kt), [TripSettings.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/TripSettings.kt), [TripSetup.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/TripSetup.kt), [TripStore.kt](../../android/app/src/main/kotlin/dev/whenboat/app/trips/TripStore.kt), [TripWorld.kt](../../android/app/src/main/kotlin/dev/whenboat/app/trips/TripWorld.kt), [TripsInputs.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/TripsInputs.kt)
 - **Web:** [commute.ts](../../web/src/lib/engine/commute.ts), [journey.ts](../../web/src/lib/engine/journey.ts), [main.ts](../../web/src/lib/client/main.ts), [near.ts](../../web/src/lib/engine/near.ts), [old-commutes.ts](../../web/src/lib/client/old-commutes.ts), [pace.ts](../../web/src/lib/engine/pace.ts), [prefs.ts](../../web/src/lib/client/prefs.ts), [settings-ui.ts](../../web/src/lib/client/settings-ui.ts), [trip.ts](../../web/src/lib/engine/trip.ts), [trips.ts](../../web/src/lib/client/trips.ts), [types.ts](../../web/src/lib/engine/types.ts)
 
 <!-- /files -->

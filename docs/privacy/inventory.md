@@ -350,6 +350,12 @@ used only to hold back data sharing and route alerts.
   2D map on the rider at a fixed width of about 25 km, and draws their dot on
   the device. The tiles asked for are then the ones for that part of the Bay;
   the position itself is never sent. Zooming in from there loads closer tiles.
+  The [terminal picker](../flows/terminal-picker.md) has the same 2D map, from
+  the same place on each platform, fetched only while it is open. While
+  location has placed the rider it opens on the terminals near them, so its
+  tiles tell which part of the Bay that is. The rider's dot is drawn on the
+  device and the position itself is never sent. Otherwise it opens on the whole
+  Bay or the chosen trip.
   The pin map ([design/arrive-by.md](../design/arrive-by.md)) is the same 2D
   map: its tiles are the part of the Bay around the terminal and the pin, and
   neither the pin nor its name is sent with them.
