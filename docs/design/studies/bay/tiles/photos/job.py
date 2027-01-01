@@ -63,7 +63,7 @@ def lint(path):
     out = []
     for n in ast.walk(tree):
         if isinstance(n, (ast.Import, ast.ImportFrom)):
-            names, of = {a.name for a in n.names}, n.module if isinstance(n, ast.ImportFrom) else None
+            names, of = {a.name for a in n.names}, "." * n.level + (n.module or "") if isinstance(n, ast.ImportFrom) else None
             if not (names <= {"math"} if of is None else of == "math" and names <= DOTS or of == "landmarks" and names == {"kit"} or of == "landmarks.kit" and names <= KIT):
                 out.append(f"line {n.lineno}: imports {', '.join(sorted(names))}, and only math and kit.py are allowed")
         elif isinstance(n, ast.Attribute) and n.attr not in DOTS or isinstance(n, ast.Name) and (n.id.startswith("__") or hasattr(builtins, n.id) and n.id not in NAMES):
@@ -90,7 +90,9 @@ def squares(shape, area=None):
 
 def load(job):
     """The landmark in a job's folder."""
-    import landmarks
+    import landmarks, landmarks.kit  # kit before the folder joins the path, so that nothing there takes its place
+    if other := sorted(p.name for p in job.rglob("*.py") if p != job / f"{job.name}.py"):
+        sys.exit(f"{job.name} has {', '.join(other)} beside its drawing, which nobody checked")
     if str(job) not in landmarks.__path__:
         landmarks.__path__.insert(0, str(job))
     # One of the same name may have been loaded from the repository.

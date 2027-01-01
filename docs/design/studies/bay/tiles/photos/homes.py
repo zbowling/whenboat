@@ -20,7 +20,7 @@ homes.py show WORK AREA I,J OUT TILES [most=N | only=S-N,S-N] [blur=yes]   OUT/s
 homes.py add OUT                                                        puts OUT/forms.json in seen/homes.json, which every build of the map reads
 
 README.md beside this file has the form. Homes within 400 m of a drive's first and last point, and of the parts that VIDEO's .skip.json hides, are left out: a drive often starts at somebody's home."""
-import base64, json, math, os, pickle, re, subprocess, sys, tempfile, time, zlib
+import base64, hashlib, json, math, os, pickle, re, subprocess, sys, tempfile, time, zlib
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 import cv2, numpy as np, shapely as sh
@@ -148,12 +148,15 @@ def flat(work, area, square, out, source, *rest):
         t["foot"] = spot(*(np.array(t["a"]) + t["b"]) / 2)
 
     began, at_once = time.time(), int(facts.get("at", 4))
-    if facts.get("keep") == "yes" and (out / "views.pkl").exists():
-        todo, views = pickle.loads((out / "views.pkl").read_bytes())
+    # Saved views are for these homes of this drive only: a part that is hidden since then must not come back with them.
+    saved, same = out / "views.pkl", sameness(source, todo, drive)
+    was = pickle.loads(saved.read_bytes()) if facts.get("keep") == "yes" and saved.exists() else ()
+    if len(was) == 3 and was[0] == same:
+        todo, views = was[1:]
     else:
         views = driven(todo, drive, source, facts, spot, at_once) if drive else [pictured(t, photos, names, path, source, spot) for t in todo]
     if facts.get("keep") == "yes":
-        (out / "views.pkl").write_bytes(pickle.dumps((todo, views)))
+        saved.write_bytes(pickle.dumps((same, todo, views)))
     hide = None
     if os.environ.get("BAY_YOLOX"):
         import footage
@@ -174,6 +177,13 @@ def flat(work, area, square, out, source, *rest):
             cv2.imwrite(str(out / f"sheet-{s}.jpg"), page, [cv2.IMWRITE_JPEG_QUALITY, 88])
     (out / "homes.json").write_text(json.dumps(todo) + "\n")
     print(len(todo), "homes on", math.ceil(len(todo) / ACROSS / DOWN), "sheets,", round(time.time() - began), "s of cutting")
+
+
+def sameness(source, todo, drive):
+    """What has to be unchanged for saved views to be used again: the file, the homes, and what of the drive is hidden."""
+    skip, told = source.with_suffix(".skip.json"), source if source.is_file() else source / "photos.json"
+    return hashlib.sha256(repr((source.name, told.stat().st_size, told.stat().st_mtime_ns, skip.read_text() if skip.exists() else None, [(t["seed"], t["a"], t["b"], t["k"]) for t in todo],
+                                drive and np.asarray(drive["private"]).round(2).tolist())).encode()).hexdigest()
 
 
 def size_of(t, over):
