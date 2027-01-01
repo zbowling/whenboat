@@ -160,6 +160,28 @@ class AddressFieldTest {
         compose.onNodeWithTag("pin-move").assert(hasText("Tap the map to move the pin."))
     }
 
+    @OptIn(ExperimentalTestApi::class)
+    @Test
+    fun aSpotChosenOnTheMapEndsTheSearch() {
+        val answers = CompletableDeferred<Unit>()
+        show {
+            Pin(
+                search = {
+                    answers.await()
+                    search(it)
+                },
+            )
+        }
+        type("grant")
+        compose.onNodeWithTag("pin-map").performSemanticsAction(SemanticsActions.RequestFocus)
+        compose.onNodeWithTag("pin-map").performKeyInput { pressKey(Key.DirectionUp) }
+        answers.complete(Unit)
+        compose.waitForIdle()
+        compose.onAllNodesWithTag("suggestion-0").assertCountEquals(0)
+        type("grant a")
+        compose.onNodeWithTag("suggestion-0").assertExists()
+    }
+
     @Test
     fun theKeyboardsSearchTakesNothingFromAnEarlierTextsList() {
         val answers = CompletableDeferred<Unit>()
