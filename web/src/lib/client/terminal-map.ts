@@ -4,7 +4,7 @@
 
 import * as maplibregl from "maplibre-gl";
 import { type LatLon, type PickerDot, pickerDots, pickerLane } from "../engine/picker";
-import type { Lang } from "../engine/i18n";
+import { type Lang, tr } from "../engine/i18n";
 import { loadBasemapStyle, prepareBasemap } from "./basemap";
 import { h, setText } from "./dom";
 import { isDark, THEME_EVENT } from "./theme";
@@ -94,8 +94,6 @@ export function createTerminalMap(o: {
   dots: HTMLElement;
   apiBase: string;
   lang: () => Lang;
-  /** What the rider's own dot is called. */
-  you: string;
   /** The terminals at the dot that was tapped. */
   onTap: (ids: string[]) => void;
   /** A dot of many places was tapped: the map goes to them. */
@@ -142,7 +140,8 @@ export function createTerminalMap(o: {
   };
 
   const marks = new Map<string, HTMLElement>();
-  const youEl = h("div", { class: "terminal-you" }, h("span", {}, o.you));
+  const youName = h("span", {});
+  const youEl = h("div", { class: "terminal-you" }, youName);
 
   /** Every dot and name in its place: on each frame the map moves. */
   function place() {
@@ -193,6 +192,7 @@ export function createTerminalMap(o: {
       }
     if (view.you) {
       const { x, y } = at(view.you);
+      setText(youName, tr(o.lang(), "picker.you"));
       youEl.style.transform = `translate(${x}px, ${y}px)`;
       youEl.classList.toggle("far", map.getZoom() < CLOSE_ZOOM);
       if (!youEl.isConnected) o.dots.append(youEl);

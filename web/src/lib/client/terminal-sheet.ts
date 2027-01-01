@@ -158,6 +158,10 @@ export function createTerminalSheet(deps: {
     if (had !== undefined) list.querySelector<HTMLElement>(`[data-terminal="${had}"]`)?.focus();
   }
 
+  const drawTitle = () => {
+    setText($("terminal-title"), t(stop === "from" ? "picker.from" : "picker.to"));
+  };
+
   /** The terminals at a tapped dot, each with its button. Not for the one already picked. */
   function drawCard(v: TerminalSheetView) {
     const ids = tapped;
@@ -264,7 +268,6 @@ export function createTerminalSheet(deps: {
         dots: $("terminal-dots"),
         apiBase: deps.apiBase,
         lang: uiLang,
-        you: t("picker.you"),
         onTap: (ids) => {
           const v = deps.view();
           tapped = ids;
@@ -321,7 +324,7 @@ export function createTerminalSheet(deps: {
     open(which: Stop) {
       const v = deps.view();
       stop = which;
-      setText($("terminal-title"), t(which === "from" ? "picker.from" : "picker.to"));
+      drawTitle();
       tapped = [];
       drawCard(v);
       drawList(v);
@@ -334,10 +337,11 @@ export function createTerminalSheet(deps: {
       // Large text or a low window hides the map: nothing of it loads until it has room.
       room.observe(pane);
     },
-    /** The timetable or the location changed while it is open. */
+    /** The timetable, the location or the language changed while it is open. */
     update() {
       if (!dlg.open) return;
       const v = deps.view();
+      drawTitle();
       drawList(v);
       drawCard(v);
       drawMap(v);
