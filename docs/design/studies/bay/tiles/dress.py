@@ -281,8 +281,8 @@ def dress(m, b, t):
     for p in bays:
         bay(wall, p["u0"], p["u1"], p["v0"], p["v1"], p["windows"], paint, trim)
     for p in of("garage"):
-        on(p).flat(p["u0"] - .12, p["u1"] + .12, 0, p["v1"] + .12, trim, 1)
-        on(p).flat(p["u0"], p["u1"], 0, p["v1"], p["color"], 2)
+        on(p).flat(p["u0"] - .12, p["u1"] + .12, p["v0"], p["v1"] + .12, trim, 1)
+        on(p).flat(p["u0"], p["u1"], p["v0"], p["v1"], p["color"], 2)
     for p in of("entry"):
         entry(on(p), dict(p, v1=min(p["v1"], t["tall"] - .25)), trim)
     shade = of("entry")

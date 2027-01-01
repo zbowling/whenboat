@@ -8,7 +8,7 @@ job.py submit QUEUE WORK NAME by=words            hand it to the tester; tokens=
 job.py list QUEUE                                 every job and its state, most important first
 
 README.md beside this file has the format of a job folder. Nothing in the repository changes."""
-import ast, builtins, hashlib, importlib, json, math, os, re, subprocess, sys, time
+import ast, builtins, hashlib, importlib, json, math, os, re, shutil, subprocess, sys, time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from types import SimpleNamespace
@@ -95,6 +95,10 @@ def load(job):
     import landmarks, landmarks.kit  # kit before the folder joins the path, so that nothing there takes its place
     if other := sorted(p.name for p in job.rglob("*.py") if p != job / f"{job.name}.py"):
         sys.exit(f"{job.name} has {', '.join(other)} beside its drawing, which nobody checked")
+    path, ours = job / f"{job.name}.py", HERE.parent / "landmarks" / f"{job.name}.py"
+    # One that the repository has may do more than a new one may.
+    if not (ours.exists() and ours.read_bytes() == path.read_bytes()) and (bad := lint(path)):
+        sys.exit(f"{job.name}: {'; '.join(bad)}")
     if str(job) not in landmarks.__path__:
         landmarks.__path__.insert(0, str(job))
     # One of the same name may have been loaded from the repository.
@@ -166,6 +170,21 @@ def photo(queue, name, file, *facts):
                                **{k: facts[k] for k in ("taken", "source", "what") if k in facts}))
     write(job, told)
     print(job / "photos" / n)
+
+
+def unphoto(job, gone):
+    """Takes the photos out of a job whose facts `gone` says yes to, with every picture made from them."""
+    told = read(job)
+    some = [p for p in told["photos"] if gone(p)]
+    if not some:
+        return
+    for p in some:
+        (job / "photos" / p["file"]).unlink(missing_ok=True)
+    for made in ("check", "flat"):
+        shutil.rmtree(job / made, ignore_errors=True)
+    told["photos"] = [p for p in told["photos"] if p not in some]
+    write(job, told)
+    print(len(some), "photos of skipped parts removed")
 
 
 def turn(queue, name, by):

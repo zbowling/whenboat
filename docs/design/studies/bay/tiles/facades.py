@@ -118,11 +118,23 @@ def joined(count, things, ties):
     return np.unique(connected_components(links, directed=False)[1][:count], return_inverse=True)[1].ravel()
 
 
+def walls(c, n, corners, homes=None):
+    """Which triangles are walls for the shader: in a paint of the map's own, or in the paint of a home of seen/homes.json beside it. The fronts of those homes have their windows in the model."""
+    import frame as f
+    import homefronts
+    homes = homefronts.load() if homes is None else homes
+    up, paint = abs(n[:, 1]) < .12, abs(c[:, None] - WALLS[None]).max(2).min(1) < .004
+    middle = corners.mean(1)[:, [0, 2]] * [1, -1]
+    for t in homes:
+        paint |= (abs(c - linear(t["wall"].lstrip("#"))).max(1) < .004) & (np.hypot(*(middle - [float(v) for v in f.table(*t["at"])]).T) < 30)
+    return up & paint & ~sh.contains_xy(homefronts.shown(homes), *middle.T)
+
+
 def look(p, normals, colors, faces, lots):
     """The walls of a tile and the buildings they belong to."""
     corners = p[faces]
     c, n = colors[faces[:, 0]], normals[faces[:, 0]]
-    wall = np.where((abs(n[:, 1]) < .12) & (abs(c[:, None] - WALLS[None]).max(2).min(1) < .004))[0]
+    wall = np.where(walls(c, n, corners))[0]
     lawn = abs(c - LAWN).max(1) < .02
     leaves = (c[:, 1] > c[:, 0] * 1.12) & (c[:, 1] > c[:, 2] * 1.12) & (abs(c[:, None] - WALLS[None]).max(2).min(1) > .004)
     up = np.where((n[:, 1] > .5) & (lawn | ~leaves))[0]

@@ -224,9 +224,10 @@ def collect(queue, repository, out):
     for name in group:
         p = Path(queue) / name / "job.json"
         told = json.loads(p.read_text())
-        if job.sha(p.parent / f"{name}.py") != told["drawing"]:
-            sys.exit(f"{name} changed after it was accepted")
-        shutil.copy(p.parent / f"{name}.py", Path(repository) / "docs/design/studies/bay/tiles/landmarks" / f"{name}.py")
+        tested = Path(out) / "drawings" / f"{name}.py"
+        if not job.sha(p.parent / f"{name}.py") == told["drawing"] == job.sha(tested):
+            sys.exit(f"{name} changed after the group was tested")
+        shutil.copy(tested, Path(repository) / "docs/design/studies/bay/tiles/landmarks" / f"{name}.py")
         line = "    " + json.dumps(told["spot"], ensure_ascii=False)
         kept = [x for x in lines if f'"landmark": "{name}"' not in x]
         lines = [*kept[:-1], kept[-1].rstrip(",") + ",", line]

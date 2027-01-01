@@ -121,9 +121,10 @@ def free(queue, name):
 
 def rank(queue, name, number):
     import job
-    told = job.read(queue / name)
-    told["priority"] = float(number)
-    job.write(queue / name, told)
+    with alone(queue):
+        told = job.read(queue / name)
+        told["priority"] = float(number)
+        job.write(queue / name, told)
 
 
 def drawn():
