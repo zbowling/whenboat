@@ -23,7 +23,7 @@
 | **Departure board** | any browser | <https://whenboat.app> | Live; deploys from `main` after the web workflow passes |
 | **Marketing site** | any browser | <https://whenboat.com> | Live, with the private beta sign-up, in English, Spanish, Chinese (Traditional, Simplified), Tagalog and Vietnamese ([localization.md](localization.md)). Store badges for both apps on both stores ([marketing/site.md](marketing/site.md#store-links)). Deploys from `main` with the board |
 | **API and ingest** | Cloudflare Workers + R2 | `https://api.whenboat.com` | Live since 2026-12-06; Live boats and its basemap since 2026-12-20, the rate limit since 2026-12-21, likely boats since 2026-12-23, past passenger counts, delays and cancellations since 2026-12-31. Deployed by hand; the API Worker last from `36e66e28` on 2026-12-31 and the ingest Worker from `f5118799` on 2026-12-31. Source: `wrangler deploy` and requests to the live API, 2026-12-31 |
-| **For AI assistants** | the `whenboat` command (npm), an agent skill, an MCP server | `npx whenboat`, `https://mcp.whenboat.app/mcp`, <https://whenboat.com/assistants> | Live since 2026-12-21; npm serves 0.1.1 since 2026-12-31 (UTC), released by `npm-release.yml` ([release/npm.md](release/npm.md)). The server last deployed by hand from `36e66e28` on 2026-12-31, with seven tools. Source: the npm registry and `tools/list` on the live server, 2026-12-31 |
+| **For AI assistants** | the `whenboat` command (npm), an agent skill, an MCP server | `npx whenboat`, `https://mcp.whenboat.app/mcp`, <https://whenboat.com/assistants> | Live since 2026-12-21; npm serves 0.1.2 since 2027-01-01 (UTC), released by `npm-release.yml` ([release/npm.md](release/npm.md)). The server last deployed by hand from `ef5613bd` on 2027-01-01 (UTC), with seven tools. Source: the npm registry and calls to the live server, 2027-01-01 |
 
 The [Quest debug study](design/studies/bay/README.md) adds a Spatial SDK
 activity for Live boats. Device coverage is in [testing.md](testing.md).
@@ -340,8 +340,8 @@ official MCP TypeScript SDK client over HTTP (local `wrangler dev`) and
 stdio. The npm package and the server at `mcp.whenboat.app` are live, with
 all seven tools and the interactive card (the server since 2026-12-31). The
 npm release workflow ([release/npm.md](release/npm.md)) released its first
-version, 0.1.1, on 2026-12-31 (UTC). Not done: a privacy-policy section for the server, and the directory
-submissions. UNVERIFIED: the answer card inside a real MCP Apps
+version, 0.1.1, on 2026-12-31 (UTC). The [privacy page](https://whenboat.com/privacy#ai-assistants)
+covers them. Not done: the directory submissions. UNVERIFIED: the answer card inside a real MCP Apps
 host (it was checked in a test page that speaks the same messages), and
 the 2026-07-28 stateless revision with a client that speaks it.
 
