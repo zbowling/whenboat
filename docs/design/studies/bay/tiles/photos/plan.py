@@ -6,9 +6,9 @@ plan.py run QUEUE tokens=NUMBER                    start a run that hands out jo
 plan.py next QUEUE by=WORDS                        take the most important free job, and print its name
 plan.py free QUEUE NAME                            give a job back
 
-A job is free when it is `open` or `returned` and nobody has taken it in the last hours. Any number of agents may ask at once: a
-claim is a file that only one of them can make. README.md beside this file says how the score comes about."""
-import ast, json, sys, time
+A job is free when it is `open` or `returned` and nobody has taken it in the last hours. Any number of agents may ask at once:
+a lock lets one at a time count and take. README.md beside this file says how the score comes about."""
+import ast, contextlib, fcntl, json, sys, time
 from pathlib import Path
 import numpy as np, shapely as sh
 
@@ -52,13 +52,20 @@ def rank_of(told):
     return told.get("priority", OTHER)
 
 
+@contextlib.contextmanager
+def alone(queue):
+    """One process at a time counts, takes and gives back jobs."""
+    with open(queue / "lock", "w") as held:
+        fcntl.flock(held, fcntl.LOCK_EX)
+        yield
+
+
 def claimed(folder):
-    """Who has a job, or None. A claim left behind is dropped."""
+    """Who has a job, or None. A claim left behind counts as none, and the next one who takes the job writes over it."""
     path = folder / "claim"
     try:
         if time.time() - path.stat().st_mtime < LEASE:
             return path.read_text() or "somebody"
-        path.unlink()
     except FileNotFoundError:
         pass
     return None
@@ -84,6 +91,11 @@ def take(queue, *facts):
     by = dict(a.split("=", 1) for a in facts).get("by")
     if not by:
         sys.exit("say who takes it: by=the model's name")
+    with alone(queue):
+        hand(queue, by)
+
+
+def hand(queue, by):
     told = jobs(queue)
     if (queue / "run.json").exists():
         limit = json.loads((queue / "run.json").read_text())
@@ -92,18 +104,15 @@ def take(queue, *facts):
             sys.exit(f"this run is done: {used:,} tokens spent, {busy} jobs under way, of {limit['tokens']:,}")
     for name in sorted(told, key=lambda n: (-rank_of(told[n]), n)):
         if told[name]["state"] in ("open", "returned") and told[name]["photos"] and not claimed(queue / name):
-            try:
-                with open(queue / name / "claim", "x") as c:
-                    c.write(by)
-            except FileExistsError:
-                continue
+            (queue / name / "claim").write_text(by)
             print(name)
             return
     sys.exit("no job is free")
 
 
 def free(queue, name):
-    (queue / name / "claim").unlink(missing_ok=True)
+    with alone(queue):
+        (queue / name / "claim").unlink(missing_ok=True)
 
 
 def rank(queue, name, number):

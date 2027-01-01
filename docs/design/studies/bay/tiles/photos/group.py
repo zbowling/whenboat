@@ -8,7 +8,7 @@ group.py pack OUT REPOSITORY FACTS               pack the tiles that `test` buil
 
 `test` sends back by itself what a rule catches: a drawing that does more than draw, two that stand in each other, or anything `wrong`.
 The rest waits for someone to look at OUT/NAME.jpg. Nothing in the repository changes but by `collect` and `pack`.
-FACTS is a folder with the .json of every tile on the map."""
+FACTS is a folder with the .json of every tile on the map, and the .mass.glb of those that share a block of the farthest view with a changed one."""
 import json, math, os, re, shutil, struct, subprocess, sys, time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -224,23 +224,38 @@ def collect(queue, repository):
 
 def pack(out, repository, facts):
     """The models of the group's tiles, the pieces of the hand-made map that they cover, and the revision."""
-    import make
+    import blocks, make
     out, facts, bay = Path(out), Path(facts), Path(repository).resolve() / "web/brand/bay"
     tiles, report = bay / "tiles", json.loads((out / "report.json").read_text())
     if missing := {p.name.removesuffix(".near.glb") for p in tiles.glob("*.near.glb")} - {p.stem for p in facts.glob("*.json")}:
         sys.exit(f"FACTS lacks {len(missing)} tiles, which would leave the map: {sorted(missing)[:3]}")
+    # The view from farthest out draws four by four tiles as one block, so a block needs the plain models of its unchanged tiles too.
+    blocks_of = lambda table: [(b, [table["tiles"][n]["name"] for n in b["tiles"]]) for b in table["blocks"] if any(table["tiles"][n]["name"] in report["tiles"] for n in b["tiles"])]
+    masses = {n for _, some in blocks_of(json.loads((tiles / "tiles.json").read_text())) for n in some}
+    if missing := sorted(n for n in masses if not (out / "tiles" / f"{n}.mass.glb" if n in report["tiles"] else facts / f"{n}.mass.glb").exists()):
+        sys.exit(f"the blocks need the .mass.glb of {len(missing)} more tiles in FACTS, which build.py writes: {' '.join(missing)}")
     close = json.loads((tiles / "close.json").read_text())
     for t in report["tiles"]:
-        shutil.copy(out / "tiles" / f"{t}.json", facts)
+        for kind in ("json", "mass.glb"):
+            shutil.copy(out / "tiles" / f"{t}.{kind}", facts)
         for part in ("near", "far", *(f"close{q}" for q in range(4))):
-            if part in ("near", "far") or f"{t}.{part}" in close:
-                named = make.pack(out / "tiles" / f"{t}.{part}.glb", tiles)
-                if named:
+            made = out / "tiles" / f"{t}.{part}.glb"
+            if made.exists():
+                if named := make.pack(made, tiles):
                     close[named[0]] = named[1]
+            elif part in ("near", "far"):
+                sys.exit(f"{made} is missing")
+            else:  # a quarter with nothing left in it
+                close.pop(f"{t}.{part}", None)
+                for old in tiles.glob(f"{t}.{part}.*.glb"):
+                    old.unlink()
     (tiles / "close.json").write_text("{\n" + ",\n".join(f'"{k}": "{close[k]}"' for k in sorted(close)) + "\n}\n")
     table = bay / "tables.json"
     table.write_text(re.sub(r'("revision": )(\d+)', lambda m: m[1] + str(int(m[2]) + 1), table.read_text(), count=1))
     subprocess.run([sys.executable, HERE.parent / "split.py", bay / "bay.glb", facts, tiles], check=True)
+    table = json.loads((tiles / "tiles.json").read_text())
+    for b, some in blocks_of(table):
+        blocks.merge(b["name"], [(facts / f"{n}.mass.glb", table["tiles"][k]["at"]) for k, n in zip(b["tiles"], some)], b["at"], out, tiles)
 
 
 if __name__ == "__main__":

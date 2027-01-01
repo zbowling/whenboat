@@ -8,7 +8,7 @@ job.py submit QUEUE WORK NAME by=words            hand it to the tester; tokens=
 job.py list QUEUE                                 every job and its state, most important first
 
 README.md beside this file has the format of a job folder. Nothing in the repository changes."""
-import ast, hashlib, json, math, os, subprocess, sys, time
+import ast, builtins, hashlib, importlib, json, math, os, subprocess, sys, time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from types import SimpleNamespace
@@ -26,8 +26,12 @@ EYE = 2.2  # metres from the street to a camera on a car's roof, or a little ove
 STEP = .1  # metres that the apps' models are rounded to (web/brand/bay/city.mjs)
 THIN = .145  # metres between two layers of paint on a wall, at the least
 W, H = 700, 525
-SAFE = {"math"}  # what a drawing may import
-BANNED = {"open", "exec", "eval", "compile", "input", "globals", "locals", "vars", "getattr", "setattr", "delattr", "breakpoint", "help", "exit", "quit"}
+KIT = {"Model", "Wall", "GLASS", "LAYER"}  # what a drawing may take from kit.py, and besides that only math
+# Python's own names that a drawing may use, and what may stand after a dot: kit.py's shapes, math, and the ways of lists, sets, tables and texts.
+# What isn't here is refused, since a name that leads to files can be reached in more ways than a list of bad ones would hold.
+NAMES = set("abs all any bool dict divmod enumerate filter float frozenset int iter len list map max min next pow range reversed round set slice sorted str sum tuple zip".split())
+DOTS = KIT | {n for n in dir(math) if n[0] != "_"} | set("""append extend insert pop remove sort reverse index count copy get items keys values update add union split strip join lower upper replace startswith endswith
+    long at face loft prism box corners ring machine taper dome gable hip rod panel hull blade flat block band tiles cornice pier balcony door windows shop awning bay sign words""".split())
 
 
 def read(job):
@@ -35,7 +39,10 @@ def read(job):
 
 
 def write(job, told):
-    (job / "job.json").write_text(json.dumps(told, indent=1, ensure_ascii=False) + "\n")
+    """In one step, so that another agent never reads half a file."""
+    half = job / f"job.json.{os.getpid()}"
+    half.write_text(json.dumps(told, indent=1, ensure_ascii=False) + "\n")
+    half.replace(job / "job.json")
 
 
 def note(told, state, by, what):
@@ -55,11 +62,14 @@ def lint(path):
         return [f"line {e.lineno}: {e.msg}"]
     out = []
     for n in ast.walk(tree):
-        names = [a.name for a in n.names] if isinstance(n, ast.Import) else [n.module or "."] if isinstance(n, ast.ImportFrom) else []
-        out += [f"line {n.lineno}: imports {m}, and only math is allowed" for m in names if m not in SAFE]
-        word = n.id if isinstance(n, ast.Name) else n.attr if isinstance(n, ast.Attribute) else ""
-        if word in BANNED and isinstance(n, ast.Name) or word.startswith("__") or word in ("mesh", "ground"):
-            out.append(f"line {n.lineno}: uses {word}")
+        if isinstance(n, (ast.Import, ast.ImportFrom)):
+            names, of = {a.name for a in n.names}, n.module if isinstance(n, ast.ImportFrom) else None
+            if not (names <= {"math"} if of is None else of == "math" and names <= DOTS or of == "landmarks" and names == {"kit"} or of == "landmarks.kit" and names <= KIT):
+                out.append(f"line {n.lineno}: imports {', '.join(sorted(names))}, and only math and kit.py are allowed")
+        elif isinstance(n, ast.Attribute) and n.attr not in DOTS or isinstance(n, ast.Name) and (n.id.startswith("__") or hasattr(builtins, n.id) and n.id not in NAMES):
+            out.append(f"line {n.lineno}: uses {n.attr if isinstance(n, ast.Attribute) else n.id}")
+        elif isinstance(n, (ast.ClassDef, ast.Match, ast.With, ast.Try, ast.AsyncFunctionDef)):
+            out.append(f"line {n.lineno}: has a {type(n).__name__.lower()}, which a drawing doesn't need")
     top = {t.id for n in tree.body if isinstance(n, ast.Assign) for t in n.targets if isinstance(t, ast.Name)}
     out += [f"{k} is missing" for k in ("PLACE", "TURN", "SITE") if k not in top]
     if not any(isinstance(n, ast.FunctionDef) and n.name == "draw" for n in tree.body):
@@ -83,6 +93,9 @@ def load(job):
     import landmarks
     if str(job) not in landmarks.__path__:
         landmarks.__path__.insert(0, str(job))
+    # One of the same name may have been loaded from the repository.
+    sys.modules.pop(f"landmarks.{job.name}", None)
+    importlib.invalidate_caches()
     return landmarks.Landmark(job.name)
 
 

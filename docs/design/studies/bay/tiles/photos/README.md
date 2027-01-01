@@ -49,10 +49,10 @@ The queue is a folder, and [`plan.py`](plan.py) decides what comes next:
 - `plan.py drive` lists the buildings that a drive sees and nobody has drawn. It uses only the GPS and the map, and takes about 20 seconds for 12 km.
 - Each job has a `priority`. It starts from [`levels.py`](levels.py): 90 on Park and Webster Streets, 85 on a historic register, 75 for public buildings, 40 for large stores and 10 for the
   rest. `plan.py rank` sets another, and 100 goes before all of them. Jobs under way aren't disturbed.
-- `plan.py next` gives an agent the most important free job. Only one agent can get a job, and a claim ends after two hours.
+- `plan.py next` gives an agent the most important free job. A lock lets one agent at a time count and take, so only one can get a job, and a claim ends after two hours.
 - `plan.py run QUEUE tokens=NUMBER` sets a limit for a run. `next` stops when the tokens reported with `submit`, with what a job usually takes for each one under way, would pass it. That is 240,000 until four jobs have a count.
 
-[`test_plan.py`](test_plan.py) checks the order, the claims and the limit. Every agent has to see the same folder, so one computer is enough until a second one should take jobs.
+[`test_plan.py`](test_plan.py) checks the order, the claims and the limit, and [`test_job.py`](test_job.py) what a drawing may do. Every agent has to see the same folder, so one computer is enough until a second one should take jobs.
 
 ## A job folder
 
@@ -90,7 +90,7 @@ the scan agrees with it, change the photo's `at` or `fov` and not the building.
 | Check | By | Takes |
 |---|---|---|
 | Size, height and outline against the scan, loose pieces, triangles, streets, layers of paint too thin for the apps, the buildings beside it, and the model beside each photo, rounded as in the apps | `job.py look`, each round | 15 seconds |
-| The drawing only draws, and is the one that was looked at | `job.py submit` | 2 seconds |
+| The drawing uses only the names that drawing needs, a list in `job.py`, and is the one that was looked at | `job.py submit` | 2 seconds |
 | Sites that overlap each other, a landmark or a place in `KEEP` | `group.py test` | seconds |
 | The tiles built from the repository are the repository's, and nothing changed away from the sites | `group.py test` | a minute for one square |
 | Pictures before and after, by day and night | `group.py test`, then someone looks | a few minutes a group |

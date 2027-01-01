@@ -191,6 +191,7 @@ def corners(out, work, area, *drives):
     out = Path(out)
     photos, marks = json.loads((out / "photos.json").read_text()), crossings(work, area)
     turned = dict(d.split("=", 1) if "=" in d else (d, "") for d in drives)
+    upside = lambda p: turned.get(p["drive"], turned.get("all")) == "upside"
     at = np.array([m["xy"] for m in marks])
     near = {}
     for name, p in photos.items():
@@ -204,7 +205,7 @@ def corners(out, work, area, *drives):
         paths = dict(zip(near, pool.map(lambda n: fetch(out, n, photos[n]), near)))
     # OpenCV has threads by now, and a forked copy of this process would wait for them for ever.
     with get_context("spawn").Pool(min(4, os.cpu_count())) as pool:
-        told = pool.map(signs, [(n, paths[n], turned.get(photos[n]["drive"]) == "upside") for n in near], chunksize=4)
+        told = pool.map(signs, [(n, paths[n], upside(photos[n])) for n in near], chunksize=4)
     seen = defaultdict(list)
     for name, size, found in told:
         if not size:
@@ -226,7 +227,7 @@ def corners(out, work, area, *drives):
                 best = max(mine, key=lambda s: s["box"][3] - s["box"][1])
                 rows.append(dict(at=marks[m]["at"], names=marks[m]["names"], arms=marks[m]["arms"], kind=kind, photos=len({s["photo"] for s in mine}), best=best))
                 im = Image.open(paths[best["photo"]]).convert("RGB")
-                if turned.get(photos[best["photo"]]["drive"]) == "upside":
+                if upside(photos[best["photo"]]):
                     im = im.rotate(180)
                 ImageDraw.Draw(im).rectangle(best["box"], outline="#ff00ff", width=4)
                 cells.append((im, f"{len(rows) - 1}: {kind}, {' & '.join(marks[m]['names'])[:46]}, {best['away']} m"))
