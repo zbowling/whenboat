@@ -126,15 +126,18 @@ Alameda and the Oakland shore from August 2026, by two cameras that looked about
 | The places of 12,570 Mapillary photos against the middle of their street | The camera's own GPS is within 7 m to either side for nine in ten. Mapillary's corrected places are within 11 m, so `street.py` keeps the GPS and takes only the direction and the lens from Mapillary |
 | 5 Mapillary photos from three drives, each beside the map | All show the same buildings in the same order: a church, a row of Victorians, bungalows, an office and an apartment block |
 
-## One look for twelve homes
+## One look for six homes
 
 [`homes.py`](homes.py) is the cheap way for ordinary homes. Nobody draws them, and no agent works on them for minutes.
 
-1. `flat` takes the buildings of a square from the generator, finds the wall of each that the drive passed, and flattens the best frame onto it: straight on, with a ruler in metres.
-   Twelve fronts go on one sheet. It also reads a folder of public photos from `street.py`.
+1. `flat` takes the buildings of a square from the generator, finds the wall of each that the drive passed, and flattens three moments onto it: from opposite, and from about 6 m before and after.
+   The side views are lined up with the one from opposite. Where both agree that it is wrong, as behind a passing car, they fill it in. A side view that doesn't fit is left out of this, and the
+   front is then the view from opposite alone. Set `BAY_YOLOX` so that vehicles and people never win over a wall.
+   Six homes go on one sheet, each with its front and a ruler in metres, and the two side views under it with the neighbors. It also reads a folder of public photos from `street.py`.
 2. `read` shows each sheet to a model once, without tools, several sheets at a time. One line comes back for each home: where its walls start and stop on the ruler, its colors, and a list of
    windows, doors, garage doors, bays, porches and steps. `cost.json` has what it used.
 3. `draw` builds the square in a scratch folder with those parts on those walls, and `show` puts photo, before and after side by side.
+   It blurs people and vehicles only with `blur=yes`. Use that for every picture that leaves the project.
 
 The ruler is off by as much as the camera's place is, up to 3 m. That is why a line says where the home's own ends are, and the parts are placed between them. A home that
 is hidden is left out and keeps the front it has. The generator itself doesn't read `forms.json`.
