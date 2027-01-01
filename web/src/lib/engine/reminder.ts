@@ -523,8 +523,8 @@ export interface SheetDefault {
  * minutes when re-arming, else T), raised to the held from-here basis only
  * near departure, for a boat that departs today within the 90-minute
  * horizon. So a closer band keeps T, a re-arm never goes below the armed
- * minutes, and another day's boat gets today's default. `armed` is the
- * reminder already armed for this sailing, or null.
+ * minutes, and another day's boat and a rider at the terminal get today's
+ * default. `armed` is the reminder already armed for this sailing, or null.
  * Flow: docs/flows/reminder.md#start-from-the-right-minutes
  */
 export function sheetAccessMinutes(args: {
@@ -545,8 +545,12 @@ export function sheetAccessMinutes(args: {
   const e = evaluate(sailing, now, plan);
   // Armed minutes are whatever the rider kept.
   const base = armed?.accessMinutes ?? hb.T;
+  const c = plan.commute;
+  // At the terminal no estimate from the way there counts (commute-model.md "At the terminal").
+  const atFrom = c?.atFrom === true;
   const B =
     here &&
+    !atFrom &&
     hb.near &&
     hb.held &&
     hb.held.basisMinutes > hb.T &&
@@ -557,13 +561,8 @@ export function sheetAccessMinutes(args: {
   // The commute model's basis above T that no band set (beyond the walk table: the drive figure as a
   // floor under the usual time). The board's rows use it for every boat today, with or without `here`,
   // so the sheet's default never leaves later than the answer's own leave-by.
-  const c = plan.commute;
   const floor =
-    c &&
-    !c.fromBand &&
-    !hb.atGate &&
-    c.basisMinutes > hb.T &&
-    localDate(e.effectiveDeparture, tz) === localDate(now, tz)
+    c && !c.fromBand && !atFrom && c.basisMinutes > hb.T && localDate(e.effectiveDeparture, tz) === localDate(now, tz)
       ? c.basisMinutes
       : null;
   if (c && floor !== null && floor > base && (B === null || !here || floor >= B)) {

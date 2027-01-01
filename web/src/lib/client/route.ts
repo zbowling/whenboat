@@ -33,7 +33,7 @@ export function shareUrl(origin: string, r: Route): string {
 }
 
 // The last trip picked: this browser only.
-const LAST_KEY = "wb:route";
+export const LAST_KEY = "wb:route";
 
 export const loadLastRoute = (kv: KV): Route | null => {
   const r = readJSON(kv, LAST_KEY);

@@ -95,7 +95,6 @@ test("a commute whose terminal one timetable retires comes back, without a reloa
 
 const stored = async (page: Page) =>
   JSON.parse((await page.evaluate(() => localStorage.getItem("wb:prefs"))) ?? "{}") as {
-    commutes?: object[];
     terminals?: Record<string, { typedMinutes: number | null }>;
   };
 
@@ -142,8 +141,8 @@ test("a terminal retired for good: a change in Settings drops nothing, so a late
     [LAGOON.from]: { typedMinutes: 12 },
     "sf-ferry-building": { typedMinutes: 15 },
   });
-  // The commute itself stays stored for one release (a rolled-back build reads it).
-  expect(kept.commutes).toMatchObject([{ home: LAGOON.from, work: "sf-ferry-building" }]);
+  // The commute they came from is gone.
+  expect(kept).not.toHaveProperty("commutes");
   api.set({ version: "sb-fx-0003" });
   await syncNow(page);
   await expect(headline(page)).toHaveText("Leave here in 12 min");

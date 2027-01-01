@@ -87,7 +87,7 @@ Up: [web](../../../AGENTS.md)
 - [journey.ts](journey.ts): The journey line: one quiet line above FROM, `You · 0.6 mi away · 15 min walk`
 - [near.ts](near.ts): Which terminal the rider is at or nearest to: at a terminal, which of two is nearer, the closest terminal across the whole travel table, and the hold that…
 - [pace.ts](pace.ts): How many minutes the rider needs to the terminal: their pace on the estimate, the floor it can never go below, the way of getting there, the usual time, the…
-- [trip.ts](trip.ts): Which trip is on screen: chooseTrip, the manual pick, the trip memory, the default destination, the last departure, the captions and the one spoken announcement
+- [trip.ts](trip.ts): Which trip is on screen: chooseTrip, manual picks, the trip memory, the default destination, the last departure, the captions and the one spoken announcement
 - [types.ts](types.ts): Types mirror service/contracts/openapi.yaml (DepartureBoard) and the golden fixtures in service/fixtures
 
 ### [Connections: the water shuttle and the Oakland ferry](../../../../docs/domain/connections.md)

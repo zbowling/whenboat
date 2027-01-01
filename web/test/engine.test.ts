@@ -41,7 +41,7 @@ import {
   type TravelTable,
 } from "../src/lib/engine/travel";
 import type { FootnoteSegment, RowStatus } from "../src/lib/engine/types";
-import { type Json, loadJSON, scenarioIds, scenarioPlan } from "./fixtures";
+import { type Json, loadJSON, planOf, scenarioIds, scenarioPlan } from "./fixtures";
 
 const inst = (s: string | null) => (s === null ? null : parseInstant(s));
 
@@ -253,7 +253,7 @@ describe("the reminder sheet's default travel minutes", () => {
         const d = sheetAccessMinutes({
           board: c.board,
           sailing,
-          plan: c.plan,
+          plan: planOf(c, c),
           here: hereIn(c.here),
           armed: c.armed,
           now: parseInstant(c.now),

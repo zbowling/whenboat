@@ -96,6 +96,9 @@ export class TimetableSync {
   private lastFull = 0;
   /** When the live data was last read: the realtime document, or the whole timetable where there is none. */
   private lastRead = 0;
+  /** Realtime requests sent, and the newest one a document came for: two can be on their way at once, and come back in either order. */
+  private realtimeAsked = 0;
+  private realtimeAnswered = 0;
   /** Failed syncs in a row (offline ones aside). */
   private failures = 0;
   /** When the next full sync is due after a failure; null on the normal schedule. */
@@ -211,7 +214,8 @@ export class TimetableSync {
   }
 
   /**
-   * The latest realtime document, when the manifest offers one.
+   * The latest realtime document, when the manifest offers one. An answer never
+   * replaces the one to a later request.
    * Flow: docs/flows/timetable-data.md#read-the-realtime-document
    */
   private async realtime(m: Manifest, get: SyncDeps["get"]): Promise<void> {
@@ -222,10 +226,19 @@ export class TimetableSync {
     }
     const { cache } = this.d;
     const prev = cache.realtime;
+    const asked = ++this.realtimeAsked;
     const r = await get<RealtimeDoc>(link, prev?.etag ?? null);
-    if (r.kind !== "error") this.lastRead = this.d.now();
-    if (r.kind === "ok") cache.setRealtime(r.body, r.etag, this.d.now());
-    else if (r.kind === "notModified" && prev) cache.setRealtime(prev.body, prev.etag, this.d.now());
+    if (r.kind === "error") return;
+    this.lastRead = this.d.now();
+    const kept = cache.realtime;
+    if (r.kind === "ok") {
+      if (asked < this.realtimeAnswered) return;
+      this.realtimeAnswered = asked;
+      cache.setRealtime(r.body, r.etag, this.d.now());
+    }
+    // Unchanged since `prev`: it is kept as read now, unless a newer document came meanwhile.
+    else if (r.kind === "notModified" && kept && kept.etag === prev?.etag)
+      cache.setRealtime(kept.body, kept.etag, this.d.now());
   }
 
   /**

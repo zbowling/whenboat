@@ -9,7 +9,7 @@ import { deliver, reconcile, type SavedReminder } from "../src/lib/engine/remind
 import { markSuspended, readSuspensions } from "../src/lib/engine/suspension";
 import { parseInstant } from "../src/lib/engine/time";
 import type { DepartureBoard, Sailing } from "../src/lib/engine/types";
-import { type Json, loadJSON, scenarioPlan } from "./fixtures";
+import { type Json, loadJSON, planOf, scenarioPlan } from "./fixtures";
 
 const F = loadJSON<Json>("suspensions/cases.json");
 
@@ -35,7 +35,7 @@ describe("suspended boats", () => {
         const a = computeAnswer({
           board,
           now,
-          plan: scenarioPlan(sc),
+          plan: planOf(c, sc),
           deviceTimeZone: sc.deviceTimeZone,
           clock,
           picked: c.picked ?? null,
@@ -50,7 +50,11 @@ describe("suspended boats", () => {
         expect(a.next && { sailingId: a.next.sailingId, leaveBy: a.next.leaveBy }).toEqual(at(e.next));
         expect(a.text).toEqual(e.text[clock]);
         expect(a.spoken).toBe(e.spoken[clock]);
-        expect(nextTextChange(a, now)).toBe(parseInstant(e.nextChange));
+        if (e.nextChange) expect(nextTextChange(a, now)).toBe(parseInstant(e.nextChange));
+        if (c.expect?.footnoteSegments) {
+          expect(a.footnote.map(({ kind, text, url }) => ({ kind, text, url }))).toEqual(e.footnoteSegments[clock]);
+          expect(a.footnote.map((f) => f.spoken)).toEqual(e.footnoteSpoken[clock]);
+        }
         if (!c.like && clock === "h12")
           for (const [id, status] of Object.entries(e.rows))
             expect(a.rows.find((r) => r.sailingId === id)?.status, id).toBe(status);

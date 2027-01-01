@@ -6,7 +6,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
 import { detail, headline, openBoard, rowTexts } from "./support/board";
-import { answerFix, locationPrefs, NEAR_GATE, serveTravelTable, stubGeolocation } from "./support/geo";
+import { answerFix, locationPrefs, NEAR_GATE, serveNearSlice, serveTravelTable, stubGeolocation } from "./support/geo";
 import { JAN11, MON, MON14, twoOperatorCatalog, twoOperatorDay, twoOperatorManifest } from "./support/two-operators";
 
 const world = { manifest: twoOperatorManifest(), catalog: twoOperatorCatalog(), day: twoOperatorDay };
@@ -96,6 +96,46 @@ test("use my location: the second operator's gates have no estimate, so the usua
   await expect(foot(page)).toHaveText("10 min to the terminal + 5 min early · Golden Gate Ferry timetable");
   await expect(heard(page)).toHaveText("10 minutes to the terminal, plus 5 minutes early. Golden Gate Ferry timetable");
 });
+
+// The near fixtures' real gates: Golden Gate Ferry boards at Gates B and C, an entry of the table of its own.
+for (const c of [
+  {
+    where: "at Gate B",
+    fix: { kind: "fix", latitude: 37.796533, longitude: -122.393763, accuracy: 10 },
+    headline: "Departs in 37 min",
+    detail: "You're at the terminal · 5:28 ferry",
+    you: null,
+  },
+  {
+    // 5,510 µ° west of Gate B: 483 m.
+    where: "0.3 mi away",
+    fix: { kind: "fix", latitude: 37.796533, longitude: -122.399273, accuracy: 10 },
+    headline: "Leave here in 22 min",
+    detail: "Leave by 5:13 · 5:28 ferry",
+    you: "You · 0.3 mi away",
+  },
+] as const)
+  test(`use my location, ${c.where}: the second operator's own gates place the rider, and directions stay`, async ({
+    page,
+  }) => {
+    await stubGeolocation(page, { state: "granted" });
+    await serveNearSlice(page, "ferryBuilding");
+    await openBoard(page, {
+      path: LARKSPUR,
+      at: `${MON}T16:51:00-08:00`,
+      mock: { world },
+      prefs: locationPrefs({ commute: false }),
+    });
+    await answerFix(page, c.fix);
+    await expect(page.locator("#to-name")).toHaveText("Larkspur");
+    await expect(headline(page)).toHaveText(c.headline);
+    await expect(detail(page)).toHaveText(c.detail);
+    if (c.you) await expect(page.locator("#you-text")).toHaveText(c.you);
+    else await expect(page.locator("#you")).toBeHidden();
+    await expect(foot(page)).toContainText("Golden Gate Ferry timetable");
+    await expect(page.locator("#directions")).toBeVisible();
+    await expect(page.locator("#directions")).toHaveAccessibleName("Directions to San Francisco Ferry Building");
+  });
 
 test("every picker lists the terminals by name, after `Closest to me`", async ({ page }) => {
   await open(page, OAKLAND, `${MON}T16:51:00-08:00`);

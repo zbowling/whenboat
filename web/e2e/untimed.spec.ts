@@ -102,3 +102,73 @@ test("their own minutes bring the leave time back, and walk, bike and drive say 
     await expect(sheet(page)).toBeHidden();
   }
 });
+
+/** The minutes under `Custom time` in `Leaving from`, on screen and waiting for a choice. */
+async function expectMinutes(page: Page) {
+  await expect(leaving(page).getByRole("button", { name: "Custom time", exact: true })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  const first = leaving(page).getByRole("button", { name: "5 min", exact: true });
+  await expect(first).toBeFocused();
+  await expect(first).toBeInViewport({ ratio: 1 });
+  await expect(leaving(page).getByRole("button", { name: "10 min", exact: true })).toBeInViewport({ ratio: 1 });
+}
+
+test("`Set a custom time` goes straight to the minutes, and nothing is chosen until they pick some", async ({
+  page,
+}) => {
+  await stubGeolocation(page, { state: "denied" });
+  const { problems } = await openBoard(page, { path: LINK, unset: true });
+  await setFrom(page).click();
+  await leaving(page)
+    .getByRole("button", { name: /^Current location/ })
+    .click();
+  await sheet(page).getByRole("button", { name: "Set a custom time" }).click();
+  await expect(sheet(page)).toBeHidden();
+  await expect(page.locator("#settings")).toBeHidden();
+  await expectMinutes(page);
+  await expect(leaving(page).locator("[data-n][aria-pressed=true]")).toHaveCount(0);
+  // Closed with nothing picked: as it was.
+  await page.keyboard.press("Escape");
+  await expect(leaving(page)).toBeHidden();
+  await expect(headline(page)).toHaveText("Departs in 32 min");
+  expect(
+    await page.evaluate(() => (JSON.parse(localStorage.getItem("wb:prefs")!) as { terminals: object }).terminals),
+  ).toMatchObject({ [ROUTE.from]: { typedMinutes: null, ownTime: false } });
+
+  await setFrom(page).click();
+  await leaving(page)
+    .getByRole("button", { name: /^Current location/ })
+    .click();
+  await sheet(page).getByRole("button", { name: "Set a custom time" }).click();
+  await leaving(page).getByRole("button", { name: "10 min", exact: true }).click();
+  await leaving(page).getByRole("button", { name: "Done" }).click();
+  await expect(headline(page)).toHaveText("Leave here in 17 min");
+  expect(problems).toEqual([]);
+});
+
+test("`Set a custom time` from a greyed way: the minutes in use are marked, and the way they chose stays stored", async ({
+  page,
+}) => {
+  await stubGeolocation(page, { state: "denied" });
+  await seedStorage(
+    page,
+    tripStorage({
+      route: ROUTE,
+      prefs: { terminals: { [ROUTE.from]: { typedMinutes: 15, ownTime: false, gettingThere: "bike" } } },
+    }),
+  );
+  await openBoard(page);
+  await tapGreyed(page, "Walk");
+  await sheet(page).getByRole("button", { name: "Set a custom time" }).click();
+  const mine = leaving(page).getByRole("button", { name: "15 min", exact: true });
+  await expect(mine).toHaveAttribute("aria-pressed", "true");
+  await expect(mine).toBeFocused();
+  await expect(mine).toBeInViewport({ ratio: 1 });
+  await leaving(page).getByRole("button", { name: "20 min", exact: true }).click();
+  await leaving(page).getByRole("button", { name: "Done" }).click();
+  expect(
+    await page.evaluate(() => (JSON.parse(localStorage.getItem("wb:prefs")!) as { terminals: object }).terminals),
+  ).toEqual({ [ROUTE.from]: { typedMinutes: 20, ownTime: false, gettingThere: "bike" } });
+});

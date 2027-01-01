@@ -536,6 +536,16 @@ test("behind Live boats a cancelled boat's notice offers later ones, and a tap o
   await expect(page.locator("#live")).toHaveText("Boat horn set for 5:40 PM");
 });
 
+/**
+ * Runs the clock to the board's next poll, 3 minutes on, and waits for its answer. Run any further at once, the
+ * clock could pass the request's own 15-second limit before the answer comes, and the page would drop it.
+ */
+async function pollLive(page: Page) {
+  const answered = page.waitForResponse("**/realtime");
+  await page.clock.runFor("00:03:00");
+  await answered;
+}
+
 // The board's poll stops behind Live boats, but an alert set there still needs the live data.
 test("behind Live boats the live data is still read while an alert is set, and only then", async ({ page }) => {
   await instrument(page);
@@ -558,9 +568,7 @@ test("behind Live boats the live data is still read while an alert is set, and o
   await page.keyboard.press("Escape");
   await page.locator("#tab-live").click();
   api.set({ ...live, realtimeAt: at("15:50:00"), a1: { cancelled: true } });
-  const answered = page.waitForResponse("**/realtime");
-  await page.clock.runFor("00:05:00"); // 15:55, an hour before the alert
-  await answered;
+  await pollLive(page); // 15:53, an hour before the alert
   await expect(page.locator("#alert-title")).toHaveText(
     "The 5:20 PM ferry was cancelled, so its reminder was removed.",
   );
@@ -568,7 +576,7 @@ test("behind Live boats the live data is still read while an alert is set, and o
   // The offers keep the focus through the renders that follow.
   const offer = page.locator("#alert-alts button").first();
   await offer.focus();
-  await page.clock.runFor("00:10:00"); // 16:05
+  await page.clock.runFor("00:12:00"); // 16:05
   await expect(offer).toBeFocused();
   expect(await audible(page)).toBe(0);
   await expect(page).not.toHaveTitle(/Leave now/);
@@ -667,9 +675,7 @@ test("an alert set in another tab starts the live data behind Live boats", async
 
   api.set({ ...live, realtimeAt: at("15:40:00"), a1: { cancelled: true } });
   await fromOtherTab(set);
-  const answered = page.waitForResponse("**/realtime");
-  await page.clock.runFor("00:04:00"); // 15:44
-  await answered;
+  await pollLive(page); // 15:43
   await expect(page.locator("#alert-title")).toHaveText(
     "The 5:20 PM ferry was cancelled, so its reminder was removed.",
   );

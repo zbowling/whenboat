@@ -5,11 +5,11 @@
 //
 // Schema 6 is the commute model (docs/domain/commute-model.md, "Stored
 // shape" and section 8): the pace, the buffer, `Getting there`, the switch
-// and a time per terminal. Saved commutes and the browse minutes stay as a
-// legacy passthrough for one release, so a rolled-back build still reads
-// them; nothing on the board reads them. Schema 7: schema 6 started `Arrive
-// early` at 0, so a stored 0 becomes the default 5 once; the schema written
-// with it is the marker, so a 0 the rider chooses afterwards is kept.
+// and a time per terminal. Saved commutes and the browse minutes are read
+// only by the step from them, and never stored again (old-commutes.ts deletes
+// them). Schema 7: schema 6 started `Arrive early` at 0, so a stored 0
+// becomes the default 5 once; the schema written with it is the marker, so a
+// 0 the rider chooses afterwards is kept.
 // Schema 8 only turned a stored `gettingThere: "auto"` (`Walk or drive`,
 // gone since 1.1) into `walk`; the sanitizer reads any value it doesn't know
 // as walk too, so nothing ever breaks on an old one. Schema 9: the way of
@@ -49,7 +49,7 @@ export const MODES: readonly Mode[] = ["walk", "bike", "drive", "transit"];
 /** `Getting there when browsing`: the two ways the travel table estimates. */
 export type BrowseMode = "walk" | "drive";
 
-/** One direction of a saved commute: how the rider gets to the boat. */
+/** One direction of an older version's saved commute: how the rider got to the boat. */
 export interface Leg {
   /**
    * Minutes the engine uses to reach the terminal: the stored result of the
@@ -64,19 +64,16 @@ export interface Leg {
   includesParkingAndWalk: boolean | null;
   /** Drive only, when the answer is no: minutes added for parking and the walk to the gate. */
   parkingAndWalkMinutes: number | null;
-  /** "home" / "work" — shown as "Leave {place} by". Empty = no place. */
-  placeLabel: string;
   /** Commute window [start, end) in operator time, "HH:MM". */
   start: string;
   end: string;
 }
 
-/** A saved pair. Morning runs home → work, evening work → home. */
+/** An older version's saved pair. Morning ran home → work, evening work → home. */
 export interface SavedCommute {
   id: string;
   home: string;
   work: string;
-  days: number[]; // ISO weekdays
   morning: Leg;
   evening: Leg;
 }
@@ -101,14 +98,14 @@ export interface TerminalTime {
   gettingThere?: GettingThere;
 }
 
-/** What the build before the commute model stored, kept for one release and read by nothing on the board. */
+/** What the build before the commute model stored: the step from it is all that reads it. */
 export interface LegacyPrefs {
   commutes: SavedCommute[];
   defaultCommuteId: string | null;
-  browse: { accessMinutes: number; marginMinutes: number; mode: BrowseMode; parkingMinutes: number | null };
+  browse: { accessMinutes: number; marginMinutes: number; mode: BrowseMode };
 }
 
-export interface Prefs extends LegacyPrefs {
+export interface Prefs {
   schema: typeof PREFS_SCHEMA;
   /**
    * `Use my location`: the rider's wish. The browser's grant is never
@@ -177,7 +174,6 @@ export const LIMITS = {
   parking: [0, 60],
   total: [0, 240],
   margin: [0, 60],
-  label: 24,
   /** The `Arrive early` stepper's choices. */
   buffer: [PACE.buffer.min, PACE.buffer.max],
   /**
@@ -201,8 +197,8 @@ const LEG_DEFAULTS = {
 
 export const defaultLeg = (dir: Direction): Leg =>
   dir === "morning"
-    ? { ...LEG_DEFAULTS, placeLabel: "home", start: "06:30", end: "10:00" }
-    : { ...LEG_DEFAULTS, placeLabel: "work", start: "16:00", end: "19:30" };
+    ? { ...LEG_DEFAULTS, start: "06:30", end: "10:00" }
+    : { ...LEG_DEFAULTS, start: "16:00", end: "19:30" };
 
 /** The total the engine uses for a leg (Drive adds parking when the rider said it isn't included). */
 export function legTotal(l: Pick<Leg, "mode" | "minutes" | "includesParkingAndWalk" | "parkingAndWalkMinutes">) {
@@ -214,7 +210,7 @@ export function legTotal(l: Pick<Leg, "mode" | "minutes" | "includesParkingAndWa
   });
 }
 
-const LEGACY_BROWSE = { accessMinutes: 10, marginMinutes: 5, mode: "walk", parkingMinutes: null } as const;
+const LEGACY_BROWSE = { accessMinutes: 10, marginMinutes: 5, mode: "walk" } as const;
 const DEFAULT_PACE = PACES.find((p) => p.default)?.id ?? "usual";
 
 /**
@@ -240,9 +236,6 @@ export function defaultPrefs(): Prefs {
     telemetry: false,
     waveMotion: true,
     ends: noEnds(),
-    commutes: [],
-    defaultCommuteId: null,
-    browse: { ...LEGACY_BROWSE },
   };
 }
 
@@ -354,13 +347,11 @@ export function migrate(input: unknown, ctx: MigrationContext = NO_CONTEXT): Mig
   // A newer schema (written by a later release, then rolled back) is read
   // best-effort through the sanitizer; recognizable fields survive.
   if (v > LEGACY_SCHEMA) return { prefs: sanitize(raw), trip: null };
-  const legacy = sanitizeLegacy(raw);
-  const trip = tripFromCommutes(legacySettings(legacy, raw.estimateFromLocation === true, ctx));
+  const trip = tripFromCommutes(legacySettings(sanitizeLegacy(raw), raw.estimateFromLocation === true, ctx));
   const moved = [...trip.dropped, ...trip.notes];
   return {
     prefs: sanitize({
       ...raw,
-      ...legacy,
       schema: PREFS_SCHEMA,
       ...trip.settings,
       moved: moved.length ? moved : null,
@@ -415,12 +406,6 @@ const int = (x: unknown, lo: number, hi: number, dflt: number) => {
   return typeof n === "number" && Number.isFinite(n) ? Math.min(hi, Math.max(lo, Math.round(n))) : dflt;
 };
 
-export function cleanLabel(x: unknown, dflt = ""): string {
-  if (typeof x !== "string") return dflt;
-  const noControls = Array.from(x, (ch) => (ch.charCodeAt(0) < 0x20 || ch.charCodeAt(0) === 0x7f ? " " : ch)).join("");
-  return noControls.replace(/\s+/g, " ").trim().slice(0, LIMITS.label);
-}
-
 function sanitizeLeg(x: unknown, dir: Direction): Leg {
   const d = defaultLeg(dir);
   const r = (x && typeof x === "object" ? x : {}) as Raw;
@@ -437,7 +422,6 @@ function sanitizeLeg(x: unknown, dir: Direction): Leg {
     accessMinutes: legTotal(parts).totalMinutes,
     ...parts,
     marginMinutes: int(r.marginMinutes, LIMITS.margin[0], LIMITS.margin[1], d.marginMinutes),
-    placeLabel: cleanLabel(r.placeLabel, d.placeLabel),
     start: typeof r.start === "string" && HHMM.test(r.start) ? r.start : d.start,
     end: typeof r.end === "string" && HHMM.test(r.end) ? r.end : d.end,
   };
@@ -454,14 +438,10 @@ function sanitizeCommute(x: unknown, i: number): SavedCommute | null {
     r.home === r.work
   )
     return null;
-  const days = Array.isArray(r.days)
-    ? [...new Set(r.days.filter((d): d is number => Number.isInteger(d) && d >= 1 && d <= 7))].sort()
-    : [];
   return {
     id: typeof r.id === "string" && /^[\w-]{1,40}$/.test(r.id) ? r.id : `c${i}`,
     home: r.home,
     work: r.work,
-    days: days.length ? days : [1, 2, 3, 4, 5],
     morning: sanitizeLeg(r.morning, "morning"),
     evening: sanitizeLeg(r.evening, "evening"),
   };
@@ -522,31 +502,24 @@ function sanitize(r: Raw): Prefs {
     ...(isDirectionsChoice(r.directionsApp) ? { directionsApp: r.directionsApp } : {}),
     ...(isMapLight(r.mapLight) ? { mapLight: r.mapLight } : {}),
     ...(typeof r.mapWeather === "boolean" ? { mapWeather: r.mapWeather } : {}),
-    ...sanitizeLegacy(r),
   };
 }
 
+/** A commute that can't be read is skipped, and the others are still moved. */
 function sanitizeLegacy(r: Raw): LegacyPrefs {
-  const d = { browse: LEGACY_BROWSE };
   const seen = new Set<string>();
   const commutes = (Array.isArray(r.commutes) ? r.commutes : [])
     .map(sanitizeCommute)
     .filter((c): c is SavedCommute => c !== null && !seen.has(c.id) && (seen.add(c.id), true))
     .slice(0, 8);
   const b = (r.browse && typeof r.browse === "object" ? r.browse : {}) as Raw;
-  const defaultCommuteId = commutes.some((c) => c.id === r.defaultCommuteId) ? (r.defaultCommuteId as string) : null;
   return {
     commutes,
-    defaultCommuteId,
+    defaultCommuteId: commutes.some((c) => c.id === r.defaultCommuteId) ? (r.defaultCommuteId as string) : null,
     browse: {
-      accessMinutes: int(b.accessMinutes, LIMITS.access[0], LIMITS.access[1], d.browse.accessMinutes),
-      marginMinutes: int(b.marginMinutes, LIMITS.margin[0], LIMITS.margin[1], d.browse.marginMinutes),
+      accessMinutes: int(b.accessMinutes, LIMITS.access[0], LIMITS.access[1], LEGACY_BROWSE.accessMinutes),
+      marginMinutes: int(b.marginMinutes, LIMITS.margin[0], LIMITS.margin[1], LEGACY_BROWSE.marginMinutes),
       mode: b.mode === "drive" ? "drive" : "walk",
-      // Not set (or unreadable) stays null: the terminal's usual value applies.
-      parkingMinutes:
-        typeof b.parkingMinutes === "number" && Number.isFinite(b.parkingMinutes)
-          ? int(b.parkingMinutes, LIMITS.parking[0], LIMITS.parking[1], 0)
-          : null,
     },
   };
 }
@@ -557,11 +530,14 @@ function sanitizeLegacy(r: Raw): LegacyPrefs {
  * ever browsed (other WhenBoat keys, no preferences: the old defaults, 10
  * minutes and a 5-minute margin, were their answer). Neither is a new rider,
  * so both migrate; a browser with no WhenBoat key at all gets the new
- * defaults. `trip` is what the device side still has to do (trips.ts
- * `applyMigration`), null when nothing migrated.
+ * defaults. So does this visit when there is a value but no way to read it:
+ * nothing is moved, and it stays stored until the rider changes a setting.
+ * `trip` is what the device side still has to do (trips.ts `movedKeys`),
+ * null when nothing migrated.
  */
 export function loadMigrated(kv: KV, ctx: MigrationContext): Migrated {
   const raw = readJSON(kv, PREFS_KEY);
+  if (raw === null && kv.getItem(PREFS_KEY) !== null) return { prefs: defaultPrefs(), trip: null };
   if (raw === null) {
     const others = keysWithPrefix(kv, NS).some(riderKey);
     return others ? migrate({ ...defaultLegacy(), schema: LEGACY_SCHEMA }, ctx) : { prefs: defaultPrefs(), trip: null };
@@ -615,8 +591,9 @@ export const loadPrefs = (kv: KV, ctx?: MigrationContext): Prefs => migratePrefs
  * terminal times and the buffer the rider set here with values derived from
  * the old commutes, and the next save would keep them. This tab keeps
  * `current` until the next load, except that location switched off there is
- * off here too. Anything else (this schema, a newer one, a Reset) is read as
- * usual.
+ * off here too. A build from before the commute model has just dropped every
+ * setting it doesn't know, so `current` is stored again over its value.
+ * Anything else (this schema, a newer one, a Reset) is read as usual.
  */
 export function prefsFromOtherTab(kv: KV, current: Prefs): Prefs {
   const raw = readJSON(kv, PREFS_KEY);
@@ -625,30 +602,36 @@ export function prefsFromOtherTab(kv: KV, current: Prefs): Prefs {
     const schema = typeof r.schema === "number" && Number.isInteger(r.schema) ? r.schema : 0;
     if (schema < PREFS_SCHEMA) {
       const on = r.estimateFromLocation === true || r.useLocation === true;
-      return on || !current.useLocation ? current : { ...current, useLocation: false };
+      const kept = on || !current.useLocation ? current : { ...current, useLocation: false };
+      if (schema <= LEGACY_SCHEMA) savePrefs(kv, kept);
+      return kept;
     }
   }
   return migratePrefs(raw);
 }
-/**
- * Writes the whole object. `estimateFromLocation` mirrors the switch for
- * the build before this one (it reads that key and drops the rest), so a
- * rollback keeps the rider's wish.
- */
-export const savePrefs = (kv: KV, p: Prefs): boolean => {
-  const clean = migratePrefs(p);
-  return writeJSON(kv, PREFS_KEY, { ...clean, estimateFromLocation: clean.useLocation });
-};
 
 /**
- * "Reset WhenBoat on this device": removes every WhenBoat key (commutes,
- * preferences, the alert, saved timetables, an earlier build's once-a-day
- * route-count log) and returns the defaults. Route counts are opt-in, so the
- * defaults have them off: a reset never opts anyone in. The same goes for
- * `Use my location`: Reset turns it off and never back on, and with the
- * record of the ask gone too, the next visit is a first visit.
+ * The whole object, as it is stored. `estimateFromLocation` mirrors the
+ * switch for the build before this one (it reads that key and drops the
+ * rest), so a rollback keeps the rider's wish.
+ */
+export const storedPrefs = (p: Prefs) => {
+  const clean = migratePrefs(p);
+  return { ...clean, estimateFromLocation: clean.useLocation };
+};
+export const savePrefs = (kv: KV, p: Prefs): boolean => writeJSON(kv, PREFS_KEY, storedPrefs(p));
+
+/**
+ * "Reset WhenBoat on this device": removes every WhenBoat key (the
+ * preferences, the trips, the alert, saved timetables, an earlier build's
+ * once-a-day route-count log) and returns the defaults. Route counts are
+ * opt-in, so the defaults have them off: a reset never opts anyone in. The
+ * same goes for `Use my location`: Reset turns it off and never back on, and
+ * with the record of the ask gone too, the next visit is a first visit.
  */
 export function resetPrefs(kv: KV): Prefs {
+  // The preferences first: a page that still has a move to store then drops it (old-commutes.ts).
+  kv.removeItem(PREFS_KEY);
   clearAll(kv);
   return defaultPrefs();
 }

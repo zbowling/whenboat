@@ -29,22 +29,28 @@ export function boardOf(c: Json, sc: Json) {
   };
 }
 
-/** The plan of a case, at the from-terminal when it says so. */
+/**
+ * The plan of a case. With `atFrom` (the rider is at the from-terminal), `usual` (where the plan's minutes came from) or
+ * `heldEstimate` (the estimate it holds) it is the commute model's, as track/continuum.json describes.
+ */
 export function planOf(c: Json, sc: Json): ReturnType<typeof scenarioPlan> {
   const plan = scenarioPlan(sc);
-  if (!c.atFrom) return plan;
+  if (!c.atFrom && !c.usual && !c.heldEstimate) return plan;
+  const held = c.heldEstimate ?? null;
+  const band = held && { ...held.band, observedAt: Date.parse(held.band.observedAt) };
+  const key = held && { terminal: sc.board.from.id, mode: held.mode, T: plan.accessMinutes, pace: held.pace };
   return commutePlan({
     from: sc.board.from.id,
-    usual: { minutes: plan.accessMinutes, source: "typed", mode: null, pastDate: false },
+    usual: { minutes: plan.accessMinutes, ...(c.usual ?? { source: "typed", mode: null, pastDate: false }) },
     accessTo: "terminal",
     bufferMinutes: plan.marginMinutes,
     pace: "usual",
-    line: null,
-    mode: "walk",
+    line: plan.line ?? null,
+    mode: held?.mode ?? "walk",
     near: true,
-    held: null,
-    hereBand: null,
+    held: held && { key, minutes: held.minutes, source: "band", band },
+    hereBand: band,
     beyondWalkDrive: null,
-    atTerminal: sc.board.from.id,
+    atTerminal: c.atFrom ? sc.board.from.id : null,
   });
 }

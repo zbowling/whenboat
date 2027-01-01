@@ -8,6 +8,7 @@ import {
   defaultDestination,
   lastDeparture,
   type Look,
+  pickStop,
   pickTrip,
   recordLook,
   settlePick,
@@ -96,6 +97,21 @@ describe("trip fixtures: defaultDestination", () => {
   });
 });
 
+describe("trip fixtures: pickStop", () => {
+  it.each(each("pickStop"))("%s", (_id, c: Json) => {
+    const got = pickStop(
+      doc.catalogs[c.catalog],
+      boardsIn(c.boards),
+      c.shown,
+      c.stop,
+      c.terminal,
+      parseInstant(c.now),
+      c.timeZone,
+    );
+    expect(got).toEqual(c.expect);
+  });
+});
+
 describe("trip fixtures: lastDeparture", () => {
   it.each(each("lastDeparture"))("%s", (_id, c: Json) => {
     expect(lastDeparture(c.board, c.serviceDate)).toEqual({ kind: c.expect.kind, at: inst(c.expect.at) });
@@ -132,10 +148,11 @@ describe("trip fixtures: every case ran", () => {
       "pickTrip",
       "recordLook",
       "defaultDestination",
+      "pickStop",
       "lastDeparture",
       "tripAnnouncement",
       "setup",
     ];
-    expect(groups.map((g) => doc[g].cases.length)).toEqual([13, 156, 17, 10, 29, 12, 15, 10, 8]);
+    expect(groups.map((g) => doc[g].cases.length)).toEqual([13, 158, 17, 10, 29, 12, 18, 15, 10, 8]);
   });
 });

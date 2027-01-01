@@ -64,3 +64,34 @@ describe("a picked sailing", () => {
     }
   }
 });
+
+describe("a late pick's next line, with a later boat past its leave time too", () => {
+  const c = cases.find((x: Json) => x.id === "a-late-pick-with-a-later-boat-past-its-leave-time");
+  const sc = loadJSON<Json>(`scenarios/${c.scenario}.json`);
+  const run = (lang: Lang, later: object = {}) => {
+    const board = boardOf(c, sc);
+    board.sailings = board.sailings.map((s: Json) => (s.tripId === "T2010" ? { ...s, ...later } : s));
+    return computeAnswer({
+      board,
+      now: parseInstant(c.now),
+      plan: planOf(c, sc),
+      deviceTimeZone: sc.deviceTimeZone,
+      clock: "h12",
+      lang,
+      picked: c.picked,
+    });
+  };
+  it("names the boat alone when the timetable has no arrival", () => {
+    const a = run("en", { scheduledArrival: null });
+    expect(a.text.next).toBe("Then 8:10 ferry");
+    expect(a.spoken).toMatch(/\. Then the 8:10 PM ferry\.$/);
+  });
+  it("is the last boat of the day when that boat is cancelled", () => {
+    const a = run("en", { status: "cancelled" });
+    expect(a.text.next).toBe("Last boat of the day");
+    expect(a.spoken).toMatch(/\. Last boat of the day\.$/);
+  });
+  it("ends with one period after a Spanish day period", () => {
+    expect(run("es").spoken).toMatch(/ Luego, el ferry de las 8:10 p\. m\., que llega a las 8:35 p\. m\.$/);
+  });
+});

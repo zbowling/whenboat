@@ -742,6 +742,69 @@ export interface AtTerminalText {
 }
 
 /**
+ * The time left to a departure, for a rider with no way to go: `Departs in 32
+ * min`, `Departs at 4:35` from 3 hours out, `Departing now` in the last
+ * minute. The panel's headline at the terminal, and your boat's caption on
+ * the track there.
+ */
+export function departureCountdown(
+  now: number,
+  departure: number,
+  timeZone: string,
+  clock: Clock,
+  lang: Lang = "en",
+): { text: string; spoken: string; nextChange: number } {
+  const seconds = Math.floor((departure - now) / 1000);
+  const minutes = Math.floor(seconds / 60);
+  if (seconds < 60) {
+    const words = tr(lang, "gate.departingNow");
+    return { text: words, spoken: words, nextChange: departure };
+  }
+  if (minutes < 180) {
+    const h = Math.floor(minutes / 60);
+    const m = minutes % 60;
+    const key = h === 0 ? "departsInMin" : m === 0 ? "departsInHr" : "departsInHrMin";
+    return {
+      text: tr(lang, `gate.${key}`, { n: m, h, m }),
+      spoken: tr(lang, `gate.spoken.${key}`, { n: m, h, m }),
+      nextChange: departure - minutes * 60_000 + 1,
+    };
+  }
+  return {
+    text: tr(lang, "gate.departsAt", { time: clockTime(departure, timeZone, clock) }),
+    spoken: tr(lang, "gate.departsAt", { time: fullTime(departure, timeZone, clock, lang) }),
+    nextChange: departure - 180 * 60_000 + 1,
+  };
+}
+
+/** The boat a next line names: its timetable departure, and its arrival where the timetable gives one. */
+export interface ThenBoat {
+  ferry: number;
+  arrival: number | null;
+}
+
+/**
+ * The next line with no leave time in it: `Then 6:05 ferry · arrives 6:30`
+ * (`Then 6:05 ferry` with no arrival), heard as a whole sentence, or `Last
+ * boat of the day` with no boat to name.
+ * Flow: docs/flows/answer.md#word-the-answer
+ */
+export function thenText(args: { next: ThenBoat | null; timeZone: string; clock: Clock; lang: Lang }): Said {
+  const { next, timeZone, clock, lang } = args;
+  if (!next) return { text: tr(lang, "answer.lastBoat"), spoken: tr(lang, "gate.spoken.lastBoat") };
+  const shown = (ms: number) => clockTime(ms, timeZone, clock);
+  const heard = (ms: number) => fullTime(ms, timeZone, clock, lang);
+  const ferry = vehicle(lang, "ferry", "time", shown(next.ferry));
+  const heardFerry = vehicle(lang, "ferry", "theTime", heard(next.ferry));
+  if (next.arrival === null)
+    return { text: tr(lang, "gate.then", { ferry }), spoken: tr(lang, "gate.spoken.then", { ferry: heardFerry }) };
+  return {
+    text: tr(lang, "gate.thenArrives", { ferry, time: shown(next.arrival) }),
+    spoken: tr(lang, "gate.spoken.thenArrives", { ferry: heardFerry, time: heard(next.arrival) }),
+  };
+}
+
+/**
  * The answer state `atTerminal`: `Departs in 8 min` / `You're at the
  * terminal · 5:20 ferry` / `Then 6:05 ferry · arrives 6:30`. `departure` is
  * the primary's effective departure, `ferry` its scheduled departure (the
@@ -756,7 +819,7 @@ export function atTerminalText(args: {
   ferry: number;
   /** The gate the boat boards at (`G`), where the terminal has gates. */
   gate?: string;
-  next: { ferry: number; arrival: number | null } | null;
+  next: ThenBoat | null;
   accessTo: "terminal" | "dock";
   boat?: BoatDetail | null;
   timeZone: string;
@@ -766,26 +829,7 @@ export function atTerminalText(args: {
 }): AtTerminalText {
   const { now, departure, ferry, next, accessTo, timeZone, clock } = args;
   const lang = args.lang ?? "en";
-  const seconds = Math.floor((departure - now) / 1000);
-  const minutes = Math.floor(seconds / 60);
-  let headline: string;
-  let heard: string;
-  let nextChange: number;
-  if (seconds < 60) {
-    headline = heard = tr(lang, "gate.departingNow");
-    nextChange = departure;
-  } else if (minutes < 180) {
-    const h = Math.floor(minutes / 60);
-    const m = minutes % 60;
-    const key = h === 0 ? "departsInMin" : m === 0 ? "departsInHr" : "departsInHrMin";
-    headline = tr(lang, `gate.${key}`, { n: m, h, m });
-    heard = tr(lang, `gate.spoken.${key}`, { n: m, h, m });
-    nextChange = departure - minutes * 60_000 + 1;
-  } else {
-    headline = tr(lang, "gate.departsAt", { time: clockTime(departure, timeZone, clock) });
-    heard = tr(lang, "gate.departsAt", { time: fullTime(departure, timeZone, clock, lang) });
-    nextChange = departure - 180 * 60_000 + 1;
-  }
+  const { text: headline, spoken: heard, nextChange } = departureCountdown(now, departure, timeZone, clock, lang);
   const at = accessTo === "dock" ? "atDock" : "atTerminal";
   const detail =
     args.boat?.text ??
@@ -802,27 +846,12 @@ export function atTerminalText(args: {
         afterGate(vehicle(lang, "ferry", "theTime", fullTime(ferry, timeZone, clock, lang)), args.gate, lang),
       ),
     });
-  let then = tr(lang, "answer.lastBoat");
-  let heardThen = tr(lang, "gate.spoken.lastBoat");
-  if (next) {
-    const shown = vehicle(lang, "ferry", "time", clockTime(next.ferry, timeZone, clock));
-    const heardFerry = vehicle(lang, "ferry", "theTime", fullTime(next.ferry, timeZone, clock, lang));
-    if (next.arrival !== null) {
-      then = tr(lang, "gate.thenArrives", { ferry: shown, time: clockTime(next.arrival, timeZone, clock) });
-      heardThen = tr(lang, "gate.spoken.thenArrives", {
-        ferry: heardFerry,
-        time: fullTime(next.arrival, timeZone, clock, lang),
-      });
-    } else {
-      then = tr(lang, "gate.then", { ferry: shown });
-      heardThen = tr(lang, "gate.spoken.then", { ferry: heardFerry });
-    }
-  }
+  const then = thenText({ next, timeZone, clock, lang });
   return {
     headline,
     detail,
-    next: then,
-    spoken: tr(lang, "gate.spoken", { headline: heard, detail: heardDetail, then: heardThen }),
+    next: then.text,
+    spoken: tr(lang, "gate.spoken", { headline: heard, detail: heardDetail, then: then.spoken }),
     nextChange,
   };
 }

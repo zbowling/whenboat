@@ -26,7 +26,6 @@ const newCommute = (home: string, work: string, id: string): SavedCommute => ({
   id,
   home,
   work,
-  days: [1, 2, 3, 4, 5],
   morning: defaultLeg("morning"),
   evening: defaultLeg("evening"),
 });

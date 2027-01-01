@@ -18,10 +18,11 @@ import {
   type TripCatalog,
 } from "../src/lib/engine/trip";
 import { boardFromCache, DataCache } from "../src/lib/client/cache";
-import { loadMigrated, PREFS_KEY, savePrefs } from "../src/lib/client/prefs";
+import { startPrefs } from "../src/lib/client/old-commutes";
+import { PREFS_KEY } from "../src/lib/client/prefs";
 import { loadLastRoute, saveLastRoute } from "../src/lib/client/route";
 import { MemoryKV } from "../src/lib/client/storage";
-import { applyMigration, loadPick, loadTrips, savePick, saveTrips } from "../src/lib/client/trips";
+import { loadPick, loadTrips, savePick, saveTrips } from "../src/lib/client/trips";
 import { catalog as mockCatalog, COMMUTE_PREFS, dayFile, manifest, T0 } from "../e2e/support/mock-data";
 
 const TZ = "America/Los_Angeles";
@@ -50,9 +51,7 @@ const ref = (id: string) => CATALOG.terminals.find((t) => t.id === id)!;
 
 /** What main.ts does at boot and on a show: migrate once, then choose from what is stored. */
 function screen(kv: MemoryKV, now: number, located: Located | null = null) {
-  const migrated = loadMigrated(kv, { lastRoute: loadLastRoute(kv), replacedBy: {}, today: "2026-12-07" });
-  if (migrated.trip) applyMigration(kv, migrated.trip, now);
-  if (migrated.trip) savePrefs(kv, migrated.prefs);
+  startPrefs(kv, { lastRoute: loadLastRoute(kv), replacedBy: {}, today: "2026-12-07" }, now);
   const pick = settlePick(loadPick(kv), located, now);
   savePick(kv, pick);
   const input: ChooseTripInput = {

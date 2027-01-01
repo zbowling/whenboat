@@ -13,6 +13,9 @@ import { headline, openBoard } from "./support/board";
 import { answerFix, FAR_SHORE, seedStorage, serveTravelTable, stubGeolocation, tripStorage } from "./support/geo";
 import { COMMUTE_PREFS } from "./support/mock-data";
 
+/** travel/cases.json `gate-one-cell`: on gate A (accuracy 20 m), so at the terminal. */
+const AT_GATE_A = { kind: "fix", latitude: 37.7975, longitude: -122.3957, accuracy: 20 } as const;
+
 const sea = (page: Page) => page.locator("#sea");
 const boats = (page: Page) => page.locator("#sea .t-boat");
 /** A sailing's boat (not the ghost of it fading out of a cross-fade, keyed `…#1`). */
@@ -270,6 +273,67 @@ test("a tap shows the caption under the wave, tied to its boat, with the row's w
   await tapAt(page, await centerOf(page, "A1"));
   const results = await new AxeBuilder({ page }).include("#answer").analyze();
   expect(results.violations).toEqual([]);
+});
+
+test("at the terminal: no buoy, and the captions count to the departure as the answer does", async ({ page }) => {
+  await still(page);
+  await stubGeolocation(page, { state: "granted" });
+  await serveTravelTable(page);
+  await seedStorage(page, tripStorage({ route: { from: "sf-ferry-building", to: "alameda-seaplane" }, prefs: {} }));
+  await openBoard(page);
+  await answerFix(page, AT_GATE_A);
+  await expect(headline(page)).toHaveText("Departs in 32 min");
+  await expect(page.locator("#sea .t-buoy")).toHaveCount(0);
+  // Each glyph's sentence: your boat's time left, then when each later boat arrives.
+  expect(
+    await group(page)
+      .getByRole("button")
+      .evaluateAll((els) => els.map((e) => e.getAttribute("aria-label"))),
+  ).toEqual([
+    "5:20 PM ferry. Your boat. Departs in 32 minutes.",
+    "6:05 PM ferry. Next option. Arrives at 6:30 PM.",
+    "7:00 PM ferry. Arrives at 7:25 PM.",
+    "8:10 PM ferry. Arrives at 8:35 PM.",
+  ]);
+  await tapAt(page, await centerOf(page, "A1"));
+  await expect.poll(() => capText(page)).toBe("5:20 ferry · Departs in 32 min");
+  // The next option's caption gives the arrival its row does.
+  await tapAt(page, await centerOf(page, "A8"));
+  await expect.poll(() => capText(page)).toBe("6:05 ferry · arrives 6:30");
+  await expect(page.locator('#rows tr[data-sailing-row*=":A8:"]')).toContainText("6:30");
+  await expectLane(page);
+});
+
+test("at the terminal with another day's boat in the panel: today's boats still say when they arrive", async ({
+  page,
+}) => {
+  await still(page);
+  await stubGeolocation(page, { state: "granted" });
+  await serveTravelTable(page);
+  await seedStorage(page, tripStorage({ route: { from: "sf-ferry-building", to: "alameda-seaplane" } }));
+  await openBoard(page);
+  await answerFix(page, AT_GATE_A);
+  await expect(headline(page)).toHaveText("Departs in 32 min");
+  // The mock has no boats on Tuesday.
+  await page.locator('#tt-days [data-date="2026-12-09"] tr:has(.row-btn)').first().locator("td.l").click();
+  await expect(headline(page)).toHaveText(/^Leave at/);
+  await expect(page.locator("#sea .t-buoy")).toHaveCount(0);
+  expect(
+    await group(page)
+      .getByRole("button")
+      .evaluateAll((els) => els.map((e) => e.getAttribute("aria-label"))),
+  ).toEqual([
+    "5:20 PM ferry. Arrives at 5:45 PM.",
+    "6:05 PM ferry. Arrives at 6:30 PM.",
+    "7:00 PM ferry. Arrives at 7:25 PM.",
+  ]);
+  // As their rows do.
+  for (const [trip, arrives] of [
+    ["A1", "5:45"],
+    ["A8", "6:30"],
+  ])
+    await expect(page.locator(`#rows tr[data-sailing-row*=":${trip}:"]`)).toContainText(arrives!);
+  await expect(page.locator("#rows")).not.toContainText("leave");
 });
 
 test("a pointer resting 300 ms shows the caption; leaving hides it; a click pins it", async ({ page }) => {

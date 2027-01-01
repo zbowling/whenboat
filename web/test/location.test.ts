@@ -9,6 +9,7 @@ import { readFileSync } from "node:fs";
 import { inflateRawSync } from "node:zlib";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { computeAnswer } from "../src/lib/engine/answer";
+import { youLine } from "../src/lib/engine/journey";
 import { parseInstant } from "../src/lib/engine/time";
 import type { Here, TravelTable } from "../src/lib/engine/travel";
 import type { DepartureBoard, Plan } from "../src/lib/engine/types";
@@ -126,14 +127,13 @@ describe("location preferences (wb:prefs schema 9: the commute model's switch)",
       vallejo: { typedMinutes: null, ownTime: false, gettingThere: "walk" },
     });
   });
-  it("schema 3 → 4 adds the old switch, off, and keeps the browsing minutes for a rollback", () => {
+  it("schema 3 → 4 adds the old switch, off, and the browsing minutes and margin reach every terminal", () => {
     const p = migratePrefs({ schema: 3, browse: { accessMinutes: 12, marginMinutes: 4 }, estimateFromLocation: true });
     expect(p.schema).toBe(PREFS_SCHEMA);
     expect(p.useLocation).toBe(false);
-    expect(p.browse).toEqual({ accessMinutes: 12, marginMinutes: 4, mode: "walk", parkingMinutes: null });
-    expect(p.bufferMinutes).toBe(4);
+    expect(p).toMatchObject({ carriedMinutes: 12, bufferMinutes: 4, gettingThere: "walk" });
     // Every earlier schema arrives the same way.
-    expect(migratePrefs(COMMUTE_PREFS)).toMatchObject({ useLocation: false, browse: { mode: "walk" } });
+    expect(migratePrefs(COMMUTE_PREFS)).toMatchObject({ useLocation: false, gettingThere: "walk" });
   });
   it("`Estimate from my location` on becomes `Use my location` on (schema 4 and 5)", () => {
     for (const schema of [4, 5]) {
@@ -177,12 +177,9 @@ describe("location preferences (wb:prefs schema 9: the commute model's switch)",
     expect(saved).toMatchObject({ useLocation: true, estimateFromLocation: true, gettingThere: "drive" });
     expect(Object.keys(saved).sort()).toEqual(
       [
-        "browse",
         "bufferMinutes",
         "carriedMinutes",
         "clock",
-        "commutes",
-        "defaultCommuteId",
         "ends",
         "estimateFromLocation",
         "gettingThere",
@@ -290,8 +287,12 @@ function harness(
     parking?: number | null;
     /** The table arrives only once this settles (a slow network). */
     tableGate?: Promise<void>;
+    /** The trip's board, and whether the table holds the gates its boats use. */
+    board?: DepartureBoard;
+    applies?: boolean;
   } = {},
 ) {
+  const board = o.board ?? B0;
   const provider = new FakeLocation(o.access ?? "granted");
   const table = o.table === undefined ? syntheticTable() : o.table;
   const h = {
@@ -311,14 +312,14 @@ function harness(
     /** What render() does: the plan and the engine's `here` for the trip on screen, then settle. */
     draw() {
       h.trip = h.session.forRoute({
-        board: B0,
+        board,
         now: Date.now(),
         usual: h.usual,
         pace: h.pace,
         bufferMinutes: h.bufferMinutes,
         setting: h.mode,
         line: null,
-        applies: true,
+        applies: o.applies ?? true,
       });
       h.here = h.trip?.here ?? null;
       if (h.trip) h.plan = h.trip.plan;
@@ -327,10 +328,10 @@ function harness(
     },
     answer() {
       return computeAnswer({
-        board: B0,
+        board,
         now: Date.now(),
         plan: h.plan,
-        deviceTimeZone: B0.timeZone,
+        deviceTimeZone: board.timeZone,
         clock: "h12",
         here: h.here,
       });
@@ -949,6 +950,85 @@ describe("the location session: when a fix is taken", () => {
 });
 
 // ---------- the picker's Near you rows ----------
+
+// San Francisco → Larkspur: the table's Ferry Building entry holds the first operator's gates, and Golden Gate
+// Ferry's Gates B and C are an entry of their own (leave-time.md "Several operators" rule 9).
+describe("a pair whose boats use another operator's gates", () => {
+  const larkspur: DepartureBoard = loadJSON<Json>("operators/cases.json").operatorLine.cases.find(
+    (c: Json) => c.id === "from-the-feed",
+  ).board;
+  const table: TravelTable = loadJSON<Json>("near/cases.json").tables.ferryBuilding;
+  const GATE_B = { latitude: 37.796533, longitude: -122.393763, accuracy: 10 };
+  const GATE_C = { latitude: 37.795921, longitude: -122.392427, accuracy: 10 };
+  /**
+   * 5,510 µ° west of Gate B, the nearest gate. Two entries hold it, and the shorter line counts:
+   * ⌊5,510 × 10⁶ / 11,413⌋ = 482,782 mm (Treasure Island's), 0.3 mi.
+   */
+  const WEST = { latitude: 37.796533, longitude: -122.399273, accuracy: 10 };
+  const open = async (mode: string) => {
+    const h = harness({ table, board: larkspur, applies: false, mode });
+    h.session.start();
+    h.draw();
+    await flush();
+    h.draw();
+    return h;
+  };
+  beforeEach(() => {
+    vi.useFakeTimers({
+      toFake: ["setTimeout", "clearTimeout", "Date"],
+      now: parseInstant("2026-12-07T16:51:00-08:00"),
+    });
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  for (const mode of ["walk", "drive"])
+    for (const [gate, at] of [
+      ["B", GATE_B],
+      ["C", GATE_C],
+    ] as const)
+      it(`at Gate ${gate} (${mode}): at the terminal, so the answer counts to the departure`, async () => {
+        const h = await open(mode);
+        h.provider.answer(fixAt(at));
+        await flush();
+        const a = h.answer();
+        expect(a.atTerminal).toBe(true);
+        expect(a.text).toMatchObject({
+          headline: "Departs in 37 min",
+          detail: "You're at the terminal · 5:28 ferry",
+          next: "Then 5:38 ferry · arrives 6:53",
+        });
+      });
+
+  for (const mode of ["walk", "drive"])
+    it(`0.3 mi away (${mode}): the usual time answers, with the distance and no minutes`, async () => {
+      const h = await open(mode);
+      // The first fix is on its way, and no estimate can come of it: nothing says it is being found.
+      expect(h.trip?.journey.location).not.toBe("finding");
+      h.provider.answer(fixAt(WEST));
+      await flush();
+      const a = h.answer();
+      // 5:28 less the default 10 minutes and 5 early.
+      expect(a.text).toMatchObject({ headline: "Leave here in 22 min", detail: "Leave by 5:13 · 5:28 ferry" });
+      expect(h.trip?.journey).toMatchObject({ location: "fresh", crowMm: 482_782, hereBand: false, atTo: false });
+      expect(h.session.question()).toBeNull();
+      const { line } = youLine({
+        location: "fresh",
+        atFrom: false,
+        atTo: false,
+        crowMm: 482_782,
+        units: "mi",
+        basis: a.travelBasis!,
+        ownWay: false,
+        hereBand: false,
+        early: false,
+        accessTo: "terminal",
+        from: "San Francisco Ferry Building",
+      });
+      expect(line).toMatchObject({ text: "You · 0.3 mi away", leg: null });
+    });
+});
 
 describe("the picker's `Near you` rows (here.ts `nearYou`, near/cases.json `nearYou`)", () => {
   // The shipped table: near/cases.json pins these two points on its own cells

@@ -123,7 +123,8 @@ your route` (or into `No boats today` for day files that don't know the
   timetable." Its cancellations and
   skipped stops still apply, only to trips on their own service dates.
 - **Quota.** If localStorage is full, the farthest-out days are evicted first.
-  If storage is unavailable (private modes), an in-memory store is used.
+  Full storage is still read, and what the rider deletes goes. If storage is
+  unavailable (private modes), an in-memory store is used (`openStorage`).
 
 ### The bundled timetable (last fallback)
 
@@ -561,6 +562,11 @@ Drive 14 min + 5 min margin`). It sits in the lane under the wave,
   resting 300 ms on a glyph shows its caption until the pointer leaves; a
   click pins it. While a caption shows, the resting `Likely boarding` label
   steps aside.
+- **At the terminal** nothing says when to leave for today's boats, whatever
+  boat is picked ([track-continuum.md](../design/track-continuum.md#at-the-terminal)):
+  there is no buoy, your boat's caption is the headline
+  (`5:20 ferry · Departs in 32 min`) and a later boat's is its row's arrival
+  (`6:05 ferry · arrives 6:30`). A boat after midnight keeps its leave time.
 - **The lane never moves anything.** `.sea` is `28px + lines × line
 height + 5px` in every state. `lines` (1 to 6) is the most any caption
   this plan can show needs at this width, text size and language: the
@@ -651,8 +657,8 @@ request or the console):
 
 | Key                   | What                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | Module            |
 | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------- |
-| `wb:prefs` (schema 9) | `useLocation` (the rider's wish, never the browser's grant), `pace` (a step id from the engine's `PACES`), `bufferMinutes` (`Arrive early`, the stepper 0–30, default 5; a 0 stored at schema 6, whose default was 0, becomes 5 once, as on the apps, and the schema saved with it marks that as done, so a 0 the rider chooses is kept; only a rollback or a tab still open on a schema 6 build can save a 0 that is reset again; every other stored value is kept, a migrated margin up to 60 too, and only nothing stored, Reset (`resetPrefs`) or a non-number takes the default; `Forget my trips` never touches `wb:prefs`), `gettingThere` (`walk`, `bike`, `drive`, `other`: the default for a terminal with no way of its own; a stored `auto`, the retired `Walk or drive`, becomes per-terminal choices once (Drive at each terminal the rider drove to: `drove`, or a drive in `wb:trips`, read beside the preferences at load; the engine's `gettingThereMigration`), and the sanitizer reads any other unknown value as `walk`), `gettingThereAsked`, `terminals` (per terminal: `typedMinutes`, `ownTime`, `gettingThere` (its own way of getting there; none means the default), and `drove` for a migrated drive leg, which keeps the boarding line), `carriedMinutes` (a browse time the rider had changed, for every terminal with no time of its own), `moved` (what the migration didn't carry, until the rider has read it), `ends` ([both ends of the trip](#both-ends-of-the-trip)), `clock`, `waveMotion`, `mapLight`, `mapWeather` and `directionsApp` (each only once the rider picks one), `telemetry` (off; v1 has no switch). Also the old `commutes`, `defaultCommuteId` and `browse`, which nothing on the board reads, so a rollback still can.      | `client/prefs.ts` |
-| `wb:trips`            | The trip memory: the engine's entries (`date`, `near`, `from`, `to`, `firstAt`, `lastAt`, `boatAt`, `picked`, `guessed`, `est`, `seeded`), at most 120, pruned by the engine at 8 weeks.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | `client/trips.ts` |
+| `wb:prefs` (schema 9) | `useLocation` (the rider's wish, never the browser's grant), `pace` (a step id from the engine's `PACES`), `bufferMinutes` (`Arrive early`, the stepper 0–30, default 5; a 0 stored at schema 6, whose default was 0, becomes 5 once, as on the apps, and the schema saved with it marks that as done, so a 0 the rider chooses is kept; only a rollback or a tab still open on a schema 6 build can save a 0 that is reset again; every other stored value is kept, a migrated margin up to 60 too, and only nothing stored, Reset (`resetPrefs`) or a non-number takes the default; `Forget my trips` changes no setting, and may first finish the move below), `gettingThere` (`walk`, `bike`, `drive`, `other`: the default for a terminal with no way of its own; a stored `auto`, the retired `Walk or drive`, becomes per-terminal choices once (Drive at each terminal the rider drove to: `drove`, or a drive in `wb:trips`, read beside the preferences at load; the engine's `gettingThereMigration`), and the sanitizer reads any other unknown value as `walk`), `gettingThereAsked`, `terminals` (per terminal: `typedMinutes`, `ownTime`, `gettingThere` (its own way of getting there; none means the default), and `drove` for a migrated drive leg, which keeps the boarding line), `carriedMinutes` (a browse time the rider had changed, for every terminal with no time of its own), `moved` (what the migration didn't carry, until the rider has read it), `ends` ([both ends of the trip](#both-ends-of-the-trip)), `clock`, `waveMotion`, `mapLight`, `mapWeather` and `directionsApp` (each only once the rider picks one), `telemetry` (off; v1 has no switch). An older build's `commutes`, `defaultCommuteId` and `browse` are deleted at load.          | `client/prefs.ts` |
+| `wb:trips`            | The trip memory: the engine's entries (`date`, `near`, `from`, `to`, `firstAt`, `lastAt`, `boatAt`, `picked`, `guessed`, `est`, `seeded`), at most 120, pruned by the engine at 8 weeks. An empty list (`[]`) says they were forgotten while [the old commutes](#moving-and-deleting-saved-commutes) they came from can't be deleted yet.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | `client/trips.ts` |
 | `wb:pick`             | The manual pick (`from`, `to`, `setAt`, `lastShownAt`, `at`), erased when it lapses (2 hours after it was last shown).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                | `client/trips.ts` |
 | `wb:hint`             | `Not your trip? Tap to change.`: the visits it has shown on and whether the rider has used the picker (two numbers; nothing about a trip).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | `client/trips.ts` |
 | `wb:asked`            | When this browser was asked for location (the card or a tap).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | `client/trips.ts` |
@@ -664,46 +670,12 @@ dismissed notices) are in [inventory.md](../privacy/inventory.md).
 
 Every read is tolerant: a value this build can't read is dropped field by
 field or entry by entry, never thrown on. Reset removes every `wb:` key and
-writes nothing back (`resetPrefs`); nothing is written at load either. The
-preferences are first saved when the rider does something that is stored
-(`prefsFirst` saves them just before the first other rider key), so "a last
-trip and no preferences" keeps meaning a rider of the build before.
-
-**Migration from saved commutes** (`loadMigrated` → the engine's
-`tripFromCommutes`, then `applyMigration`; `test/commute-migration.test.ts`
-runs every stored shape, schemas 0 to 5, and service/fixtures/migration/cases.json,
-the spec's plan H, which Apple and Android run too).
-It runs once, for stored preferences at schema 5 or lower, or for a browser
-that has rider keys and no preferences:
-
-- The rule: no route's leave-by moves later on the day of the update
-  (`test/commute-migration.test.ts` "before and after", a mixed stored
-  shape route by route). Pinned by migration/cases.json with Apple
-  and Android.
-- Each terminal's time is the longest minutes any commute leg leaving
-  from it had (`ownTime` for a bike or transit leg, so it stays the
-  rider's until `Use WhenBoat's estimate`; `drove` when a drive leg left
-  from it, so that terminal gets its own Drive). A browse time the
-  rider changed from 10 fills the browsed pair's two ends and is carried
-  (`carriedMinutes`) to every terminal with no time of its own.
-- `Arrive early` is the largest margin the rider had anywhere: every
-  commute leg and the browsing margin (5, the old default, for an old
-  rider with nothing set). A new visitor gets the default 5. A margin above the
-  stepper's 30 is kept as it is.
-- `Getting there` comes from every commute's legs' modes; `Use my location` from
-  `estimateFromLocation`, and with it the ask counts as answered.
-- The trip memory is seeded with one entry per leg of the default commute
-  (dated yesterday, marked `seeded`, shown as `from your old commute`), only
-  when no memory exists yet, so a second migration after a rollback never
-  overwrites real trips. A last trip that is neither direction of the
-  default commute is one seeded picked entry at noon. A browse-only rider
-  gets the seed and no entry; one who browsed by `Drive` with location on
-  gets `Getting there` Drive.
-- `wb:override` (the old manual flip) is deleted.
-- What isn't carried over (commute windows, commute days, place names,
-  parking minutes) is listed once: a line under the route (`#moved-note`,
-  shown after the ask has been answered) and the note at the top of `Your
-timing`, until the rider taps OK.
+writes nothing back (`resetPrefs`). Loading writes only
+[the move from saved commutes and the deletion of the old copy](#moving-and-deleting-saved-commutes).
+A new visitor's preferences are first saved when the rider does something
+that is stored (`prefsFirst` saves them just before the first other rider
+key), so "a last trip and no preferences" keeps meaning a rider of the build
+before.
 
 Saved terminal ids are read through the catalog's `retired[].replacedBy`
 (`resolveId`) everywhere: the trip memory, the pick, the per-terminal times,
@@ -729,8 +701,11 @@ picked itself (located, or from real remembered trips) one quiet line,
 most three visits and goes for good at the rider's first pick (`wb:hint`).
 A flip, either picker,
 a share link and a notification click are picks: the pick is stored and
-recorded in the memory at once and always wins until it lapses. A From with
-no boat to the old To gets the engine's `defaultDestination`. A pick replaces
+recorded in the memory at once and always wins until it lapses. A picker
+changes one end by the engine's `pickStop`
+([commute-model.md](../domain/commute-model.md#a-pick-changes-one-end)):
+picking the trip's To as From swaps the trip, and a From with no boat to the
+old To gets the likely destination. A pick replaces
 the look the board recorded by itself in the same visit, never an earlier
 visit's. A look recorded later by the 10 s timer is never `picked`, even under a pick. `Closest to
 me (…)`, the first option of the From picker where location is available,
@@ -821,6 +796,88 @@ map is `#live-boats/<zoom>/<lat>/<lon>`, never one centered on the rider
 (`viewHash` in `live-boats.ts`). Preferences never enter a URL. The trip in the
 address bar is rewritten only on a page opened from a share link. An e2e test sets distinctive minutes, then asserts no request,
 navigation, copied link or telemetry body contains them.
+
+### Moving and deleting saved commutes
+
+`startPrefs` (`client/old-commutes.ts`) runs at every load, before anything
+draws. For stored preferences at schema 5 or lower, or a browser that has
+rider keys and no preferences, `loadMigrated` works out the move with the
+engine's `tripFromCommutes`, and `startPrefs` stores it. Then it deletes what
+is left of the old copy
+([the rule](../domain/commute-model.md#the-old-copy-is-deleted)).
+
+**What moves** (`test/commute-migration.test.ts` runs every stored shape,
+schemas 0 to 5, and service/fixtures/migration/cases.json, the spec's plan H,
+which Apple and Android run too):
+
+- The rule: no route's leave-by moves later on the day of the update
+  (`test/commute-migration.test.ts` "before and after", a mixed stored
+  shape route by route). Pinned by migration/cases.json with Apple
+  and Android.
+- Each terminal's time is the longest minutes any commute leg leaving
+  from it had (`ownTime` for a bike or transit leg, so it stays the
+  rider's until `Use WhenBoat's estimate`; `drove` when a drive leg left
+  from it, so that terminal gets its own Drive). A browse time the
+  rider changed from 10 fills the browsed pair's two ends and is carried
+  (`carriedMinutes`) to every terminal with no time of its own.
+- `Arrive early` is the largest margin the rider had anywhere: every
+  commute leg and the browsing margin (5, the old default, for an old
+  rider with nothing set). A new visitor gets the default 5. A margin above the
+  stepper's 30 is kept as it is.
+- `Getting there` comes from every commute's legs' modes; `Use my location` from
+  `estimateFromLocation`, and with it the ask counts as answered.
+- The trip memory is seeded with one entry per leg of the default commute
+  (dated yesterday, marked `seeded`, shown as `from your old commute`), only
+  when no memory exists yet, so a second migration after a rollback never
+  overwrites real trips. A last trip that is neither direction of the
+  default commute is one seeded picked entry at noon. A browse-only rider
+  gets the seed and no entry; one who browsed by `Drive` with location on
+  gets `Getting there` Drive.
+- A saved commute that can't be read is skipped, and the others move.
+- What isn't carried over (commute windows, commute days, place names,
+  parking minutes) is listed once: a line under the route (`#moved-note`,
+  shown after the ask has been answered) and the note at the top of `Your
+timing`, until the rider taps OK.
+
+**How it is stored and deleted** (`test/old-commutes.test.ts`):
+
+- **Order.** The record of the ask, the seeded trips, the last trip, and then
+  the preferences, which replace the old copy in the same write.
+- **A write that fails** holds back the preferences, so the old ones stay as they
+  were and the next load does the move again. Trips that don't fit also hold back
+  the last trip, as the next move reads the old one. Until then the page runs on
+  what the move worked out, and tries what is missing before each thing it stores
+  and after each thing it removes. What another tab has stored since is never
+  written over.
+- **A setting changed meanwhile** is stored in any case, and what is missing is
+  tried again in the room the old copy leaves, the ask and the last trip first.
+  The rider's minutes are in the setting. Trips that still don't fit last only as
+  long as the page.
+- **`Forget my trips` meanwhile** stores the preferences first, as only the old
+  copy can bring the trips back. If they don't fit, `wb:trips` is stored empty
+  until they do, and the next load then moves no trips and no last trip. Reset
+  drops all that is owed.
+- **Another open tab** drops its own copy of the trips and its pick too, with any
+  it couldn't store yet and the last trip that goes with them. It leaves the old
+  copy alone while another tab's move still has trips to store. A tab hears only
+  of changes to storage, so when no trips are stored `wb:trips` is written empty
+  and removed again (`forgetDevice`, `tripsFromOtherTab`).
+- **Under 10 characters of room** that empty `wb:trips` doesn't fit. The old copies
+  of schemas 0 and 1 can be shorter than the preferences that replace them, so
+  then those may not fit either. The trips from the old commute come back at the
+  next load, or from another open tab that still had them to store.
+- **What goes:** `commutes`, `defaultCommuteId` and `browse` in `wb:prefs`, and
+  the key `wb:override` (the old manual flip). Every other field stays as it is
+  stored. The schema stays 9: the fields decide, so a copy an older page writes
+  back goes at the next load.
+- **What is left alone:** preferences from a newer build, which the board reads
+  as far as it knows them, and ones it can't read at all, where it uses the
+  defaults. The first setting the rider changes replaces either.
+- **A tab from before trips** that saves its settings drops every newer one. A
+  newer tab that is open stores its own again (`prefsFromOtherTab`). With none
+  open the rider's minutes are lost.
+- **A rollback** to a build from before trips finds no commutes. Its first save
+  drops the rider's minutes, pace and places.
 
 ## Foreground alert ("Remind me to leave")
 
@@ -989,7 +1046,9 @@ built on the web.
   gives the plan the hold, the straight-line floor near departure (the
   longest answers: `unbandedBasis`) and `tooFar` for a
   walk or bike out of reach, and the board hides the directions link
-  (`directionsHidden`). `unplaced` (location on, nothing to place the rider)
+  (`directionsHidden`). The board doesn't ask that rule for a pair whose boats
+  use another operator's gates (`tableApplies` is false), so San Francisco →
+  Larkspur keeps its link. `unplaced` (location on, nothing to place the rider)
   goes on the plan the same way ([travel-time.md](../domain/travel-time.md#too-far-from-here)).
 - **The ask.** A first visit with no route in the address shows one card
   under the route (`#ask`, a region named `Use your location`): `Where are
@@ -1001,7 +1060,9 @@ browser unless you turn on More exact times.`, `Use my location` and
   above FROM (`#set-from`). `Use my location` (`#use-location`) shows on a page with no trip yet. A migrated rider whose location was off sees the card once.
 - **Fallbacks.** Refused: nothing asks again by itself. `Current location` in the
   `Leaving from` sheet, and the greyed mode row beside a typed time, open the location sheet
-  ([mode-picker.md](../design/mode-picker.md#with-location-off)); Settings shows `Location is off for WhenBoat` with the help line.
+  ([mode-picker.md](../design/mode-picker.md#with-location-off)). Its `Set a custom time` opens
+  `Leaving from` on `Custom time` with the focus on the minutes, or Settings when there is no
+  answer on screen to set them for. Settings shows `Location is off for WhenBoat` with the help line.
   A long way from every terminal, or outside the table: after the rider's
   own tap only, one line under the route (`#loc-note`, a status), `You're a
 long way from the ferry right now. Pick the terminal you'll use.`, and
@@ -1087,7 +1148,8 @@ from here`, `… at your pace`, `… from where you were at 4:48` while a
 - **Reminder sheet.** The travel minutes start at the engine's
   `sheetAccessMinutes` for the plan on screen (the estimate and the line
   when one is in use), with the estimate's caption under them while they
-  are still the default. Beyond the walk table (the drive figure as a
+  are still the default. At the terminal they start at the usual minutes, with no
+  caption, whatever estimate is held from the way there. Beyond the walk table (the drive figure as a
   floor under the usual time, no `here`) the sheet takes the same floor
   and line as the board's rows for today's boats, so `Remind me` never
   arms an alert later than the board's own leave-by. An at-the-terminal
@@ -1405,8 +1467,8 @@ window adds no minutes, for any way of getting there.
 - **The footnote** is the engine's, verbatim:
   `15 min to the terminal + 5 min early · boarding line may be long at
 this time · Demo timetable`, heard from `#foot-heard` with `The boarding
-line may be long at this time`. Rows show their own leave-by, unchanged
-  by the window.
+line may be long at this time`. The at-the-terminal answer never has it. Rows
+  show their own leave-by, unchanged by the window.
 - **The reminder sheet** takes the engine's `sheetAccessMinutes` with that
   plan: the typed minutes, or the band's; the window adds nothing.
 - **No parking control.** A drive estimate uses the loaded table's
@@ -1623,7 +1685,11 @@ of it runs in headless Chromium and Node only (not on a real device).
   departure; at the gate), `test/commute-migration.test.ts` (the storage
   round trip; migration from every stored shape, schemas 0 to 5, junk and
   missing keys; the spec's table H by hand; the device side, a second
-  migration after a rollback, and `prefsFirst`), `test/trips.test.ts` (the
+  migration after a rollback, and `prefsFirst`), `test/old-commutes.test.ts`
+  (the old copy deleted from every stored shape, a write that fails at each
+  step, storage full at every size, an older tab's save, `Forget my trips` and
+  Reset while something is owed, a newer build's settings left alone),
+  `test/trips.test.ts` (the
   memory, the pick and the ask: tolerant reads, the cap, the list's words
   for every field), `test/trip-screen.test.ts` (the trip on screen for the
   spec's situations table: nothing stored, the last trip, the way back, a
@@ -1683,7 +1749,8 @@ early`'s limits; `Your timing` with location off and on; a terminal the
   at the float; the leave-by passing under the buoy; a minute step's glide
   and Reduce Motion's jump; the departure under the pier and its end at
   5:22; the tap caption with its tie, row wash, 4 s, second tap, buoy,
-  open water and axe; hover and a click that pins; the keyboard's arrows,
+  open water and axe; at the terminal, no buoy and captions that say the time
+  left and the arrivals; hover and a click that pins; the keyboard's arrows,
   Home, End, Enter, Space and Esc; a mode switch on the row where no boat
   moves, the buoy slides, the caption re-words and the foot keeps its
   height in every way; Reduce Motion's switch; the ambient; `Timetable

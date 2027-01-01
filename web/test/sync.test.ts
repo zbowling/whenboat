@@ -1,7 +1,7 @@
 // The timetable sync's state machine (src/lib/client/sync.ts), driven with a
 // fake API over the e2e mock data and a clock the test moves. The page only
 // runs it: e2e/sync.spec.ts checks the same rules in Chromium.
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { Fetched } from "../src/lib/client/api";
 import { boardFromCache, DataCache } from "../src/lib/client/cache";
 import { MemoryKV } from "../src/lib/client/storage";
@@ -432,6 +432,54 @@ describe("timetable sync", () => {
     expect(sync.pollDelay()).toBe(30_000);
     h.now += 20_000;
     expect(sync.pollDelay()).toBe(10_000);
+  });
+
+  it("an answer to an earlier realtime request never replaces a later one's", async () => {
+    const { h, get, cache } = harness({ realtime: "fixture" });
+    const waiting: ((r: Fetched<never>) => void)[] = [];
+    const sync = new TimetableSync({
+      region: "sfbay",
+      cache,
+      get: (link, etag) =>
+        link.endsWith("/realtime") ? new Promise((answer) => waiting.push(answer as never)) : get(link, etag),
+      now: () => h.now,
+      online: () => h.online,
+    });
+    const doc = (etag: string): Fetched<never> => ({ kind: "ok", body: realtime(h.mock) as never, etag });
+    const kept = () => cache.realtime?.etag;
+    const first = sync.run();
+    await vi.waitFor(() => expect(waiting).toHaveLength(1));
+    waiting[0]!(doc("1"));
+    await first;
+    expect(kept()).toBe("1");
+
+    // A slow refresh, then a full sync that is answered before it.
+    const slow = sync.refresh();
+    const full = sync.run();
+    await vi.waitFor(() => expect(waiting).toHaveLength(3));
+    waiting[2]!(doc("3"));
+    await full;
+    waiting[1]!(doc("2"));
+    await slow;
+    expect(kept()).toBe("3");
+
+    // "Unchanged" is about the document the request had, not one that came meanwhile.
+    const a = sync.refresh();
+    const b = sync.refresh();
+    waiting[3]!(doc("4"));
+    await a;
+    waiting[4]!({ kind: "notModified" });
+    await b;
+    expect(kept()).toBe("4");
+
+    // Nor does "unchanged", answered first, keep out the new document an earlier request found.
+    const c = sync.refresh();
+    const d = sync.refresh();
+    waiting[6]!({ kind: "notModified" });
+    await d;
+    waiting[5]!(doc("5"));
+    await c;
+    expect(kept()).toBe("5");
   });
 
   it("a poll was missed once one is overdue by the time it may take, until the data is read", async () => {

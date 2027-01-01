@@ -214,7 +214,7 @@ describe("forgetting", () => {
     const kv = filled();
     saveLastRoute(kv, { from: F, to: S });
     expect(forgetTrips()).toEqual([]);
-    forgetDevice(kv);
+    forgetDevice(kv, kv);
     expect(kv.getItem(TRIPS_KEY)).toBeNull();
     expect(kv.getItem(PICK_KEY)).toBeNull();
     expect(loadLastRoute(kv)).toBeNull();
