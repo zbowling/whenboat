@@ -113,7 +113,10 @@ def new(queue, work, name, lon, lat, *title):
         world = build.Area(work / "data", area, build.Survey(work / "scans", area))
     near = [r for r in world.roads if r[0].distance(mark.site) < 40]
     beside = [as_drawn(q) for q, _ in world.homes if q.distance(mark.site) < 60 and q.intersection(mark.site).area < .4 * q.area]
-    told = dict(format=FORMAT, name=name, title=" ".join(title) or name.replace("_", " ").capitalize(), state="open", place=list(mark.code.PLACE), photos=[], history=[],
+    height = ground(work, squares(mark.site)[0][0])[1]
+    p = triangles(mark, height)[0]
+    tall = round(float(p[:, 2].max() - height([mark.x], [mark.y])[0]) * f.SCALE / f.TALL, 1)
+    told = dict(format=FORMAT, name=name, title=" ".join(title) or name.replace("_", " ").capitalize(), state="open", place=list(mark.code.PLACE), tall=tall, photos=[], history=[],
                 roads=[dict(line=sh.set_precision(sh.clip_by_rect(r[0], mark.x - 200, mark.y - 200, mark.x + 200, mark.y + 200), .1).wkt, wide=round(r[1], 1), kind=r[2]) for r in near],
                 neighbors=[sh.set_precision(q, .1).wkt for q in beside])
     note(told, "open", "job.py", "started")

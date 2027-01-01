@@ -15,7 +15,7 @@ description: Turn a drive filmed with a 360 camera (GoPro MAX or MAX 2 .360 file
    three frames each time, and turns the view to the building.
 4. **Look at every photo** before anyone else gets the job:
    - A face or a plate that can be read: remove the photo from `photos/` and `job.json`.
-   - The building is not in the middle in all of them, by the same angle: pass `mount=DEGREES` and cut again. The camera was turned on its mount. `mount=-90` is right when its lens looked to the left of the car.
+   - The building is not in the middle in all of them, by the same angle: pass `mount=DEGREES` and cut again. The camera was turned on its mount. It is about -90 when its lens looked to the left of the car, and 5 degrees matter.
    - Walls lean the same way in all of them: pass `lean=DEGREES`. It is read from the file otherwise.
    - A truck or tree hides it in all of them: say which side needs another drive.
 5. **Look once.** `python3 T/photos/job.py look QUEUE WORK NAME` shows the starting block beside each photo. If the block and the building agree to within a
