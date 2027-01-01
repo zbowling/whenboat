@@ -8,7 +8,7 @@ import dev.whenboat.app.data.TimetableSnapshot
 import dev.whenboat.app.reminders.ArmedReminder
 import dev.whenboat.app.reminders.boardFor
 import dev.whenboat.app.settings.AppSettings
-import dev.whenboat.app.settings.BrowseSettings
+import dev.whenboat.app.settings.TerminalTime
 import dev.whenboat.app.settings.currentId
 import dev.whenboat.app.settings.currentPair
 import dev.whenboat.app.settings.currentTrips
@@ -124,19 +124,11 @@ class RetiredTerminalTest {
         assertEquals("12 min to the terminal + 5 min early · Demo timetable", main(followed, renamed).footnote)
     }
 
+    /** Minutes the rider already set for the new id win over the old id's. */
     @Test
-    fun theBrowsedPairAndTheMinutesToATerminalFollowToo() {
-        val renamed = snapshot(old to seaplane)
-        val s =
-            AppSettings(
-                browse = BrowseSettings(from = old, to = sf),
-                minutesToTerminal = mapOf(old to 8, sf to 6),
-            ).following(renamed)
-        assertEquals(seaplane to sf, s.browse.from to s.browse.to)
-        assertEquals(mapOf(seaplane to 8, sf to 6), s.minutesToTerminal)
-        // Minutes the rider already set for the new id win over the old id's.
-        val both = AppSettings(minutesToTerminal = mapOf(old to 8, seaplane to 11)).following(renamed)
-        assertEquals(mapOf(seaplane to 11), both.minutesToTerminal)
+    fun aTimeSetForTheNewTerminalWins() {
+        val both = AppSettings(terminals = mapOf(old to TerminalTime(8), seaplane to TerminalTime(11), sf to TerminalTime(6)))
+        assertEquals(mapOf(seaplane to TerminalTime(11), sf to TerminalTime(6)), both.following(snapshot(old to seaplane)).terminals)
     }
 
     @Test

@@ -36,6 +36,8 @@ The full rules are in [android.md](../../../../../../../../../docs/platforms/and
 
 ## The live countdown
 
+- One countdown at a time: the soonest leave-by of the alerts, unless the rider started one ([flow](../../../../../../../../../docs/flows/live-countdown.md#pick-one-alerts-countdown)). `LiveUpdate.refresh` asks at every alarm, change and return, and sets the alarm for the next alert's turn.
+- A countdown the rider swiped away stays away: `ArmedReminder.countdownEnded`, until the alert is set again.
 - Every word is `:core liveContent`'s, laid out by `LiveNotification.parts`. The system draws only the running digits and the bar.
 - Without exact alarms, never post anything that stops being true before `endAt`: post the engine's fallback. `LiveNotificationTest` walks every post.
 - What the countdown remembers (`follow`) is one file under `noBackupFilesDir`, and never holds a `cannot` roll or anything else worked out from location.

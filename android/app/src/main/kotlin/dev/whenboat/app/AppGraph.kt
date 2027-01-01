@@ -90,7 +90,6 @@ import dev.whenboat.app.settings.currentTrips
 import dev.whenboat.app.settings.following
 import dev.whenboat.app.settings.locationSwitchOn
 import dev.whenboat.app.settings.shownGettingThere
-import dev.whenboat.app.settings.tripFromCommutes
 import dev.whenboat.app.sharing.CrashReports
 import dev.whenboat.app.sharing.CrashService
 import dev.whenboat.app.sharing.SharedCounts
@@ -465,11 +464,12 @@ class AppGraph(
     }
 
     /**
-     * Once after the migration from commutes (commute-model.md section 8):
-     * the seeded trips go into the device file (dated the day before, so they
-     * never count as today's trip), and a rider who already had location on
-     * isn't asked again. Then the decision the widget follows.
-     * The demo never shows the ask.
+     * What the settings' migration left for the app, once (commute-model.md section 8). The seeded trips go into the
+     * device file, dated the day before so they never count as today's trip, and a rider who already had location on
+     * isn't asked again. The settings let go of them only once that file is on the disk. Last, the settings are
+     * written without the old copy they were read with. A disk that takes no write leaves the rest for the next start,
+     * and the decision the widget follows is made all the same. The demo never shows the ask.
+     * Flow: docs/flows/trip.md#delete-what-an-older-version-stored
      */
     suspend fun settleTrips(p: Profile = current) {
         val s = p.settings.current()
@@ -479,22 +479,23 @@ class AppGraph(
         if (carry != null && snapshot.hasData) {
             val yesterday = localDate(now.minus(Duration.ofDays(1)), snapshot.timeZone)
             p.trips.update { d ->
+                val owed = if (p.trips.forgotten || d.seedsForgotten) emptyList() else carry.trips
                 d.copy(
                     // `Estimate from my location` was on: setup counts as shown on this device, whatever the grant is now.
                     askedAt = d.askedAt ?: now.takeIf { carry.locationWasOn },
                     memory =
                         d.memory.ifEmpty {
-                            carry.trips.map { TripEntry(yesterday, null, it.from, it.to, it.at, it.at, null, it.picked, false, null, true) }
+                            owed.map { TripEntry(yesterday, null, it.from, it.to, it.at, it.at, null, it.picked, false, null, true) }
                         },
                 )
             }
-            p.settings.update { it.copy(carryOver = it.carryOver?.copy(pending = false)) }
+            if (p.trips.onDisk) saveIfPossible(p) { it.copy(carryOver = it.carryOver?.settled()) }
         }
         if (s.pendingGettingThereMigration) {
             // A stored `Walk or drive` (settings v10): Drive at each terminal the memory shows the rider drove to, once;
             // a terminal with a way of its own (the `drove` ones the migration set) keeps it.
             val memory = p.trips.load().memory
-            p.settings.update { cur ->
+            saveIfPossible(p) { cur ->
                 val ways = cur.terminals.mapValues { (_, t) -> TerminalWay(t.drove, t.gettingThere) }
                 val choices = gettingThereMigration("auto", ways, memory).choices
                 cur.copy(
@@ -504,11 +505,33 @@ class AppGraph(
                 )
             }
         }
+        if (s.pendingCleanup) saveIfPossible(p) { it.copy(pendingCleanup = false) }
+        // The settings on the disk owe no trips any more, so that the rider forgot them has done its work.
+        if (p.settings
+                .current()
+                .carryOver
+                ?.pending != true
+        ) {
+            p.trips.update { it.copy(seedsForgotten = false) }
+        }
         if (p.kind == ProfileKind.Demo) p.trips.update { d -> if (d.askedAt == null) d.copy(askedAt = now) else d }
         // A new travel table drops the trips' old estimates, once (TripDevice.keepEstimates).
         loadDriverDefaults(p).version?.let { version -> p.trips.update { it.keepEstimates(version) } }
         decideTrips(p)
     }
+
+    /** Saves [change], or on a full disk, say, leaves the settings file as it was: the next start tries again. Whether it was saved. */
+    private suspend fun saveIfPossible(
+        p: Profile,
+        change: (AppSettings) -> AppSettings,
+    ): Boolean =
+        try {
+            p.settings.update(change)
+            true
+        } catch (e: IOException) {
+            Log.w(TAG, "The settings file couldn't be saved", e)
+            false
+        }
 
     /** Works out the decision again (the trip with no location, now and at each clock rule's turn) and stores it. */
     suspend fun decideTrips(p: Profile = current) {
@@ -549,9 +572,14 @@ class AppGraph(
         }
     }
 
-    /** `Forget my trips`: the memory, the pick and the decision, then the surfaces that followed them. */
+    /**
+     * `Forget my trips`: the memory, the pick and the decision, then the surfaces that followed them. The trips a move
+     * from commutes still owes the device file go first: they would come back at the next start. Settings that can't be
+     * saved keep them, so the device file then says they were forgotten.
+     */
     suspend fun forgetTrips(p: Profile = current) {
-        p.trips.forget()
+        val saved = saveIfPossible(p) { it.copy(carryOver = it.carryOver?.copy(trips = emptyList())) }
+        p.trips.forget(owed = !saved)
         if (p === live) exact.forget()
         afterDataChange(p)
     }
@@ -738,15 +766,7 @@ class AppGraph(
         if (config == null && current.kind == ProfileKind.Demo) current.reminders.clearAll()
         val next = config?.let(::demoProfile) ?: live
         DemoSupport.factory?.takeIf { next.kind == ProfileKind.Demo }?.let { factory ->
-            next.settings.update { s -> if (s.commutes.isEmpty()) factory.seedSettings(s) else s }
-            // The demo's commute becomes the commute model's seed and seeded trips, like any upgrade (no note: it isn't the rider's).
-            next.settings.update { s ->
-                if (s.tripModel && s.seed == null && s.carryOver == null) {
-                    tripFromCommutes(s.copy(tripModel = false)).let { m -> m.copy(carryOver = m.carryOver?.copy(seen = true)) }
-                } else {
-                    s
-                }
-            }
+            next.settings.update { s -> if (s.seed == null && s.carryOver == null) factory.seedSettings(s) else s }
         }
         forgetLive(config)
         // Location belongs to the data it was looked up for: a demo band never answers live data.
@@ -982,9 +1002,16 @@ class AppGraph(
         return LiveUpdate.showOnLockScreen(app, p, start, clockFormat(p.settings.current()), wallTime(p))
     }
 
-    /** `Remove from Lock Screen`, or the rider swiped the countdown away. */
-    suspend fun endLiveUpdate(p: Profile = current) {
-        LiveUpdate.end(app, p)
+    /**
+     * `Remove from Lock Screen`, or the rider swiped away the countdown with
+     * [notificationId]. Another alert's turn may have come.
+     */
+    suspend fun endLiveUpdate(
+        p: Profile = current,
+        notificationId: Int? = null,
+    ) {
+        LiveUpdate.end(app, p, notificationId)
+        refreshLiveUpdate(p)
     }
 
     /**

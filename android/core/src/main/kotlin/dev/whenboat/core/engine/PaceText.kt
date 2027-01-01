@@ -194,6 +194,25 @@ data class GateNext(
     val arrival: Instant?,
 )
 
+/**
+ * `Then 6:05 ferry · arrives 6:30`, or `Then 6:05 ferry` when the timetable gives no arrival; [spoken] the sentence
+ * `Then the 6:05 PM ferry arrives at 6:30 PM.` [time] writes a time as it is shown or heard.
+ */
+internal fun thenWords(
+    next: GateNext,
+    lang: String,
+    spoken: Boolean,
+    time: (Instant) -> String,
+): String {
+    val key = if (spoken) "gate.spoken.then" else "gate.then"
+    val ferry = vehicle(lang, Noun.FERRY, if (spoken) VehicleForm.THE_TIME else VehicleForm.TIME, time(next.ferry))
+    return if (next.arrival == null) {
+        tr(lang, key, "ferry" to ferry)
+    } else {
+        tr(lang, key + "Arrives", "ferry" to ferry, "time" to time(next.arrival))
+    }
+}
+
 /** The `atTerminal` answer's lines, as heard in one sentence, and the next instant the headline changes. */
 data class GateText(
     val headline: String,
@@ -207,15 +226,26 @@ data class GateText(
 
 private const val MILLIS_PER_SECOND = 1000L
 
-/** `Departs in 8 min` / `Departs in 1 hr 5 min` / `Departs at 9:10` / `Departing now`, and how it is heard. */
+/** Whole seconds until [departure], rounded down toward `now`. */
+private fun secondsToDeparture(
+    now: Instant,
+    departure: Instant,
+): Long = Math.floorDiv(Duration.between(now, departure).toMillis(), MILLIS_PER_SECOND)
+
+/**
+ * The time left to a departure, for a rider with no way to go: `Departs in 8 min` / `Departs in 1 hr 5 min` /
+ * `Departs at 9:10` from 3 hours out / `Departing now` in the last minute, and how it is heard. The panel's headline
+ * at the terminal, and your boat's caption on the track there ([continuum]).
+ */
 @Suppress("ReturnCount") // Departing now, the clock time, else the countdown.
-private fun gateHeadline(
-    seconds: Long,
+internal fun departureCountdown(
+    now: Instant,
     departure: Instant,
     timeZone: String,
     clock: ClockFormat,
     lang: String,
 ): Spoken {
+    val seconds = secondsToDeparture(now, departure)
     val minutes = Math.floorDiv(seconds, SECONDS_PER_MINUTE)
     val h = minutes / MINUTES_PER_HOUR
     val m = minutes % MINUTES_PER_HOUR
@@ -259,34 +289,21 @@ fun atTerminalText(
     boat: Spoken? = null,
     gate: String? = null,
 ): GateText {
-    val seconds = Math.floorDiv(Duration.between(now, departure).toMillis(), MILLIS_PER_SECOND)
+    val seconds = secondsToDeparture(now, departure)
     val minutes = Math.floorDiv(seconds, SECONDS_PER_MINUTE)
-    val headline = gateHeadline(seconds, departure, timeZone, clock, lang)
+    val headline = departureCountdown(now, departure, timeZone, clock, lang)
 
     fun shown(at: Instant) = vehicle(lang, Noun.FERRY, VehicleForm.TIME, clockTime(at, timeZone, clock))
 
     fun heard(at: Instant) = vehicle(lang, Noun.FERRY, VehicleForm.THE_TIME, fullTime(at, timeZone, clock, lang))
     val then =
-        when {
-            next == null -> {
-                Spoken(tr(lang, "answer.lastBoat"), tr(lang, "gate.spoken.lastBoat"))
-            }
-
-            next.arrival == null -> {
-                Spoken(tr(lang, "gate.then", "ferry" to shown(next.ferry)), tr(lang, "gate.spoken.then", "ferry" to heard(next.ferry)))
-            }
-
-            else -> {
-                Spoken(
-                    tr(lang, "gate.thenArrives", "ferry" to shown(next.ferry), "time" to clockTime(next.arrival, timeZone, clock)),
-                    tr(
-                        lang,
-                        "gate.spoken.thenArrives",
-                        "ferry" to heard(next.ferry),
-                        "time" to fullTime(next.arrival, timeZone, clock, lang),
-                    ),
-                )
-            }
+        if (next == null) {
+            Spoken(tr(lang, "answer.lastBoat"), tr(lang, "gate.spoken.lastBoat"))
+        } else {
+            Spoken(
+                thenWords(next, lang, spoken = false) { clockTime(it, timeZone, clock) },
+                thenWords(next, lang, spoken = true) { fullTime(it, timeZone, clock, lang) },
+            )
         }
     val nextChange =
         when {

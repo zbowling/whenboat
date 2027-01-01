@@ -133,7 +133,7 @@ class TripChecksTest {
             val g = AppGraph(app, tmp.newFolder(), FakeService(), locationAccess = LocationAccessCheck { LocationAccess.Precise })
             graph = g
             g.setDemo(DemoConfig(fixedNow = Demo.now, running = true))
-            g.current.settings.update { it.copy(useLocation = false, estimateFromLocation = false, gettingThere = "walk") }
+            g.current.settings.update { it.copy(useLocation = false, gettingThere = "walk") }
             assertTrue(g.onTheWay.start(g.current, start))
             val intent = shadowOf(pending().single().operation).savedIntent
             assertEquals("Did you make the 5:20 ferry?", intent.getStringExtra("title"))
@@ -149,7 +149,7 @@ class TripChecksTest {
             val g = AppGraph(app, tmp.newFolder(), FakeService(), locationAccess = LocationAccessCheck { LocationAccess.Precise })
             graph = g
             g.setDemo(DemoConfig(fixedNow = Demo.now, running = true))
-            g.current.settings.update { it.copy(useLocation = false, estimateFromLocation = false, gettingThere = "walk") }
+            g.current.settings.update { it.copy(useLocation = false, gettingThere = "walk") }
             assertTrue(g.onTheWay.start(g.current, start))
             assertEquals(1, pending().size)
             val held = g.current.timetable.snapshot.value
@@ -178,7 +178,7 @@ class TripChecksTest {
             val g = AppGraph(app, tmp.newFolder(), FakeService(), locationAccess = LocationAccessCheck { LocationAccess.Precise })
             graph = g
             g.setDemo(DemoConfig(fixedNow = Demo.now))
-            g.current.settings.update { it.copy(useLocation = false, estimateFromLocation = false, gettingThere = "walk") }
+            g.current.settings.update { it.copy(useLocation = false, gettingThere = "walk") }
             assertTrue(g.onTheWay.start(g.current, start))
             assertTrue(pending().isEmpty())
         }

@@ -263,14 +263,12 @@
     <string name="route_spoken_from">%1$s，到 %2$s</string>
     <string name="dock_route_spoken">從 %1$s，到 %2$s</string>
     <string name="summary_none">尚未下載時刻表。</string>
-    <string name="summary_coverage_unknown">涵蓋範圍不明</string>
-    <string name="summary_no_days">尚未離線儲存任何日期</string>
     <plurals name="summary_days_saved">
         <item quantity="other">已離線儲存 %1$d 天（%2$s – %3$s）</item>
     </plurals>
     <string name="summary_demo">示範時刻表（模擬資料）</string>
-    <string name="summary_ranges">%1$s · 版本 %2$s · %3$s</string>
-    <string name="summary_verified">%1$s · 版本 %2$s · 已核實 %3$s · %4$s</string>
+    <string name="summary_verified_through">已核實至 %1$s</string>
+    <string name="summary_version">時刻表版本 %1$s</string>
     <string name="independent_one">WhenBoat 是獨立的 App，與營運商無關，也未獲其背書。請隨時查看官方公告。</string>
     <string name="independent_many">WhenBoat 是獨立的 App，與任何渡輪營運商無關，也未獲其背書。請隨時查看官方公告。</string>
     <string name="stepper_less">減少：%1$s</string>

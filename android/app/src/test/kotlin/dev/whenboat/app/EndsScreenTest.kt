@@ -16,6 +16,7 @@ import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertCountEquals
@@ -28,6 +29,7 @@ import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -317,7 +319,9 @@ class EndsScreenTest {
     @Test
     fun withATimeTheLineUnderTheAnswerSaysWhen() {
         show { Main(EndsDemo.by("19:00")) }
-        compose.onAllNodesWithText("There about", substring = true, useUnmergedTree = true).assertCountEquals(1)
+        // The words drawn: the line that speaks them has them too.
+        val drawn = hasText("There about", substring = true) and SemanticsMatcher.keyIsDefined(SemanticsActions.GetTextLayoutResult)
+        compose.onAllNodes(drawn, useUnmergedTree = true).assertCountEquals(1)
     }
 
     /** `Custom time` beside a saved place, with [ends] kept as the rider changes them. */
@@ -464,6 +468,21 @@ class EndsScreenTest {
         assertNull(ends.time)
         compose.onNodeWithTag("ends-done").performClick()
         assertEquals(EndsDemo.by("19:00").time, ends.time)
+    }
+
+    /** On my way ended, or a new fix turned the trip: the draft was for the other destination. */
+    @Test
+    fun arriveByClosesWhenTheDestinationChanges() {
+        val first = EndsDemo.sheet(EndsDemo.inputs(ends))
+        var ui by mutableStateOf(first)
+        var closed = 0
+        show { Sheet { ArriveByContent(ui, sheetActions.copy(onDismiss = { closed++ })) } }
+        compose.waitForIdle()
+        assertEquals(0, closed)
+        val route = checkNotNull(first.main.route)
+        ui = first.copy(main = first.main.copy(route = route.copy(from = route.to, to = route.from)))
+        compose.waitForIdle()
+        assertEquals(1, closed)
     }
 
     @Test

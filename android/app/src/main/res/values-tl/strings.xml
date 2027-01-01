@@ -265,15 +265,13 @@
     <string name="route_spoken_from">%1$s, papuntang %2$s</string>
     <string name="dock_route_spoken">Mula %1$s, papuntang %2$s</string>
     <string name="summary_none">Wala pang na-download na iskedyul.</string>
-    <string name="summary_coverage_unknown">hindi alam ang saklaw</string>
-    <string name="summary_no_days">walang naka-save na araw</string>
     <plurals name="summary_days_saved">
         <item quantity="one">%1$d araw na naka-save offline (%2$s – %3$s)</item>
         <item quantity="other">%1$d araw na naka-save offline (%2$s – %3$s)</item>
     </plurals>
     <string name="summary_demo">Demo na iskedyul (synthetic)</string>
-    <string name="summary_ranges">%1$s · bersyon %2$s · %3$s</string>
-    <string name="summary_verified">%1$s · bersyon %2$s · beripikado %3$s · %4$s</string>
+    <string name="summary_verified_through">Beripikado hanggang %1$s</string>
+    <string name="summary_version">Bersyon ng iskedyul: %1$s</string>
     <string name="independent_one">Ang WhenBoat ay isang independiyenteng app at hindi kaanib o inendorso ng operator. Laging tingnan ang mga opisyal na abiso.</string>
     <string name="independent_many">Ang WhenBoat ay isang independiyenteng app at hindi kaanib o inendorso ng anumang ferry operator. Laging tingnan ang mga opisyal na abiso.</string>
     <string name="stepper_less">Bawasan: %1$s</string>

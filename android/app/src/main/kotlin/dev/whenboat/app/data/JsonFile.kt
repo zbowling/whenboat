@@ -32,36 +32,39 @@ internal fun <T> readJson(
  * ends meanwhile leaves the old file or the new one, never half of either.
  * On a full disk the old file stays and the app answers from memory, unless
  * [erases]: the old file holds what the rider deleted, so [text] is written
- * over it, which needs no more room, or the file goes.
+ * over it, which needs no more room, or the file goes. Returns whether [file]
+ * now holds [text].
  */
 internal fun writeText(
     file: File,
     text: String,
     erases: Boolean = false,
-) {
+): Boolean {
     val tmp = file.temporary()
-    try {
+    return try {
         file.parentFile?.mkdirs()
         tmp.writeText(text)
         if (!tmp.renameTo(file)) {
             file.writeText(text)
             tmp.delete()
         }
+        true
     } catch (_: IOException) {
         tmp.delete()
-        if (erases) writeOver(file, text)
+        erases && writeOver(file, text)
     }
 }
 
 private fun writeOver(
     file: File,
     text: String,
-) {
+): Boolean =
     try {
         file.writeText(text)
+        true
     } catch (_: IOException) {
         file.delete()
+        false
     }
-}
 
 private fun File.temporary() = File(parentFile, "$name.tmp")

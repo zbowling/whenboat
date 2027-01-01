@@ -4,21 +4,33 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.whenboat.app.here.LocationAccess
+import dev.whenboat.app.trips.FromChoice
+import dev.whenboat.app.trips.PlaceChoice
+import dev.whenboat.app.trips.TripEnds
+import dev.whenboat.app.ui.EndsActions
+import dev.whenboat.app.ui.EndsSheet
+import dev.whenboat.app.ui.EndsSheetActions
+import dev.whenboat.app.ui.EndsSheetHost
 import dev.whenboat.app.ui.LocationFix
 import dev.whenboat.app.ui.LocationReason
 import dev.whenboat.app.ui.LocationSheetActions
@@ -173,6 +185,94 @@ class LocationOffTest {
         compose.waitForIdle()
         compose.onNode(isDialog()).assertExists()
         assertFalse(customTimeAsked)
+    }
+
+    /**
+     * With no row to ask on, the sheet's `Set a custom time` opens `Leaving from` on the minutes, once: nothing is
+     * chosen until the rider picks some, and then only the minutes are saved.
+     */
+    @Test
+    fun withNoRowTheSheetLeadsToTheMinutes() {
+        settings = EndsDemo.untimed
+        mainScreenWithSheet(EndsDemo.places)
+        compose.onAllNodes(isSelectable() and hasText("Custom time")).assertCountEquals(0)
+        sheetLeadsToTheMinutes()
+        compose.onNodeWithTag("minutes-10").performClick()
+        compose.waitForIdle()
+        assertEquals(listOf<Any>(10), done)
+        assertEquals(
+            "Leave here in 17 min",
+            EndsDemo
+                .state(EndsDemo.inputs(settings = settings))
+                .answer
+                ?.text
+                ?.headline,
+        )
+        compose.onNodeWithTag("minutes-10").assertIsSelected()
+    }
+
+    /** From a saved place the row is the place's own, so the same sheet opens, and the minutes are the place's. */
+    @Test
+    fun fromASavedPlaceTheSheetLeadsToThatPlacesMinutes() {
+        settings = EndsDemo.untimed
+        mainScreenWithSheet(EndsDemo.fromHome)
+        sheetLeadsToTheMinutes()
+        compose.onNodeWithText("How long from Home", substring = true).assertExists()
+        compose.onNodeWithTag("minutes-10").performClick()
+        assertEquals(listOf<Any>(FromChoice.Place(PlaceChoice("home", GettingThere.Other, 10))), done)
+    }
+
+    /** What the rider chose in `Leaving from`. */
+    private val done = mutableListOf<Any>()
+
+    private var sheet by mutableStateOf<EndsSheet?>(null)
+
+    /** The main screen with [ends] set, and `Leaving from` over it once asked for. */
+    private fun mainScreenWithSheet(ends: TripEnds) {
+        fun inputs() = EndsDemo.inputs(ends, settings)
+        compose.setContent {
+            WhenBoatTheme(dark = false, highContrast = false) {
+                MainScreen(
+                    EndsDemo.state(inputs()),
+                    syncing = false,
+                    reduceMotion = true,
+                    actions =
+                        MainActions(
+                            customTimeAsked = customTimeAsked,
+                            onCustomTimeAsked = { customTimeAsked = false },
+                            ends = EndsActions(onCustomTime = { sheet = EndsSheet.CustomTime }),
+                        ),
+                )
+                sheet?.let { open ->
+                    EndsSheetHost(
+                        open,
+                        EndsDemo.sheet(inputs()),
+                        EndsSheetActions(
+                            onHere = { done += "here" },
+                            onLeave = { done += it },
+                            onWay = { done += it },
+                            onOwnTime = {
+                                done += it
+                                settings = settings.withTypedMinutes(EndsDemo.SF, it)
+                            },
+                        ),
+                    ) { _, _, _, _, _ -> }
+                }
+            }
+        }
+    }
+
+    /** `Set a custom time` opens `Leaving from` on the minutes, and nothing is chosen. */
+    private fun sheetLeadsToTheMinutes() {
+        customTimeAsked = true
+        compose.waitForIdle()
+        assertEquals(EndsSheet.CustomTime, sheet)
+        assertFalse(customTimeAsked)
+        compose.onNodeWithTag("minutes-10").performScrollTo().assertIsDisplayed()
+        compose.onNode(hasContentDescription("Custom time") and isSelected()).assertExists()
+        val minutes = SemanticsMatcher("minutes") { it.config.getOrNull(SemanticsProperties.TestTag)?.startsWith("minutes-") == true }
+        compose.onAllNodes(minutes and isSelected()).assertCountEquals(0)
+        assertEquals(emptyList(), done, "nothing is chosen")
     }
 
     @Test

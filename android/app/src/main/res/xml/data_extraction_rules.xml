@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Android 12+. Only the rider's settings travel: commutes, clock format,
+<!-- Android 12+. Only the rider's settings travel: times to terminals, clock format,
      the route-count choice (opt-in; a restored file from before v4 comes
      back off) and reminder preferences (all in settings.json).
      Excluded by omission: the timetable cache (re-downloadable and dated),

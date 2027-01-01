@@ -48,7 +48,7 @@ class SheetFixtureTest(
     fun matchesGolden() {
         val c = cases(family).first { it["id"].str == id }
         val board = Fixtures.json.decodeFromJsonElement(DepartureBoard.serializer(), c["board"]!!)
-        val plan = Fixtures.scenarioPlan(c)
+        val plan = Fixtures.casePlan(c, c)
         val here = Fixtures.here(c["here"])
         val armed = (c["armed"] as? JsonObject)?.get("accessMinutes")?.jsonPrimitive?.int
         val now = parseInstant(c["now"].str!!)

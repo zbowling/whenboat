@@ -81,7 +81,9 @@ private val WALK_MAX_AGE = Duration.ofSeconds(TravelTuning.WALK_MAX_AGE_SECONDS)
  * The route a location state is for: its terminals, the way the rider gets
  * there, the parking for a drive (null: the table's park-and-walk), the usual
  * answer's `near`, and what the travel rules read of the settings
- * (docs/domain/commute-model.md section 3). Terminal ids and minutes only.
+ * (docs/domain/commute-model.md section 3). [covers] is false for a pair whose
+ * boats use other gates than the table's (:core `locationApplies`). Terminal
+ * ids and minutes only.
  */
 data class HereRoute(
     val from: String,
@@ -90,7 +92,14 @@ data class HereRoute(
     val parking: Int?,
     val near: Boolean,
     val trip: TripSide,
-)
+    val covers: Boolean = true,
+) {
+    /**
+     * [trip] as the location rules read it: `Custom time` where the table has no minutes to this pair's gates, so
+     * nothing is estimated and the gate test and the straight line still count (docs/domain/leave-time.md, "Several operators").
+     */
+    val side: TripSide get() = if (covers) trip else trip.copy(setting = GettingThere.Other)
+}
 
 /**
  * What the commute model's travel rules read of the settings for one route:
@@ -291,7 +300,7 @@ class HereState private constructor(
         val f = recentFix(now)?.takeIf { before == null }
         if (f == null || gateAt(now) == route.from) return null
         val answered = trip.answers.filter { it.terminal == route.from }.map { it.point }
-        val asks = asksHere(latest?.table, route.from, f, route.near, chosen(route, route.trip, now).band != null, answered)
+        val asks = asksHere(latest?.table, route.from, f, route.near, chosen(route, route.side, now).band != null, answered)
         return if (asks) HereQuestion(route.from, routerPointE6(f.latE6.toInt(), f.lonE6.toInt())) else null
     }
 
@@ -475,7 +484,7 @@ class HereState private constructor(
     ): Instant? {
         val challenger = trip.near?.challenger?.at
         val band =
-            route?.let { chosen(it, it.trip, now).band }?.takeIf { it.precise && !it.agrees }?.observedAt
+            route?.let { chosen(it, it.side, now).band }?.takeIf { it.precise && !it.agrees }?.observedAt
         return listOfNotNull(challenger, band).minOrNull()?.plusSeconds(NearTuning.HOLD_CONFIRM_SECONDS)
     }
 
@@ -528,7 +537,7 @@ class HereState private constructor(
         now: Instant,
     ): HereState {
         val f = fix ?: return this
-        val side = route.trip
+        val side = route.side
         var computed = lookups
         var bands = trip.bands
         var straights = trip.straights
@@ -649,8 +658,9 @@ class HereState private constructor(
         now: Instant,
         listed: Boolean = true,
     ): HereTravel {
-        val side = route.trip
-        val plain = usualPlan(side)
+        val side = route.side
+        // The usual time in the rider's own way, also where the table has none of its minutes.
+        val plain = usualPlan(route.trip)
         if (!on || access != LocationAccess.Precise) return HereTravel(plain, null, null, null)
 
         fun unplaced(
@@ -744,7 +754,7 @@ class HereState private constructor(
      * What the journey line knows about the fix the leave time used for
      * [route] (commute-model.md "The journey line"): :core youLocation on the
      * lookup [mode] the answer's number came from, `off` without location
-     * ([wanted] is the rider's switch and a pair the table holds); with a
+     * ([wanted] is the rider's switch); with a
      * fresh fix, the straight line from it to FROM (:core crowMm, null past
      * 60 km on either axis) and whether it gave a band in the chosen mode.
      * Whether the rider stands at TO is the gate test the answer's `atFrom`
@@ -757,7 +767,7 @@ class HereState private constructor(
         wanted: Boolean,
         mode: TravelMode,
         now: Instant,
-        /** The travel table lists FROM, or is still loading: a fix can give a distance. */
+        /** The travel table has this pair's times, or is still loading: a fix on its way is worth waiting for. */
         listed: Boolean = true,
     ): JourneyFix {
         val grant = if (wanted) access.grant() else LocationGrant.Denied
@@ -770,7 +780,7 @@ class HereState private constructor(
             latest?.crows?.get(route.from).takeIf { fresh },
             atTo = gateAt(now)?.let { it == route.to } == true,
             until = you.until,
-            hereBand = fresh && chosen(route, route.trip, now).band != null,
+            hereBand = fresh && chosen(route, route.side, now).band != null,
             early = before != null,
         )
     }
@@ -786,7 +796,7 @@ class HereState private constructor(
         route: HereRoute,
         now: Instant,
     ): Instant? {
-        val side = route.trip
+        val side = route.side
         val c = chosen(route, side, now)
         val gate = gateAt(now)?.takeIf { it == route.from }?.let { trip.atAt }
         return refixAt(
@@ -807,7 +817,7 @@ class HereState private constructor(
         now: Instant,
     ): HereState {
         val near = nearHold(trip.near, NearCall.Show(now))
-        val paced = paceHold(trip.paced, PaceHoldCall.Show(chosen(route, route.trip, now).key, now))
+        val paced = paceHold(trip.paced, PaceHoldCall.Show(chosen(route, route.side, now).key, now))
         return copy(trip = trip.copy(near = near, paced = paced, answered = false, settled = false))
     }
 

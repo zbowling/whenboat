@@ -87,14 +87,10 @@ enum class ShuttleDirection(
         ): ShuttleDirection? = entries.firstOrNull { it.from == from && it.to == to }
 
         /**
-         * The direction with no pick or decision to go by: the seed, else the
-         * pair an earlier build stored; `Towards Oakland` on first launch and
-         * after Reset.
+         * The direction with no pick or decision to go by: the seed's, or
+         * `Towards Oakland` on first launch and after Reset.
          */
-        fun remembered(settings: AppSettings): ShuttleDirection =
-            settings.seed?.let { of(it.from, it.to) }
-                ?: of(settings.browse.from, settings.browse.to)
-                ?: TowardsOakland
+        fun remembered(settings: AppSettings): ShuttleDirection = settings.seed?.let { of(it.from, it.to) } ?: TowardsOakland
     }
 }
 

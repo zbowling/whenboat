@@ -325,11 +325,13 @@ class TripReviewTest {
         val carriedOver = learned.copy(seeded = true)
         // Location found the terminal, or the app learned the trip: the hint shows.
         assertTrue(tripHint(choice(TripSource.Near), TripDevice()))
-        assertTrue(tripHint(choice(TripSource.Trip), TripDevice(memory = listOf(learned))))
+        assertTrue(tripHint(choice(TripSource.Return), TripDevice(memory = listOf(learned))))
+        // On my way keeps its trip, so a tap can't change it.
+        assertFalse(tripHint(choice(TripSource.Trip), TripDevice(memory = listOf(learned))))
         // The rider's own choice never gets it: a pick, the terminal chosen at setup, a migrated commute.
         assertFalse(tripHint(choice(TripSource.Pick), TripDevice(memory = listOf(learned))))
-        assertFalse(tripHint(choice(TripSource.Trip), TripDevice()))
-        assertFalse(tripHint(choice(TripSource.Trip), TripDevice(memory = listOf(carriedOver))))
+        assertFalse(tripHint(choice(TripSource.TimeOfDay), TripDevice()))
+        assertFalse(tripHint(choice(TripSource.TimeOfDay), TripDevice(memory = listOf(carriedOver))))
         assertFalse(tripHint(null, TripDevice(memory = listOf(learned))))
         // Seen three times, or the picker used once: gone for good.
         assertFalse(tripHint(choice(TripSource.Near), TripDevice(hint = StoredHint(visits = HINT_VISITS))))

@@ -8,7 +8,8 @@ The rules are in [android.md](../../../../../../../../../docs/platforms/android.
 ## Reading and writing
 
 - Read through `Profile.settingsNow()` or `Profile.settingsData`, which follow a terminal the timetable renamed. Use `Profile.settings` only to write. A renamed id is never saved back ([android.md](../../../../../../../../../docs/platforms/android.md#renamed-terminals-retiredreplacedby)).
-- A new install is `AppSettings.fresh()`. Plain `AppSettings()` is the shape of a file from before version 7, which the migration reads. A test's rider is `Demo.settings`.
+- A new install is `AppSettings.fresh()`, with the product's own `Arrive early`. A test's rider is `Demo.settings`.
+- What a version before 7 stored is `LegacySettings`, which only the migration reads. Nothing writes it, and a file that still holds its keys loses them at the next start ([android.md](../../../../../../../../../docs/platforms/android.md#the-commute-model-trips-pace-memory)).
 - Read the way of getting to a terminal only through `AppSettings.gettingThereFrom(id)`: each terminal has its own.
 - Never a coordinate here.
 - `Reset all data` writes `AppSettings.fresh()`, so everything a rider can share goes back to off.
@@ -17,7 +18,7 @@ The rules are in [android.md](../../../../../../../../../docs/platforms/android.
 
 1. Raise `SETTINGS_SCHEMA_VERSION`.
 2. Add a step to `SettingsMigrations`.
-3. Add a case to `SettingsMigrationTest`.
+3. Add a case to `SettingsMigrationTest`, and one to `OldSettingsTest` when the step deletes something.
 
 A migration never moves a leave-by later (`TerminalTime.drove`, `carriedMinutes`).
 
@@ -30,6 +31,7 @@ Up: [android](../../../../../../../../AGENTS.md)
 ### [The commute model: where you are, where you're going and your time to the terminal](../../../../../../../../../docs/domain/commute-model.md)
 
 - [AppSettings.kt](AppSettings.kt): The rider's settings, stored as JSON in DataStore with an explicit schema version
+- [LegacySettings.kt](LegacySettings.kt): The settings of versions before the commute model, as the migration reads them: saved commutes, the browsed route and Woodstock's minutes to each dock
 - [RetiredTerminals.kt](RetiredTerminals.kt): Saved terminal ids follow the feed's renames
 - [SettingsSerializer.kt](SettingsSerializer.kt): Settings persistence with explicit schema versions
 - [TripMigration.kt](TripMigration.kt): From commutes to the commute model

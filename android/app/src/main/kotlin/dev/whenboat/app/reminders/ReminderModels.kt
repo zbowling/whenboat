@@ -56,6 +56,8 @@ data class ArmedReminder(
     val leadMinutes: Int = 0,
     /** Set for a trip from a saved place: On my way, which follows the rider, isn't about it. */
     val fromPlace: Boolean = false,
+    /** Its countdown has ended, by the rider or with its boat: it isn't started again. Setting the alert again is a new reminder. */
+    val countdownEnded: Boolean = false,
 ) {
     /** What the engine reconciles: the saved sailing, alert instant, minutes and sound. */
     val saved: SavedReminder

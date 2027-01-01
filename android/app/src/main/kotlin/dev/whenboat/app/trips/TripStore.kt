@@ -84,6 +84,8 @@ data class TripFile(
     val estimatesTable: String? = null,
     /** Both ends of the trip (StoredEnds.kt); null before the rider set one. */
     val ends: JsonElement? = null,
+    /** [TripDevice.seedsForgotten]. A build from before it reads the rest of the file and leaves this out of its own. */
+    val seedsForgotten: Boolean = false,
 )
 
 @Serializable
@@ -125,12 +127,18 @@ data class TripDevice(
     val estimatesTable: String? = null,
     /** The saved places, where the rider leaves from and goes to, and the time they need to be there. */
     val ends: TripEnds = TripEnds(),
+    /**
+     * The rider forgot their trips while the settings, which couldn't be saved, still held some from before the move
+     * off commutes ([dev.whenboat.app.AppGraph.settleTrips]): those stay out of [memory]. False once the settings owe none.
+     */
+    val seedsForgotten: Boolean = false,
 ) {
     override fun toString(): String = "TripDevice(redacted)"
 
-    /** Whether the rider deleted something [before] has: a saved place, or every trip. */
+    /** Whether the rider deleted something [before] has: a saved place, every trip, or the trips still owed to it. */
     internal fun deletesFrom(before: TripDevice): Boolean =
         before.ends.places.any { ends.place(it.id) == null } ||
+            (seedsForgotten && !before.seedsForgotten) ||
             (memory.isEmpty() && (before.memory.isNotEmpty() || (before.pick != null && pick == null)))
 
     /**
@@ -184,6 +192,7 @@ internal fun TripDevice.file() =
         hint,
         estimatesTable,
         ends.stored(),
+        seedsForgotten,
     )
 
 internal fun TripFile.device() =
@@ -194,6 +203,7 @@ internal fun TripFile.device() =
         hint,
         estimatesTable,
         ends.ends(),
+        seedsForgotten,
     )
 
 internal fun Decision.stored() =
@@ -217,6 +227,20 @@ class TripStore(
 ) {
     private val queue = Dispatchers.IO.limitedParallelism(1)
     private var loaded = false
+
+    /** Whether the device file holds what memory does: false after a save or a [clear] that failed. */
+    @Volatile
+    var onDisk = true
+        private set
+
+    /**
+     * `Forget my trips` in this process. It is set before the trips go, so a move that is still on its way with trips it
+     * read earlier ([dev.whenboat.app.AppGraph.settleTrips]) leaves them out. The next process has [TripDevice.seedsForgotten].
+     */
+    @Volatile
+    var forgotten = false
+        private set
+
     private val deviceState = MutableStateFlow(TripDevice())
     private val decisionState = MutableStateFlow<Decision?>(null)
     private val flagState = MutableStateFlow<TooFarFlag?>(null)
@@ -248,15 +272,18 @@ class TripStore(
         return deviceState.value
     }
 
-    /** Changes the device file. A write that fails (a full disk) keeps the change in memory; what the rider deleted leaves the file too. */
+    /**
+     * Changes the device file. A write that fails (a full disk) keeps the change in memory, and the next change tries
+     * again, even one that changes nothing; what the rider deleted leaves the file too.
+     */
     suspend fun update(transform: (TripDevice) -> TripDevice): TripDevice =
         alone {
             val before = loaded()
             val next = transform(before)
-            if (next != before) {
+            if (next != before || !onDisk) {
                 deviceState.value = next
                 val text = StoreJson.encodeToString(TripFile.serializer(), next.file())
-                writeText(file, text, erases = next.deletesFrom(before))
+                onDisk = writeText(file, text, erases = next.deletesFrom(before))
             }
             next
         }
@@ -288,9 +315,13 @@ class TripStore(
         }
     }
 
-    /** `Forget my trips`: the memory, the pick, the decision and the flag. When setup was shown and the saved places stay. */
-    suspend fun forget() {
-        update { it.copy(memory = emptyList(), pick = null) }
+    /**
+     * `Forget my trips`: the memory, the pick, the decision and the flag. When setup was shown and the saved places stay.
+     * [owed]: the settings still hold trips for this file ([TripDevice.seedsForgotten]).
+     */
+    suspend fun forget(owed: Boolean = false) {
+        forgotten = true
+        update { it.copy(memory = emptyList(), pick = null, seedsForgotten = owed) }
         setDecision(null)
         setTooFarFlag(null)
     }
@@ -303,6 +334,7 @@ class TripStore(
             decisionState.value = null
             flagState.value = null
             file.delete()
+            onDisk = !file.exists()
             decisionFile.delete()
             flagFile.delete()
         }

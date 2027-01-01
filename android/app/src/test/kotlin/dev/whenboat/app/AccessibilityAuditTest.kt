@@ -410,7 +410,7 @@ class AccessibilityAuditTest {
         )
 
     /** A new install's Settings with location on (the trip model's rows). */
-    @Config(qualifiers = "w393dp-h3200dp-xxhdpi")
+    @Config(qualifiers = "w393dp-h3400dp-xxhdpi")
     @Test
     fun settingsTrips() =
         baseline.check(

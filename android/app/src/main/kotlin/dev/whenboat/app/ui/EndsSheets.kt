@@ -85,7 +85,13 @@ import dev.whenboat.core.model.DepartureBoard
 import java.time.Instant
 import java.time.ZoneId
 
-enum class EndsSheet { LeavingFrom, ArriveBy }
+enum class EndsSheet {
+    LeavingFrom,
+
+    /** `Leaving from`, opened on `Custom time` with the minutes in view. */
+    CustomTime,
+    ArriveBy,
+}
 
 /** What a sheet reads: the main screen it opened over, and what is set. */
 data class EndsSheetUi(
@@ -247,7 +253,8 @@ fun EndsSheetHost(
             Box(Modifier.size(width = 32.dp, height = 4.dp).background(WB.colors.control, WB.shapes.circle))
         }
         when (sheet) {
-            EndsSheet.LeavingFrom -> LeavingFromContent(ui, actions, pin)
+            EndsSheet.LeavingFrom -> LeavingFromContent(ui, actions, pin = pin)
+            EndsSheet.CustomTime -> LeavingFromContent(ui, actions, opensOn = GettingThere.Other, pin)
             EndsSheet.ArriveBy -> ArriveByContent(ui, actions, pin)
         }
     }
@@ -257,6 +264,8 @@ fun EndsSheetHost(
 internal fun LeavingFromContent(
     ui: EndsSheetUi,
     actions: EndsSheetActions,
+    /** The way the rider has just asked for: shown at the top, and nothing chosen by it. */
+    opensOn: GettingThere? = null,
     pin: PinScreenSlot = { _, _, _, _, _ -> },
 ) {
     val lang = rememberEngineLanguage()
@@ -265,7 +274,7 @@ internal fun LeavingFromContent(
     val chosen = from as? FromEnd.Place
     val setting = ui.main.gettingThere.takeUnless { it == GettingThere.Other } ?: GettingThere.Walk
     // Null until they pick one: the way in use, else a likely one.
-    var picked by rememberSaveable { mutableStateOf<GettingThere?>(null) }
+    var picked by rememberSaveable { mutableStateOf(opensOn) }
     val way =
         picked ?: when (from) {
             is FromEnd.Place -> from.mode
@@ -403,6 +412,9 @@ internal fun ArriveByContent(
     pin: PinScreenSlot = { _, _, _, _, _ -> },
 ) {
     val lang = rememberEngineLanguage()
+    // Another destination came on screen: the time and the place in the sheet were for the other one.
+    val opened = rememberSaveable { ui.toId }
+    LaunchedEffect(ui.toId) { if (ui.toId != opened) actions.onDismiss() }
     var pinning by rememberSaveable { mutableStateOf(false) }
     var draft by rememberSaveable(stateSaver = ChoiceSaver) { mutableStateOf(ui.set.goingTo(ui.toId, ui.pace, ui.usual)) }
     // A place removed while it was the draft's leaves the terminal.

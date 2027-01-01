@@ -7,11 +7,11 @@ package dev.whenboat.app.data
 import android.content.Context
 import dev.whenboat.app.Variant
 import dev.whenboat.app.here.LocationSource
-import dev.whenboat.app.settings.AccessMode
 import dev.whenboat.app.settings.AppSettings
-import dev.whenboat.app.settings.CommuteSettings
-import dev.whenboat.app.settings.WEEKDAYS
-import dev.whenboat.app.settings.WindowSettings
+import dev.whenboat.app.settings.CarryOver
+import dev.whenboat.app.settings.SeededTrip
+import dev.whenboat.app.settings.TerminalTime
+import dev.whenboat.app.settings.TripSeed
 import dev.whenboat.core.engine.addDays
 import dev.whenboat.core.engine.formatInstant
 import dev.whenboat.core.engine.isoWeekday
@@ -44,10 +44,14 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
+import java.time.DayOfWeek
 import java.time.Duration
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
+
+/** ISO Monday to Friday, the days the demo's boats run. */
+internal val WEEKDAYS: List<Int> = (DayOfWeek.MONDAY.value..DayOfWeek.FRIDAY.value).toList()
 
 object DemoSupport {
     val factory: DemoTimetableFactory? = DebugDemoFactory
@@ -85,16 +89,7 @@ private object DebugDemoFactory : DemoTimetableFactory {
     override fun locationSource(location: DemoLocation?): LocationSource = DemoTravel.source(location)
 
     override fun seedSettings(settings: AppSettings): AppSettings =
-        if (!Variant.current.commuteSurfaces) {
-            // Woodstock has no commutes: the demo gets the study's example timing (8 min to each dock + 2 min
-            // margin), once, so its screens can be compared with docs/design/studies/woodstock. Not the app's defaults.
-            ShuttleDemoTimetable.seedSettings(settings)
-        } else {
-            settings.copy(
-                commutes = listOf(DemoTimetable.commute),
-                defaultCommuteId = DemoTimetable.commute.id,
-            )
-        }
+        if (Variant.current == Variant.Woodstock) ShuttleDemoTimetable.seedSettings(settings) else DemoTimetable.seedSettings(settings)
 }
 
 private class StaticTimetableSource(
@@ -117,15 +112,21 @@ object DemoTimetable {
     private const val SF = "sf-ferry-building"
     private const val SEAPLANE = "alameda-seaplane"
 
-    val commute =
-        CommuteSettings(
-            id = "demo-commute",
-            name = "Alameda Seaplane ⇄ San Francisco",
-            home = SEAPLANE,
-            work = SF,
-            days = WEEKDAYS,
-            morning = WindowSettings(start = "06:30", end = "10:00", mode = AccessMode.Bike, minutes = 12, marginMinutes = 5),
-            evening = WindowSettings(start = "16:00", end = "19:30", mode = AccessMode.Walk, minutes = 15, marginMinutes = 5),
+    private const val BIKE_MINUTES = 12
+    private const val WALK_MINUTES = 15
+    private const val MORNING = 8 * 60 + 15
+    private const val EVENING = 17 * 60 + 45
+
+    /**
+     * A rider who goes to San Francisco in the morning and back in the evening: a bike ride of their own to the
+     * Seaplane Lagoon, a walk from the office, and a trip of each kind remembered.
+     */
+    fun seedSettings(settings: AppSettings): AppSettings =
+        settings.copy(
+            seed = TripSeed(SEAPLANE, SF),
+            terminals = mapOf(SEAPLANE to TerminalTime(BIKE_MINUTES, ownTime = true), SF to TerminalTime(WALK_MINUTES)),
+            gettingThereAsked = true,
+            carryOver = CarryOver(trips = listOf(SeededTrip(SEAPLANE, SF, MORNING), SeededTrip(SF, SEAPLANE, EVENING)), seen = true),
         )
 
     private data class Stop(

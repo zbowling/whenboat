@@ -59,7 +59,7 @@ class ReminderReceiver : BroadcastReceiver() {
 
             // The rider swiped the countdown away: it ends (and the alert that started it doesn't bring it back).
             ACTION_LIVE_DISMISSED -> {
-                async(context) { g.endLiveUpdate(profile) }
+                async(context) { g.endLiveUpdate(profile, intent.data?.lastPathSegment?.toIntOrNull()) }
             }
         }
     }

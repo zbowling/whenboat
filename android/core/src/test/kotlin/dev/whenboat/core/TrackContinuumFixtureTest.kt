@@ -45,6 +45,7 @@ import dev.whenboat.core.engine.continuumWindow
 import dev.whenboat.core.engine.parseInstant
 import dev.whenboat.core.engine.typicalHeadwayMinutes
 import dev.whenboat.core.model.DepartureBoard
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.double
 import kotlinx.serialization.json.doubleOrNull
@@ -87,10 +88,10 @@ class TrackContinuumFixtureTest {
         lang: String = "en",
     ): Pair<dev.whenboat.core.engine.Answer, Rail> {
         val board = Fixtures.json.decodeFromJsonElement(DepartureBoard.serializer(), c["board"]!!)
-        val plan = Fixtures.plan(c["plan"]!!.jsonObject)
+        val plan = Fixtures.casePlan(c, c)
         val here = Fixtures.here(c["here"])
         val now = parseInstant(c["now"].str!!)
-        val a = computeAnswer(board, now, plan, c["deviceTimeZone"].str!!, clock, here = here, lang = lang)
+        val a = computeAnswer(board, now, plan, c["deviceTimeZone"].str!!, clock, here = here, lang = lang, picked = c["picked"].str)
         val noun = if (c["noun"].str == "shuttle") Noun.SHUTTLE else Noun.FERRY
         val slowest = c["slowestMinutes"]?.jsonPrimitive?.intOrNull
         return a to continuum(a, board, plan, now, clock, here, lang, noun, slowest)
@@ -194,6 +195,74 @@ class TrackContinuumFixtureTest {
                 assertEquals(answer["state"].str, camel(a.state.name), "$id state")
                 assertEquals(answer["headline"]!!.jsonObject[Fixtures.clockKey(clock)].str, a.text.headline, "$id headline")
                 assertRail(id, r, c["expect"]!!.jsonObject["rail"]!!.jsonObject, clock, c["noun"].str!!)
+            }
+        }
+    }
+
+    /** The notes, the rows and the footnote of the answer the rail is for, in the cases that list them. */
+    @Test
+    fun notesRowsAndFootnotes() {
+        val checked = mutableListOf<String>()
+        val wrong = mutableListOf<String>()
+        for (c in cases) {
+            val e = c["expect"]!!.jsonObject
+            for (clock in ClockFormat.entries) {
+                val key = Fixtures.clockKey(clock)
+                val (a, _) = run(c, clock)
+
+                fun check(
+                    part: String,
+                    source: JsonObject,
+                    got: List<Any?>,
+                    read: (JsonElement) -> Any?,
+                ) {
+                    val want = (source[part] as? JsonObject)?.get(key)?.jsonArray?.map(read) ?: return
+                    checked += part
+                    if (want != got) wrong += "${c["id"].str} [$key] $part: expected $want, got $got"
+                }
+                check("notes", e["answer"]!!.jsonObject, a.text.notes) { it.str }
+                check("rows", e, a.rows.map(Fixtures::rowWords)) { Fixtures.rowWords(it.jsonObject) }
+                check("footnoteSegments", e, a.footnote.map(Fixtures::wire), Fixtures::segment)
+                check("footnoteSpoken", e, a.footnote.map { it.spoken }) { it.str }
+            }
+        }
+        assertEquals("", wrong.joinToString("\n"))
+        assertEquals(setOf("notes", "rows", "footnoteSegments", "footnoteSpoken"), checked.toSet())
+    }
+
+    /** The next line and the whole answer as heard, in the cases that give them. */
+    @Test
+    fun nextLinesAndSpokenAnswers() {
+        for (part in listOf("next", "spoken")) {
+            val given = cases.filter { it["expect"]!!.jsonObject["answer"]!!.jsonObject[part] != null }
+            assertTrue(given.isNotEmpty(), part)
+            val wrong =
+                given.flatMap { c ->
+                    val want = c["expect"]!!.jsonObject["answer"]!!.jsonObject[part]!!.jsonObject
+                    ClockFormat.entries.mapNotNull { clock ->
+                        val key = Fixtures.clockKey(clock)
+                        val (a, _) = run(c, clock)
+                        val got = if (part == "next") a.text.next else a.spoken
+                        "${c["id"].str} [$key]: expected ${want[key].str}, got $got".takeIf { want[key].str != got }
+                    }
+                }
+            assertEquals("", wrong.joinToString("\n"), part)
+        }
+    }
+
+    /** At the terminal the rows say what the captions do, a boat after midnight included. */
+    @Test
+    fun atTheTerminalTheRowsSayWhatTheCaptionsDo() {
+        val atTerminal = cases.filter { it["atFrom"] != null }
+        assertTrue(atTerminal.isNotEmpty())
+        for (c in atTerminal) {
+            val (a, r) = run(c, ClockFormat.H12)
+            for (b in r.boats.filter { it.role == RailRole.Later || it.role == RailRole.Parked }) {
+                val row = a.rows.first { it.sailingId == b.sailingId }
+                val caption = r.marks.first { it.id == b.sailingId }.status
+                // With no arrival in the timetable the row has nothing to say.
+                val same = row.text.isEmpty() || caption == row.text || caption == "next option, ${row.text}"
+                assertTrue(same, "${c["id"].str} ${b.sailingId}: ${row.text} / $caption")
             }
         }
     }

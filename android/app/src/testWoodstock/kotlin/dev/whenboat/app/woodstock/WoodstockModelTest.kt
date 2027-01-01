@@ -6,6 +6,8 @@ import dev.whenboat.app.Variant
 import dev.whenboat.app.data.TimetableSnapshot
 import dev.whenboat.app.here.TripSide
 import dev.whenboat.app.settings.AppSettings
+import dev.whenboat.app.settings.SettingsSerializer
+import dev.whenboat.app.settings.TerminalTime
 import dev.whenboat.app.settings.TripSeed
 import dev.whenboat.app.ui.BrowseRoute
 import dev.whenboat.app.ui.DeepLink
@@ -43,7 +45,9 @@ import dev.whenboat.core.engine.parseInstant
 import dev.whenboat.core.engine.planReminder
 import dev.whenboat.core.model.TelemetrySource
 import dev.whenboat.core.model.Terminal
+import kotlinx.coroutines.runBlocking
 import org.junit.Test
+import java.io.ByteArrayInputStream
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
@@ -63,6 +67,24 @@ class WoodstockModelTest {
         assertEquals(false, Variant.current.commuteSurfaces)
         assertEquals("woodstock://board?from=a&to=b", DeepLink.boardLink("a", "b"))
         assertEquals("woodstock://board", DeepLink.boardLink())
+    }
+
+    /** An earlier version's settings: the minutes to each dock and the direction stay when its own copy of them is deleted. */
+    @Test
+    fun anEarlierVersionsDockTimesAndDirectionStay() {
+        val old =
+            """"commutes":[],"minutesToTerminal":{"${Docks.ALAMEDA}":8,"${Docks.JACK_LONDON}":6},
+               "browse":{"from":"${Docks.JACK_LONDON}","to":"${Docks.ALAMEDA}","accessMinutes":10,"marginMinutes":3}"""
+        val trip =
+            """"tripModel":true,"bufferMinutes":3,"seed":{"from":"${Docks.JACK_LONDON}","to":"${Docks.ALAMEDA}"},
+               "terminals":{"${Docks.ALAMEDA}":{"typedMinutes":8},"${Docks.JACK_LONDON}":{"typedMinutes":6}}"""
+        for (file in listOf("""{"schemaVersion":6,$old}""", """{"schemaVersion":10,$trip,$old}""")) {
+            val s = runBlocking { SettingsSerializer.readFrom(ByteArrayInputStream(file.toByteArray())) }
+            assertEquals(ShuttleDirection.TowardsAlameda, ShuttleDirection.remembered(s), file)
+            assertEquals(mapOf(Docks.ALAMEDA to TerminalTime(8), Docks.JACK_LONDON to TerminalTime(6)), s.terminals)
+            assertEquals(3, s.bufferMinutes)
+            assertTrue(s.pendingCleanup)
+        }
     }
 
     @Test

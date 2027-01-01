@@ -46,8 +46,12 @@ class WoodstockAboutTest {
     @Test
     fun theTimetablesVersionAndUpdateNow() {
         show(ShuttleFixture.withOperatorAttribution())
-        val summary = "San Francisco Bay Ferry · version sfbay-0c9bb157 · verified Tue Dec 1 – Sun Feb 28"
-        compose.onNodeWithText(summary, substring = true).performScrollTo().assertExists()
+        compose.onNodeWithText("Verified through Sun Feb 28").performScrollTo().assertExists()
+        compose.onNodeWithText("Timetable version sfbay-0c9bb157").assertExists()
+        compose.onNodeWithText("days saved offline (", substring = true).assertExists()
+        // The attribution names the operator, and the first verified date says nothing.
+        compose.onNodeWithText("San Francisco Bay Ferry").assertDoesNotExist()
+        compose.onNodeWithText("Tue Dec 1 – Sun Feb 28", substring = true).assertDoesNotExist()
         compose.onNodeWithText("Golden Gate Ferry", substring = true).assertDoesNotExist()
         compose.onNodeWithText("Updated Today, 4:52\u00a0PM", substring = true).assertExists()
         compose.onNodeWithText("Update now").performScrollTo().performClick()
@@ -69,7 +73,7 @@ class WoodstockAboutTest {
     @Test
     fun theDemoTimetableHasNothingToUpdate() {
         show(ShuttleFixture.snapshot())
-        compose.onNodeWithText("Demo timetable (synthetic) · version", substring = true).assertExists()
+        compose.onNodeWithText("Demo timetable (synthetic)").assertExists()
         compose.onNodeWithText("Update now").assertDoesNotExist()
     }
 }

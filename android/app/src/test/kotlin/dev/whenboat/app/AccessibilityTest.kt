@@ -460,11 +460,11 @@ class AccessibilityTest {
                 MainScreen(state, false, true, MainActions(onStopTrip = { stopped++ }, tripFerry = ferry))
             }
         }
-        compose.onNodeWithContentDescription("On my way, The 5:20 PM ferry").assertExists()
+        compose.onNodeWithText("On my way, The 5:20 PM ferry").assertExists()
         compose.onNodeWithText("Stop").performClick()
         assertEquals(1, stopped)
         ferry = null
-        compose.onNodeWithContentDescription("On my way, The 5:20 PM ferry").assertDoesNotExist()
+        compose.onNodeWithText("On my way, The 5:20 PM ferry").assertDoesNotExist()
         compose.onNodeWithText("Stop").assertExists()
     }
 

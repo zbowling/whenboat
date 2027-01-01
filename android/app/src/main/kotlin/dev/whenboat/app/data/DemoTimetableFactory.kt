@@ -14,7 +14,7 @@ interface DemoTimetableFactory {
         config: DemoConfig,
     ): TimetableSource
 
-    /** Gives the demo profile a commute so screenshots show the commuter view. */
+    /** Gives the demo profile a trip and times of its own, once: its screens are a settled rider's, not a first launch's. */
     fun seedSettings(settings: AppSettings): AppSettings
 
     /** The demo's synthetic travel table (`Demo travel times`). Production never ships one. */

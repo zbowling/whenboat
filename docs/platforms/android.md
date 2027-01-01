@@ -55,10 +55,19 @@ geometry live in `ui/theme/WhenBoatTheme.kt`. The widget's colour resources
   rejoin to it exactly; any other headline is one line.
 - **Accessibility sizes:** from a system font scale of 1.5 the answer panel
   moves directly under the masthead, before the route. Nothing truncates:
-  names wrap, a number never leaves its unit, a middle dot stays with the
-  part before it (detail, next line, route caption, sheet summary), and a time
-  never splits from its day period (`5:00 PM`, a no-break space added at
-  render time only; the text still equals the engine's).
+  names wrap, and a line of parts joined by ` · ` breaks only at a dot,
+  which is then not drawn
+  ([localization.md](../localization.md#line-breaks-only-at-a-dot)). A number
+  never leaves its unit, nor a time its day period (`5:00 PM`): no-break
+  spaces added at render time only, so the text still equals the engine's.
+- **Lines broken at a dot** are `DotSeparatedText`: the panel's detail and
+  arrival line, the caption over FROM, the details of `Leaving from` and
+  `Arrive by`, an advisory's attribution, the parking detail, the reminder
+  sheet's summary, a moved alert's notice, `On my way · 5:20 ferry` and every
+  footnote (`FootnoteText`). It answers for its own size, so it can stand
+  inside a parent that takes its height from its words (the route's rail). The
+  panel's next line and notes, the sheet's message when there is no alert time
+  and the `soonest` line under `Arrive by` wrap between words, as on Apple.
 - **Wide and short windows:** the clock column is at most 480 dp wide (as on
   iPad, Mac and the web), centred, so landscape and tablets keep a phone panel.
   Below 480 dp of window height (a phone on its side) the answer also comes
@@ -118,12 +127,12 @@ geometry live in `ui/theme/WhenBoatTheme.kt`. The widget's colour resources
   sailing was cancelled or its leave time passed). The boarding margin goes from
   0 to 60 minutes; a higher one set in Settings shows and can be stepped down.
 - **Settings:** the sections and their order are in
-  [components.md](../design/components.md#settings), with Debug last in debug
-  builds. `Your timing` is `TimingSection`
+  [components.md](../design/components.md#settings), and About's items in
+  [About](../design/components.md#about), with Debug last in debug builds. `Your timing` is `TimingSection`
   ([The commute model](#the-commute-model-trips-pace-memory)). In Leave
   alerts the reminders still waiting to sound come first, each with `Remove
-  reminder`. Privacy holds only the route-count switch, so
-  it's there only in a build with the route counter, not in v1. The rows are
+  reminder`. Privacy holds the privacy policy, and the route-count switch only
+  in a build with the route counter, not in v1. The rows are
   plain Material 3 list rows: `ink` titles with an `ink2` line, `blue` only as the tint of radios, switches and the odd icon
   (`+`, the speaker, ↗ for web pages). One "Notification settings" row opens
   the app's notification page (horn, quiet alerts and the countdown);
@@ -189,6 +198,11 @@ the motion spec built them.
     cross-fades as a plan change instead of sliding. Rare at today's
     routes: W follows the headway unless `T_slow` passes 100 minutes at
     Alameda or 50 on a 15-minute route.
+  - **At the terminal** ([track-continuum.md](../design/track-continuum.md#at-the-terminal)) the
+    rail has no buoy for a boat that departs today, and its captions say when it
+    departs and arrives (`Departs at 4:35`, `arrives 5:45`); the engine's plan there has no time to the terminal, but W
+    still reads the plan's own minutes (`effectiveMinutes`), so arriving
+    doesn't rescale the rail (`TripModelTest`).
   - **Rail key** (`railKey`): the pair, W, the margin and FROM's typed time.
     A change is a plan change (a margin or bus-time edit, another pair) and
     cross-fades the whole rail (200 ms); a mode switch never changes it.
@@ -820,12 +834,27 @@ hardware. The chip, promotion and the Lock Screen aren't checked.
 
 **Layer 1, the countdown** (`reminders/LiveUpdate.kt`, typed only):
 
-- **Starts** when a leave alert is armed (WhenBoat; 3 hours before leave-by
-  for a later one), or from **Show on Lock Screen** with no alert: a link in
+- **Starts** when it is a leave alert's turn (WhenBoat; 3 hours before
+  leave-by), or from **Show on Lock Screen** with no alert: a link in
   the reminder sheet (`Remove from Lock Screen` once it shows), for a boat
   leaving within 8 hours, as on iOS. Woodstock: **Show on Lock Screen** under
   the answer starts it for the next shuttle, built but off
   (`LiveFeatures.WOODSTOCK_COUNTDOWN`); Woodstock's alerts don't start one.
+- **One alert at a time** ([live-countdown.md](../flows/live-countdown.md#pick-one-alerts-countdown),
+  `:core countdownAlert`, pinned by `live/holder.json`): the soonest leave-by
+  among the alerts still to sound and the one showing. Every look asks again
+  (an alarm, an alert set or removed, the app opening, a trip's end). A sooner
+  alert takes the place of a later one's countdown, and the later one comes
+  back when its turn does. While an alert's countdown waits, or another boat
+  holds the place, an alarm is set for the moment it can start
+  (`LiveUpdate.Plan.nextStart`), so the second alert's countdown appears with
+  the app closed. Setting the showing alert again with other minutes changes its
+  countdown at once. When the rider is too far to walk or bike to the showing
+  alert's boat, its countdown ends and the next due one starts in the same look
+  (`LiveUpdate.turn`). A countdown the rider swiped away doesn't come back: its
+  alert is marked in `reminders.json` (`ArmedReminder.countdownEnded`) until it
+  is set again. `Show on Lock Screen` and On my way keep the place until their
+  boat leaves.
 - **One session** (`reminders/LiveSession.kt`): the boat it follows, its
   minutes and margin, and the engine's `follow` (the floors and the latched
   rolls). iOS keeps `follow` in the activity's content; Android writes it to
@@ -878,8 +907,8 @@ hardware. The chip, promotion and the Lock Screen aren't checked.
   that each lasts until `endAt` or has an exact look at its `staleAt`. The
   demo's pinned clock never moves, so it schedules nothing.
 - **Ends** with final content, when the rider removes the alert, swipes the
-  countdown away (its delete intent: it stays ended until its boat leaves,
-  so the alert that started it doesn't start it again), `Remove from Lock
+  countdown away (its delete intent: the alert that started it doesn't start
+  it again), `Remove from Lock
   Screen`, on Reset or leaving the demo, and by itself at `endAt`.
 - **Small icon:** `ic_stat_whenboat` for every glyph the engine names:
   `make assets` has no buoy or dock status icon.
@@ -896,7 +925,7 @@ hardware. The chip, promotion and the Lock Screen aren't checked.
   then about that alert's trip and boat, as after a tap on the alert itself,
   whatever was on screen. A link never starts a trip (`LiveTripSourceTest`).
 - **The trip** (`live/LiveTrips.kt`) lives in process memory: its follow,
-  the bands, the pending "can't" (`memory`). It cancels the countdown and
+  the bands, the pending "can't" (`memory`). It cancels every countdown and
   posts its own notification (null tag, id `LiveTrips.NOTIFICATION_ID`) on
   the `on_my_way` channel (IMPORTANCE_HIGH, every post silent and
   alert-once except the one `cannot` post per trip), `VISIBILITY_PRIVATE`
@@ -933,10 +962,18 @@ hardware. The chip, promotion and the Lock Screen aren't checked.
   While the service runs, the screen coming on and a channel or app block
   change make it look again. Looks are `setExactAndAllowWhileIdle
   (ELAPSED_REALTIME_WAKEUP)` at the earlier of the post's next look and `P`.
+- **The main screen keeps the trip** while it runs
+  ([trip.md](../flows/trip.md#keep-a-trip-in-progress)): `LiveTrips.pair` is
+  the engine's trip in progress, so a fix, a pick, a link or a changed
+  timetable doesn't change FROM or TO. There is no flip button, FROM and TO are
+  plain words without a chevron, an open picker closes, and the other
+  direction's timetable has no rows to tap. A pick made elsewhere (a link, a
+  notification) waits, and shows when the trip ends.
 - **After the process ends** nothing restores a trip with location (the
   plain countdown comes back). A trip started without location is noted in
   the countdown's session (only the instant On my way was tapped), so a look
-  after a process death shows it again.
+  after a process death shows it again. When that boat has left, the look ends it
+  and the next alert's countdown may start.
 - **Ends** with final content at departure, at once on a late look, on
   `Stop` or a swipe (it stays ended: the countdown for that boat doesn't come
   back), on Reset and when leaving the demo.
@@ -952,7 +989,9 @@ next boat is one of the bar's points; no `On my way`, no trip channel, no
 location service (its manifest removes the service, its permissions, its
 receiver and the alias).
 
-**Tests:** `LiveNotificationTest` (the table, the switch, a trip, final
+**Tests:** `CountdownTurnsTest` (two alerts: whose countdown shows, when the
+other's starts, a swipe, a horn left in the shade, `Show on Lock Screen`),
+`LiveNotificationTest` (the table, the switch, a trip, final
 content, the fallback rule and the post walk), `TripGateTest` (one case per
 condition), `LiveTripTest` (Robolectric, the demo: On my way takes the
 countdown's place, `Stop` ends it, the public version, a trip without
@@ -1200,18 +1239,19 @@ on a device or an emulator**, so the permission prompt, TalkBack's
 announcement, the real location provider, widgets on a launcher and an
 upgrade over an installed build are all unverified.
 
-**Settings files.** Stored settings are schema v10 (v7 the commute model, v8
+**Settings files.** Stored settings are schema v11 (v7 the commute model, v8
 the one-time `Arrive early` reset, v10 the way of getting there per
-terminal), and a new install is `AppSettings.fresh()`. Only the migration
-reads the commutes in an older file: a file from before v7 has no
-`tripModel` key, so the field defaults to false, and `tripFromCommutes`
-turns the commutes into trips while it does. Tests draw a rider's trip with
-`Demo.settings`, `Demo.trip` and `ShuttleFixture.settings`.
+terminal, v11 the saved commutes and the rest of the old copy deleted), and a
+new install is `AppSettings.fresh()`. `LegacySettings` is the shape from before
+v7: only the migration reads it, and nothing writes it. `tripModel` is always
+written true, because builds 1.0 to 1.3 show the trip only then. Tests draw a
+rider's trip with `Demo.settings`, `Demo.trip` and `ShuttleFixture.settings`.
 Settings' `Your timing` is `TimingSection` (`ui/TripSettings.kt`) in both
 flavors, with the engine's full `Getting there` list, so a new option
 reaches Woodstock's `WoodstockSettingsScreen.kt` too. Both show the
-timetable's version, its dates and `Update now` in About (`TimetableAbout`).
-Woodstock names only the shuttle's operator there (`shuttleTimetable`).
+timetable's last date, its version, the days saved and `Update now` in About
+(`TimetableAbout`). Woodstock's dates are the shuttle's operator's
+(`shuttleTimetable`).
 
 | Piece | Where |
 |---|---|
@@ -1222,7 +1262,8 @@ Woodstock names only the shuttle's operator there (`shuttleTimetable`).
 | Nearest terminal and its hold, the fix the hold last acted on (for `Near you`), the gate, pace bands, the paced hold, `chooseMode`, the paced plan | `here/HereState.kt` (`located`, `nearYou`, `tripLookedUp`, `travel`), in memory only |
 | One location path: the same `HereSession` and `HereController` take every fix | `here/HereSession.kt` (`nearAttempt`), `ui/HereController.kt` |
 | The device file and the decision | `trips/TripStore.kt`, under `noBackupFilesDir` |
-| Migration v6 → v8 (commutes to trips; skips the v7 → v8 `Arrive early` reset) | `:core` `engine/Migration.kt` (`tripFromCommutes`, pinned by migration/cases.json), `settings/TripMigration.kt` (the mapping), `SettingsSerializer.v6ToV7`, `AppGraph.settleTrips` |
+| Migration v6 → v8 (commutes to trips; skips the v7 → v8 `Arrive early` reset) | `:core` `engine/Migration.kt` (`tripFromCommutes`, pinned by migration/cases.json), `settings/LegacySettings.kt` (the old shape), `settings/TripMigration.kt` (the mapping), `SettingsMigrations.v6ToV7`, `AppGraph.settleTrips` |
+| The old copy deleted ([rule](../domain/commute-model.md#the-old-copy-is-deleted)) | `SettingsMigrations.withoutTheOldCopy`, `AppGraph.settleTrips`, `AppGraph.forgetTrips` |
 | The line, each row's travel, the next fix | `:core` `engine/CommuteRules.kt` (`usualTakesLine`, `rowTravel`, `refixAt`, pinned by pace/cases.json) |
 | The ask, `Finding your terminal…`, the terminal list | `ui/TripSetup.kt` |
 | `Your timing`, the location switch, `Trips WhenBoat remembers` | `ui/TripSettings.kt` (both products); the page it opens: `ui/TripMemoryScreen.kt` (`Screen.TripMemory`) |
@@ -1239,8 +1280,9 @@ at once and holds back its caption until the first fix or 1 s
 link, a tapped alert (`showSailing`) and `On my way` on one are all picks (`pickTrip`); a pick
 replaces this visit's automatic look. A tap on FROM or TO opens the picker on
 that stop, and one tap on a terminal picks it and closes
-(`TripController.pickStop`): the other stop stays, unless no boat goes from a
-new FROM to it, when `:core defaultDestination` chooses. `Closest to me` in the picker clears
+(`:core pickStop`, [trip.md](../flows/trip.md#settle-a-pick)): the other stop
+stays, unless no boat goes from a new FROM to it, when `:core
+defaultDestination` chooses. The other stop itself turns the trip around. `Closest to me` in the picker clears
 one; its value is the located terminal's name, `Not found yet` or `Location
 is off`. With location off, choosing `Closest to me` turns the switch on,
 which asks; after a refusal Android won't ask again (no rationale) so it
@@ -1306,8 +1348,20 @@ the spec, not pinned by a fixture.
 `hereChanges`, so the screen goes back to the usual time when it passes;
 the re-fix follows `refixAt` (`HereState.tripRefixAt`), which counts from
 the gate fix when the gate cell holds no band. A rider who walked away and reopened the app where no fix arrives
-never still reads `You're at the terminal`. At the gate each row's words are
-its arrival (`arrives 5:45`), in Woodstock too.
+never still reads `You're at the terminal`. At the gate the words of every boat
+that departs today are its arrival (`arrives 5:45`), in Woodstock too, whatever
+boat is picked (`HereContext.atGate`), with no reach and no buoy; one after
+midnight or on another day keeps its leave time, and past it the reach class of
+a band from here (`leave now · might make it`), as on the track. A footnote that
+names minutes there (the answer is another day's boat, or none) names the usual
+ones, never an estimate held on the way, and credits OpenStreetMap when they
+were learned from estimates. The reminder sheet starts from the usual minutes
+too, with no caption (`pacedSheetAccess`). `gateNotes` are the notes said there:
+a boat cancelled or skipping the stop before this one, an estimate too old to
+use, and unknown timetable coverage. None gives a leave time, and TalkBack hears
+their times with AM or PM. The boarding-line note never shows there. The next
+line names the boat `following` finds, past its own leave time or not, and the
+ordinary answer does the same when no later boat can be caught.
 
 **Travel.** `Plan.paced` carries what the commute model decided
 (`PacedPlan`): the usual time `T` (`usualMinutes`), near departure the paced
@@ -1329,12 +1383,14 @@ the travel table's own value: there is no parking setting. A widget uses the
 longer of its decision leg's minutes and the usual time now, so a decision
 written before the rider chose a longer time never shortens it.
 
-**Engine composition not pinned by fixtures.** `PacedPlan`, `gateAnswer`,
-`pacedFootnote`, `pacedSheetAccess` and `paceBand` in `:core`
-compose pinned functions, but the scenario fixtures for them (the spec's
-fixture plan E) do not exist yet (`CommuteParityTest`
-covers the sheet's drive floor). Treat their
-exact strings and edge cases as unverified until they do.
+**What pins the engine composition.** `track/continuum.json` runs the whole
+answer with a plan from the case (`Fixtures.casePlan`: at the terminal, a usual
+time, an estimate held on the way): its notes, next line, spoken text and
+footnote. `picked/cases.json` does so for a picked boat, and the `sheet` cases
+of `reminders/cases.json` for the reminder sheet. `CommuteParityTest` holds what
+no fixture has: the sheet's drive floor, the demo markers beside a learned usual
+time, and late boats in port with no time to the terminal. `paceBand` has no
+fixture of its own.
 
 **Surfaces without location.** Widgets, the tile, shortcuts and the full
 timetable never read the in-memory state. They follow the decision
@@ -1347,15 +1403,15 @@ a pair nobody chose (as on Apple). The static `morning` and `evening` shortcuts
 no seed they open the trip the app chooses. The one-time note after the
 migration (`Commutes are now trips`) uses the same words as Apple and the
 web board, and shows for any migrated commute, a retired heads-up, parking
-minutes or timed walks.
+minutes or timed walks. What it lists stays in the settings until the rider
+closes it (`CarryOver.afterNote`).
 
-**Stored.** Settings (backed up): `useLocation` (mirrored into the legacy
-`estimateFromLocation`), `pace`, `bufferMinutes`, `gettingThere` (the
+**Stored.** Settings (backed up): `useLocation`, `pace`, `bufferMinutes`, `gettingThere` (the
 default for a terminal with no way of its own), `gettingThereAsked`,
 `terminals` (each with `typedMinutes`, `ownTime`, `drove` and its own
 `gettingThere`, per terminal), `carriedMinutes`, `seed`,
-`carryOver`, `pendingGettingThereMigration`, beside the untouched
-commute-era keys. Settings v10 (`SettingsMigrations.toV10`, run from v8 and
+`carryOver`, `pendingGettingThereMigration`, `pendingCleanup`. Settings v10
+(`SettingsMigrations.toV10`, run from v8 and
 from the unreleased v9): a stored `auto` becomes the default walk with
 Drive at every `drove` terminal, and `pendingGettingThereMigration` until
 `AppGraph.settleTrips` adds Drive at each terminal the trip memory shows
@@ -1376,14 +1432,14 @@ saves any file it reads as v7, so a downgrade to one (only by a
 side-load, `adb install -d`; Play can't install an older build without an
 uninstall, which wipes the data) that is then upgraded again resets a
 chosen 0 once more; that is accepted. Device file (never backed up, never sent):
-when setup was shown, the trip memory, the pick, the hint's visit count; and
-the decision in its own file. Neither holds a coordinate, an accuracy, a
-distance or a fix time (`TripStoreTest`). `Forget my trips` empties the
-memory, the pick and the decision; Reset removes both files.
+when setup was shown, the trip memory, the pick, the hint's visit count, the
+saved places and both ends, and whether trips the settings still hold were
+forgotten (`seedsForgotten`); and the decision in its own file. Neither holds a
+fix's coordinate, accuracy, distance or time (`TripStoreTest`). `Forget my trips`
+empties the memory, the pick and the decision; Reset removes both files.
 
 **Migration.** A v6 file becomes v8 (skipping the v7 → v8 `Arrive early`
-reset) with the new keys added and nothing removed, so a downgrade keeps
-working and upgrading again migrates again.
+reset) with the new keys in place of the old ones, in one write.
 The default commute becomes the seed and two seeded trips (written to the
 device file at the next start, dated the day before); each leg's minutes
 become that terminal's usual time, the longest when several commutes leave
@@ -1399,6 +1455,41 @@ migration/cases.json with Apple and the web. A
 rider who had `Estimate from my location` on is not asked again; anyone else
 sees the ask once. A rider who had the heads-up on, or more than one
 commute, gets one note.
+
+**The old copy** ([rule](../domain/commute-model.md#the-old-copy-is-deleted))
+is the keys only versions before v7 used: `commutes`, `defaultCommuteId`,
+`overrides`, `browse`, `minutesToTerminal`, `estimateFromLocation` and
+`headsUp`.
+
+- **Read:** `SettingsMigrations.withoutTheOldCopy` drops them from any file up
+  to this build's schema that has one, whatever number it is stored under, after
+  moving commutes that were never moved. In a file that already has trips
+  (schema 7 and up) a damaged old key is dropped too, so it costs no other
+  setting. The move reads an older file, so there a damaged `commutes`,
+  `defaultCommuteId`, `browse`, `minutesToTerminal` or `estimateFromLocation`
+  makes the whole file unreadable; a damaged `overrides` or `headsUp` still costs
+  nothing. A newer version's file is left alone.
+- **Written:** DataStore writes only a value that changed, so `pendingCleanup`
+  has `settleTrips` write the file once, at the first start that a widget, an
+  alarm or the rider causes.
+- **The seeded trips** stay in `carryOver` until `trips.json` is on the disk
+  (`TripStore.onDisk`), and a later change tries again. `Forget my trips`
+  empties `carryOver` first, so they can't come back. When the settings can't be
+  saved, `trips.json` says so instead (`seedsForgotten`, written in place on a
+  full disk): every start then leaves the seeded trips out, until the settings
+  let go of them and the flag is dropped. Builds from before the flag ignore it.
+  With neither file writable, nothing can remember it past the process.
+- **A full disk:** `settleTrips` logs a settings write that fails, and the
+  widget still gets its decision. The file stays as it was, and the next start
+  does it all again.
+- **An unreadable file** is replaced by the defaults at the first read, its
+  commutes with it. Apple and the web keep theirs until something is saved.
+- **Going back:** builds 1.0 to 1.3 read a v11 file as their own and keep the
+  trip, the times and `Arrive early`. They write empty old keys back, which the
+  next start of this build deletes. A build from before v7 finds no commutes,
+  and its first save drops the times.
+- **Tests:** `OldSettingsTest` (whole starts over files on a disk, from every
+  schema, with each write failing), `TripMigrationTest`, `SettingsMigrationTest`.
 
 **The terminal list** (`Where do you catch the boat?`) is every terminal with
 service in the product, by the name it shows (`setupTerminals`, code-unit
@@ -1529,9 +1620,11 @@ library is bundled). The web board's list has none. The demo table (`DemoTravel`
 (`live_trip_bike_*.png`), `LiveTripModeTest`, and Woodstock's
 `WoodstockTripTest` (`trip_bike_dark.png`, `trip_settings_bike.png`).
 
-**Tests.** `TripModelTest` (the trip and travel per situation),
+**Tests.** `TripModelTest` (the trip and travel per situation, the track at
+the terminal), `OtherOperatorsGatesTest` (San Francisco to Larkspur),
 `TripMigrationTest` (every stored shape, both directions), `TripStoreTest`,
-`TripAppTest` (the real graph: ask, pick, forget, a migrated rider, a
+`QuickPicksTest` (taps close together, each saved in order), `TripAppTest`
+(the real graph: ask, pick, forget, On my way keeping its trip, a migrated rider, a
 restored backup, the sheet's default, a widget tap, `Near you` emptied by
 the gate with a fix still held (about 7 km south of the Ferry Building,
 `TripDemo.between`, where the rows are the three candidates and Oakland is
@@ -1552,9 +1645,7 @@ Woodstock's `WoodstockTripTest`
 
 **Not built:** launcher shortcuts
 repointed as picks; the widget's empty-state copy; the wording of
-`Remind me to leave` while standing at the terminal; the pin of a trip in progress (Precedence rule 1): the
-engine has it, and no running `On my way` trip is passed to it. Starting one is remembered as a trip the rider chose
-(`TripController.alertSet`).
+`Remind me to leave` while standing at the terminal.
 
 ## Both ends of the trip
 
@@ -1589,6 +1680,11 @@ tile, the shortcuts or the live countdown, which stay on the next boat: only
 - **The sheets:** `Leaving from` applies each tap. `Arrive by` is a draft until
   `Done`, and survives a rotation. `Done` waits until the minutes are known.
   − and + are off when `stepTime` has no time to give.
+- **`Set a custom time`** in the sheet shown while location is off opens the
+  minutes at once: the mode row's dialog, or with no row on screen, or a saved
+  place as the start, `Leaving from` on `Custom time` (`EndsSheet.CustomTime`).
+  From a saved place the minutes are that place's. Nothing is chosen until the
+  rider picks some (`LocationOffTest`).
 - **`Custom time` with no minutes** is a place's likely way
   (`EndsInputs.settled`): for the way back from a place the rider leaves in
   their own time, and for a place that has moved.
@@ -1665,8 +1761,7 @@ and a line window on weekday departures 6:00 to 9:30.
   caption: the location caption shows only when a band set the default, as
   before. `SavedSheet` keeps this default (it is not location-derived).
 - **Parking.** Settings has no parking stepper: a drive's band takes the
-  table's value, as on Apple and the web. The stored
-  `browse.parkingMinutes` is read by the migration and nothing else.
+  table's value, as on Apple and the web.
 - **Tests** (JVM): `DriverDefaultsTest` (the real trip's plan says `Leave
   now` where the typed plan says `Leave here in 8 min`; own totals, walkers and
   a terminal without an allowance take nothing; widget, tile, timetable
@@ -1679,7 +1774,7 @@ and a line window on weekday departures 6:00 to 9:30.
 ## Settings, persistence, backup
 
 - Settings live in a JSON DataStore (`datastore/settings.json`) with an
-  explicit `schemaVersion` (currently 10; v7, v8 and v10 belong to
+  explicit `schemaVersion` (currently 11; v7, v8, v10 and v11 belong to
   [the commute model](#the-commute-model-trips-pace-memory), **Stored**, and
   v9 was never released). `SettingsMigrations` upgrades one
   version per step. The v1 → v2 step (one `commute` and a `use24Hour` flag
@@ -1705,12 +1800,12 @@ and a line window on weekday departures 6:00 to 9:30.
   are the same, in `datastore/busy.json`. The demo has its own `demo-*.json` files and
   no advisories.
 - **Backup** (`data_extraction_rules.xml` for 12+, `backup_rules.xml` for
-  10–11) includes **only `settings.json`**: commutes, clock format, the
-  route-count choice (off in v1) and reminder preferences (sound, heads-up); in Woodstock also the
-  remembered direction (`browse`) and the time to each dock. With location,
-  only the switch, the browsing mode and the parking minutes (after a
-  restore the switch comes back but the grant doesn't, so Settings shows
-  `Location is off for WhenBoat`). Excluded:
+  10–11) includes **only `settings.json`**: the times to terminals, the trip
+  the app starts from, clock format, the route-count choice (off in v1) and the
+  reminder sound. With location, only the switch (after a restore it comes back
+  but the grant doesn't, so Settings shows `Location is off for WhenBoat`). A
+  backup from before v7 is moved and its commutes deleted at the first start.
+  Excluded:
   - the timetable cache, which is re-downloadable and dated;
   - armed reminders, which are alarms tied to this device and expire within
     hours, so restoring them elsewhere would ring for stale sailings;
@@ -1737,11 +1832,10 @@ and a line window on weekday departures 6:00 to 9:30.
 
 The terminal catalog lists each id the feed no longer uses with the one that
 replaced it (null when the terminal is gone). `settings/RetiredTerminals.kt`
-follows it for everything the rider saved by terminal id: each commute's
-home and work, the browsed pair, and the minutes to a terminal (Woodstock's
-dock times), so a renamed terminal never drops the saved commute to the
-browsing defaults (the web follows it too; Apple
-does too, [commute-model.md](../domain/commute-model.md)).
+follows it for everything the rider saved by terminal id: the seed's two
+terminals, the time to each terminal and the pinned routes, so a renamed
+terminal never drops the rider's trip or their minutes (the web and Apple
+follow it too, [commute-model.md](../domain/commute-model.md)).
 
 - `resolveRetired(id, retired)` is the web's rule
   (`web/src/lib/client/route.ts`): at most 4 hops; null when the terminal is
@@ -1750,9 +1844,9 @@ does too, [commute-model.md](../domain/commute-model.md)).
   replacement or a cycle changes nothing and the usual fallback (the default
   pair) still applies: never another dock's times.
 - `AppSettings.following(snapshot)` gives the settings with the ids as the
-  catalog names them. A commute or pair whose two ends would become the
-  same terminal (two docks merged) is left alone. Minutes move to the new
-  id unless the rider already set that one.
+  catalog names them. A pair whose two ends would become the same terminal
+  (two docks merged) is left alone. Minutes move to the new id unless the rider
+  already set that one.
 - It is applied as the settings are read and never saved, like Apple's
   `UserSettings.following`: `Profile.settingsNow()` and
   `Profile.settingsData` are what every surface reads (the view model's
@@ -1785,7 +1879,7 @@ does too, [commute-model.md](../domain/commute-model.md)).
   case yet (commute-model.md plans `retired-terminal`).
 - Tests: `RetiredTerminalTest` (hops, gone, unknown, cycles, merged ends,
   minutes, the same object back when nothing changes, and a sync through a
-  real `AppGraph` after which the stored commute is as saved and the
+  real `AppGraph` after which the stored trip is as saved and the
   profile's followed view has the new id; the older-catalog case; the
   reminder's board).
 
@@ -1861,9 +1955,7 @@ in `android/gradle.properties` (`false`), becomes
   `AppGraph.recordRoute` returns at once and `AppViewModel` doesn't start its
   route collector.
 - Settings has no `Share anonymous route counts` switch (`RouteCountsToggle`
-  returns nothing). WhenBoat's Privacy section held only that switch, so it's
-  gone (the privacy policy link stays in About); Woodstock's Privacy keeps
-  its policy link. Reset's explanation (row and dialog) doesn't mention route
+  returns nothing); Privacy keeps the policy link. Reset's explanation (row and dialog) doesn't mention route
   counts.
 - An earlier build's stored "on" sends nothing: nothing reads it, and the v4
   migration turns it off. No route count is ever queued or sent in the
@@ -1917,7 +2009,8 @@ TelemetryReporterTest (the reporter itself, for later).
   Francisco Ferry Building", led by the caption, and "To Alameda Seaplane
   Lagoon Ferry Terminal". Their hints are "Double-tap to change where you're
   leaving from" and "… where you're going", so the on-screen `Not your trip?`
-  hint is hidden from TalkBack. Each is a polite live region, so a flip, a
+  hint is hidden from TalkBack. While On my way runs they are plain text with
+  the same words and no hint. Each is a polite live region, so a flip, a
   pick or an automatic change is spoken;
   the flip button's hint names the direction it shows next ("Double-tap to
   show Alameda Seaplane Lagoon Ferry Terminal to San Francisco Ferry
@@ -2091,7 +2184,13 @@ place the rider).
   drive's band takes the table's parking. The route, `T`, mode or `near`
   changing looks the fix in memory up again (no new request), and `paceHold`
   follows. `tripTravel` reads the in-memory state (`HereState.travel`) only
-  with the switch on. Denied, the device's location off and approximate are
+  with the switch on. Where the pair's boats use other gates than the table's
+  (`HereRoute.covers` is false: San Francisco to Larkspur), the location rules
+  read `Custom time` (`HereRoute.side`): no estimate, no `finding your
+  location` and no question to the router, but standing at any of the
+  terminal's gates is being at the terminal, and the line above FROM has the
+  distance alone. The mode row and the directions button stay
+  (`OtherOperatorsGatesTest`). Denied, the device's location off and approximate are
   the usual time with nothing said beside it ("Off and fallbacks"): a hold
   already in memory (the device's location turned off mid-visit) isn't
   applied, stays under its own rules and applies again once location is back
@@ -2106,7 +2205,8 @@ place the rider).
   …`). A row the engine marks `can't walk there in time` is plain text, not a tap target; `leave now · might make it` is a button.
 - **Reminder sheet**: the travel stepper starts at `:core sheetAccessMinutes`
   when the sheet is for the route the main screen shows, with the caption
-  (band label, attribution link, demo markers) under it; moving the stepper
+  (band label, attribution link, demo markers) under it when an estimate raised
+  it, which never happens at the terminal; moving the stepper
   makes the minutes the rider's and removes the caption. For a sailing whose
   row says `can't walk there in time` (or drive), the sheet shows `:core
   sheetCannotLine` (`Can't walk to the 5:20 PM ferry in time`) instead of
@@ -2397,7 +2497,8 @@ translations; Spanish has had a first native speaker's review
   too. Android draws one chronometer, so the old boat's timed line shows its
   plain form (`Past your leave time for the 5:20 ferry`), and `Likely
   boarding` has no slot (the tracker reaching the dock is all it shows of
-  it). The `follow` iOS keeps in the activity's content is one file under
+  it). An alert's countdown starts 3 hours before its leave-by here, by an
+  alarm; on iPhone from 8 hours before the boat, when the app is open. The `follow` iOS keeps in the activity's content is one file under
   `noBackupFilesDir` here, never with anything from location. The buoy and
   dock status-bar glyphs aren't made yet (`ic_stat_whenboat` for all).
 - **Live Update bar.** `ProgressStyle` draws the page's bar (segments to the
@@ -2494,9 +2595,8 @@ settings' `LeaveAlertsSection`, `ResetDialog`, `Section`, `Choice` and
 taps and the widget build their links through `DeepLink.sailingLink` /
 `boardLink` in the product's scheme. Notifications use
 `R.color.notification_accent` (WhenBoat's `blue`, Woodstock's `sea`).
-`AppSettings.minutesToTerminal` (settings schema v3, migration v2 → v3 adds
-an empty map) is a Woodstock rider's minutes to each dock before v7, which
-the migration reads; WhenBoat never set it. Proof: WhenBoat's 33 goldens,
+A Woodstock rider's minutes to each dock are their times in
+`AppSettings.terminals`, as WhenBoat's are. Proof: WhenBoat's 33 goldens,
 re-recorded after the change, are byte-identical (SHA-1) to a re-record
 before it, and its merged debug and release manifests are identical.
 
@@ -2507,9 +2607,9 @@ doesn't show, whether picked or stored; `defaultPair` is the first of
 the first route the data has); `AppViewModel.setBrowse`, board links and
 sailing links (notification taps, notice alternatives) refuse other pairs.
 `woodstockUiState` also drops a shared answer whose route isn't a shuttle
-direction rather than show it under the shuttle's labels. So a stored
-`settings.browse` for another pair (as a link could leave it before this
-check) shows `Towards Oakland` on the next start. Tests:
+direction rather than show it under the shuttle's labels. So a stored seed for
+another pair (an older version's browsed route) shows `Towards Oakland` on the
+next start. Tests:
 WoodstockModelTest (`onlyTheShuttlesTwoDirectionsAreInTheProduct`,
 `aStoredOrBrowsedPairThatIsntTheShuttleFallsBackToTowardsOakland`,
 `aTimetableWithoutTheShuttleShowsNoRouteRatherThanAnother`,
@@ -2549,18 +2649,16 @@ WoodstockScreenshotTest `mondayShowsNoRowsAndNoRemindAction`,
 `mondayIsQuietWhenAShortWindowPutsTheAnswerFirst`, with
 `tuesdayHasRowsAndTheRemindAction` as the control, and WhenBoat's
 NoBoatsTodayPanelTest.
-The footer is laid out by `DotSeparatedText` (`ui/DotSeparatedText.kt`,
-Apple's rule): one line when it fits, otherwise broken at a dot, which is
-then not drawn; only a part wider than the line wraps inside it (`8 min` and
-`5:00 PM` never split); TalkBack reads the one string. At large text or in a short window the panel comes before the
+The footer breaks only at a dot, as WhenBoat's (`ui/DotSeparatedText.kt`).
+At large text or in a short window the panel comes before the
 route; the switch stays above it.
 
 **Settings.** Your timing (`TimingSection` in Woodstock's words: the time to
 each dock and `Arrive early`), WhenBoat's leave-alerts block, Display (`Wave motion` and the language), Privacy (the privacy
 policy; the route-count switch only in a build with the route counter, none
-in v1), About (`Woodstock by WhenBoat` and the version, the operator
-attribution followed by `Not affiliated with San Francisco Bay Ferry.`,
-terms, licenses, support), Reset (also forgets the direction and dock
+in v1), About ([the same items](../design/components.md#about) as WhenBoat's,
+with no timetable name and `Not affiliated with San Francisco Bay Ferry.`
+after the operator's attribution), Reset (also forgets the direction and dock
 times). No timing set yet: 10 min to the dock and Woodstock's `Arrive
 early` default of 2 (`Variant.bufferDefaultMinutes`), not the study's 8 + 2.
 
@@ -2600,19 +2698,6 @@ app shortcuts, the Quick Settings tile, the ride line (no engine string yet),
 live boat position. The countdown, `Show on Lock Screen` under the answer for
 the next shuttle and the one after, is built but off ([Live countdown (Live
 Update)](#live-countdown-live-update)).
-
-**Differences from the design doc:** one on the main screen, and WhenBoat
-has it too. woodstock.md lists `DotSeparatedText` under "Identical, through
-the shared code": the panel's detail breaks at its dot and drops it there.
-Apple's shared panel does this (`DotSeparatedText(answer.text.detail, …)` in
-WhenBoatUI's `Components.swift`). Android's shared `AnswerText` draws the
-detail with `detailWithDot`, which keeps the dot with the part before it
-and wraps between words. Monday's `Next: tomorrow 7:10 AM ferry · leave by
-7:00 AM` reads `… ferry ·` / `leave by 7:00 AM` in the JVM golden and `…
-ferry · leave` / `by 7:00 AM` on the emulator. This is older than Woodstock
-and the Monday change, and both left it alone: the detail is WhenBoat's
-panel too, so fixing it changes WhenBoat's screen and goldens and needs its
-own change. The rest matches the study: no rows on Monday.
 
 **A reminder for another day.** On a day with no boats the main screen has
 neither the remind action nor the rows, so an alert set for tomorrow's boat

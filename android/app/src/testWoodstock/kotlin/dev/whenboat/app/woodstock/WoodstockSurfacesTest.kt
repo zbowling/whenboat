@@ -19,6 +19,7 @@ import dev.whenboat.app.R
 import dev.whenboat.app.graph
 import dev.whenboat.app.live.LiveFeatures
 import dev.whenboat.app.reminders.Channels
+import dev.whenboat.app.settings.TripSeed
 import dev.whenboat.app.ui.AppViewModel
 import dev.whenboat.app.ui.BrowseRoute
 import dev.whenboat.app.ui.DeepLink
@@ -210,12 +211,12 @@ class WoodstockSurfacesTest {
     @Test
     fun aBoardLinkForAnotherPairChangesNothing() {
         val vm = started()
-        val before = runBlocking { p().settings.current() }.browse
+        val before = runBlocking { p().settings.current() }
         for (link in listOf(DeepLink.boardLink(elsewhere.from, elsewhere.to), DeepLink.boardLink(Docks.ALAMEDA, "oakland"))) {
             vm.follow(Uri.parse(link))
             assertEquals(ShuttleDirection.TowardsOakland.route, vm.shown(), link)
         }
-        assertEquals(before, runBlocking { p().settings.current() }.browse, "nothing stored")
+        assertEquals(before, runBlocking { p().settings.current() }, "nothing stored")
         // The shuttle's own board link still works.
         vm.follow(Uri.parse(DeepLink.boardLink(Docks.JACK_LONDON, Docks.ALAMEDA)))
         assertEquals(ShuttleDirection.TowardsAlameda.route, vm.shown())
@@ -238,13 +239,16 @@ class WoodstockSurfacesTest {
         )
     }
 
-    /** Another pair already in settings.browse (as an unchecked link could leave it): a cold start shows Towards Oakland. */
+    /** Another pair already stored as the seed (as an older version's browsed route could leave it): a cold start shows Towards Oakland. */
     @Test
     fun aStoredPairThatIsntTheShuttleStartsOnTowardsOakland() {
         started()
-        runBlocking { p().settings.update { it.copy(browse = it.browse.copy(from = elsewhere.from, to = elsewhere.to)) } }
+        runBlocking { p().settings.update { it.copy(seed = TripSeed(elsewhere.from, elsewhere.to)) } }
         val coldStart = AppViewModel(app, SavedStateHandle())
-        runMainUntil { coldStart.main.value?.route != null && coldStart.settings.value.browse.from == elsewhere.from }
+        runMainUntil {
+            coldStart.main.value?.route != null && coldStart.settings.value.seed
+                ?.from == elsewhere.from
+        }
         assertEquals(ShuttleDirection.TowardsOakland.route, coldStart.shown())
         val snap = p().timetable.snapshot.value
         val ui = woodstockUiState(coldStart.main.value, coldStart.settings.value, snap, p().now())
@@ -280,7 +284,7 @@ class WoodstockSurfacesTest {
         val p = app.graph.live
         assertEquals(Docks.JACK_LONDON, pickedFrom())
         val stored = runBlocking { p.settings.current() }
-        assertEquals(null, stored.browse.from, "nothing about the direction is written to the settings")
+        assertEquals(null, stored.seed, "nothing about the direction is written to the settings")
 
         val coldStart = AppViewModel(app, SavedStateHandle())
         runMainUntil { coldStart.fromId() == Docks.JACK_LONDON }

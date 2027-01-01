@@ -779,6 +779,7 @@ private fun Root(vm: AppViewModel) {
                                                         ends =
                                                             EndsActions(
                                                                 onLeavingFrom = { endsSheet = EndsSheet.LeavingFrom },
+                                                                onCustomTime = { endsSheet = EndsSheet.CustomTime },
                                                                 onArriveBy = { endsSheet = EndsSheet.ArriveBy },
                                                                 onLeave = vm.ends::leave,
                                                                 onClearTime = vm.ends::clearTime,
@@ -799,13 +800,20 @@ private fun Root(vm: AppViewModel) {
                 is Screen.Timetable -> {
                     val state = timetableFor(screen.from, screen.to, screen.date)
                     if (screen == stack.last()) shownAdvisory = state.advisory
+                    // While On my way runs the answer stays on its trip, so another trip's rows only say their times.
+                    val held = trip != null && main?.route?.let { it.from.id != screen.from || it.to.id != screen.to } == true
                     TimetableScreen(
                         state = state,
                         onBack = { vm.nav.pop() },
-                        onRow = { id ->
-                            vm.onRow(screen.from, screen.to, id)
-                            vm.nav.pop()
-                        },
+                        onRow =
+                            if (held) {
+                                null
+                            } else {
+                                { id ->
+                                    vm.onRow(screen.from, screen.to, id)
+                                    vm.nav.pop()
+                                }
+                            },
                         advisoryActions = advisoryActions,
                         focus = screen.focus,
                     )
@@ -962,6 +970,8 @@ private fun Root(vm: AppViewModel) {
         }
     }
 
+    // On my way started under an open picker: FROM and TO are the trip's now (docs/flows/trip.md#keep-a-trip-in-progress).
+    LaunchedEffect(trip) { if (trip != null) vm.showRoutePicker(null) }
     routePicker?.let { stop ->
         val shown = main?.route?.let { BrowseRoute(it.from.id, it.to.id) }
         RoutePicker(

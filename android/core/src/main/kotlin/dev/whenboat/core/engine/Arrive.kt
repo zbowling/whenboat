@@ -458,7 +458,7 @@ fun computeArriving(
     val tz = board.timeZone
     val atFrom = plan.paced?.atFrom == true
     val day = BoatDay(arriveBy.at, tz)
-    val ofDay = timed(board, now, plan, here, base.atTerminal).filter { it.scheduled in day }
+    val ofDay = timed(board, now, plan, here).filter { it.scheduled in day }
     val boats =
         Boats(
             ofDay.mapNotNull { candidate(it, arriveBy) },
@@ -584,18 +584,15 @@ fun useInstead(
     }
 }
 
-/** Every sailing, in board order, with the leave-by the answer uses: at the gate, today's are the departures themselves. */
+/** Every sailing, in board order, with the leave-by the answer uses: at the terminal, today's are the departures themselves. */
 private fun timed(
     board: DepartureBoard,
     now: Instant,
     asked: Plan,
     here: Here?,
-    atGate: Boolean,
 ): List<Evaluated> {
     val plan = planNow(board, now, asked)
-    val loc = HereContext(board, now, plan, here.takeUnless { plan.untimed })
-    val bare = plan.copy(accessMinutes = 0, marginMinutes = 0)
-    return loc.all.map { if (atGate && loc.departsToday(it)) evaluate(it.sailing, now, bare) else it }
+    return HereContext(board, now, plan, here.takeUnless { plan.untimed }).all
 }
 
 private fun Duration.toMinutesFloor(): Long = floorDiv(toMillis(), MILLIS_PER_MINUTE)

@@ -12,6 +12,7 @@ import dev.whenboat.app.reminders.AndroidAlarmScheduler
 import dev.whenboat.app.reminders.INEXACT_WINDOW
 import dev.whenboat.app.reminders.ScheduleResult
 import dev.whenboat.app.settings.AppSettings
+import dev.whenboat.app.settings.ClockPreference
 import dev.whenboat.app.widget.WidgetUpdater
 import dev.whenboat.core.engine.AgeAnswer
 import dev.whenboat.core.engine.addDays
@@ -92,7 +93,7 @@ class AppGraphTest {
 
     /** What an earlier build (settings v3, route counts on by default) left on the device after counting a route. */
     private fun anEarlierBuildCountedARoute(root: File) {
-        writeStore(root, "settings.json", """{"schemaVersion":3,"telemetryEnabled":true,"headsUp":true}""")
+        writeStore(root, "settings.json", """{"schemaVersion":3,"telemetryEnabled":true,"clock":"h24"}""")
         writeStore(root, "telemetry.json", """{"sent":["2026-12-05|sfbay|sf-ferry-building|alameda-seaplane"]}""")
     }
 
@@ -141,10 +142,11 @@ class AppGraphTest {
                     .current()
                     .telemetryEnabled,
             )
-            assertTrue(
+            assertEquals(
+                ClockPreference.H24,
                 g.live.settings
                     .current()
-                    .headsUp,
+                    .clock,
                 "the rest of the settings came through",
             )
             assertFalse(viewARoute(g))
@@ -191,12 +193,12 @@ class AppGraphTest {
             val api = FakeService(offline = true)
             val g = openWithRouteCounts(root, api)
             g.installBundledTimetable()
-            g.live.settings.update { it.copy(telemetryEnabled = false, headsUp = true) }
+            g.live.settings.update { it.copy(telemetryEnabled = false, waveMotion = false) }
             g.resetAll()
-            assertFalse(
+            assertTrue(
                 g.live.settings
                     .current()
-                    .headsUp,
+                    .waveMotion,
             )
             close(g)
             val reopened = openWithRouteCounts(root, api)

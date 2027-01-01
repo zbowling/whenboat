@@ -2,6 +2,8 @@ package dev.whenboat.app
 
 import dev.whenboat.app.data.StoreJson
 import dev.whenboat.app.settings.AppSettings
+import dev.whenboat.app.settings.CarryOver
+import dev.whenboat.app.settings.ClockPreference
 import dev.whenboat.app.settings.SETTINGS_SCHEMA_VERSION
 import dev.whenboat.app.settings.SettingsMigrations
 import dev.whenboat.app.settings.SettingsSerializer
@@ -9,7 +11,6 @@ import dev.whenboat.app.settings.SettingsStore
 import dev.whenboat.app.settings.TerminalTime
 import dev.whenboat.app.settings.TripSeed
 import dev.whenboat.app.settings.gettingThereFrom
-import dev.whenboat.app.settings.tripFromCommutes
 import dev.whenboat.app.settings.typedTime
 import dev.whenboat.app.ui.CarriedItem
 import dev.whenboat.app.ui.carriedOverItems
@@ -17,7 +18,6 @@ import dev.whenboat.app.ui.choosingGettingThere
 import dev.whenboat.core.engine.GettingThere
 import dev.whenboat.core.engine.PaceTuning
 import kotlinx.coroutines.test.runTest
-import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import org.junit.Rule
 import org.junit.Test
@@ -35,8 +35,9 @@ import kotlin.test.assertTrue
  * from every stored shape: each earlier schema version, a commute or none,
  * several commutes, location on or off, the heads-up, Woodstock's dock times.
  * Existing riders keep their answer: the same terminals, their own minutes as
- * the usual time, a buffer no smaller than their margin; nothing is removed
- * from the file, and migrating twice changes nothing.
+ * the usual time, a buffer no smaller than their margin; the old copy goes
+ * with the save that stores them, and migrating twice changes nothing.
+ * `OldSettingsTest` runs the same over whole starts.
  */
 class TripMigrationTest {
     @get:Rule val tmp = TemporaryFolder()
@@ -109,7 +110,7 @@ class TripMigrationTest {
     @Test
     fun aStoredWalkOrDriveBecomesPerTerminalChoices() =
         runTest {
-            assertEquals(10, SETTINGS_SCHEMA_VERSION)
+            assertEquals(11, SETTINGS_SCHEMA_VERSION)
             val terminals =
                 """"terminals":{"alameda-seaplane":{"typedMinutes":25,"drove":true},"sf-ferry-building":{"typedMinutes":18}}"""
             for (version in listOf(7, 8, 9)) {
@@ -137,7 +138,7 @@ class TripMigrationTest {
             assertEquals(listOf("walk", "bike", "drive", "other"), GettingThere.entries.map { it.wire })
             assertEquals(GettingThere.Walk, GettingThere.of("auto"))
             val newer =
-                read("""{"schemaVersion":11,"tripModel":true,"gettingThere":"drive","terminals":{"vallejo":{"gettingThere":"auto"}}}""")
+                read("""{"schemaVersion":99,"tripModel":true,"gettingThere":"drive","terminals":{"vallejo":{"gettingThere":"auto"}}}""")
             assertEquals(GettingThere.Walk, newer.gettingThereFrom("vallejo"))
             // Written once with v10, the choices stay.
             val file =
@@ -149,7 +150,7 @@ class TripMigrationTest {
             store.update { it.copy(pace = "unhurried") }
             val onDisk = StoreJson.parseToJsonElement(file.readText()).jsonObject
             assertEquals("\"walk\"", onDisk["gettingThere"].toString())
-            assertEquals("10", onDisk["schemaVersion"].toString())
+            assertEquals("$SETTINGS_SCHEMA_VERSION", onDisk["schemaVersion"].toString())
             assertEquals(GettingThere.Drive, store.current().gettingThereFrom("alameda-seaplane"))
         }
 
@@ -157,7 +158,7 @@ class TripMigrationTest {
     @Test
     fun aChoiceIsForOneTerminal() {
         val s =
-            AppSettings(tripModel = true, terminals = mapOf("alameda-seaplane" to TerminalTime(12, ownTime = true)))
+            AppSettings(terminals = mapOf("alameda-seaplane" to TerminalTime(12, ownTime = true)))
                 .choosingGettingThere(GettingThere.Drive, "sf-ferry-building")
         assertEquals("walk", s.gettingThere)
         assertTrue(s.gettingThereAsked)
@@ -234,47 +235,85 @@ class TripMigrationTest {
                 assertTrue(carry.pending)
                 assertEquals(listOf(8 * 60 + 15, 17 * 60 + 45), carry.trips.map { it.at }, "the windows' middles")
                 assertEquals(listOf("alameda-seaplane", "sf-ferry-building"), carry.trips.map { it.from })
-                // The old keys are still there, for a downgrade.
-                assertEquals(listOf("c1"), s.commutes.map { it.id }, "v$version")
+                assertTrue(s.pendingCleanup, "the file still holds the commutes: v$version")
             }
         }
 
     @Test
-    fun nothingIsRemovedFromTheFileAndASecondReadChangesNothing() =
+    fun theSaveThatStoresTheMoveDropsTheCommutes() =
         runTest {
             val once = read(v6(""""commutes":[$commute],"defaultCommuteId":"c1","headsUp":true,"minutesToTerminal":{"oakland":14}"""))
+            assertEquals(TerminalTime(14), once.terminals["oakland"])
+            assertTrue("headsUpRetired" in once.carryOver!!.notes)
             val text = write(once)
-            val json = StoreJson.parseToJsonElement(text).jsonObject
-            assertEquals(1, json["commutes"]!!.jsonArray.size)
-            assertEquals("c1", json["defaultCommuteId"].toString().trim('"'))
-            assertEquals("true", json["headsUp"].toString())
+            val old = listOf("commutes", "defaultCommuteId", "overrides", "browse", "minutesToTerminal", "estimateFromLocation", "headsUp")
+            assertEquals(
+                emptySet(),
+                StoreJson
+                    .parseToJsonElement(text)
+                    .jsonObject.keys
+                    .intersect(old.toSet()),
+            )
             assertEquals(once, read(text), "idempotent")
-            assertEquals(once, tripFromCommutes(once))
         }
 
+    /** From a build that timed walks: the note says so, no minutes come from them, and they are gone from the file. */
     @Test
-    fun aDowngradedSaveMigratesAgainFromTheSameContent() =
+    fun timedWalksAndTheHeadsUpAreToldOnceAndDeleted() =
         runTest {
-            val first = read(v6(""""commutes":[$commute],"defaultCommuteId":"c1","headsUp":true"""))
-            // The older build rewrites the file from its own model: the keys it doesn't know go, and the version drops.
-            val known = StoreJson.parseToJsonElement(write(first)).jsonObject.filterKeys { it !in newKeys }
-            val downgraded = kotlinx.serialization.json.JsonObject(known + ("schemaVersion" to kotlinx.serialization.json.JsonPrimitive(6)))
-            assertEquals(first, read(downgraded.toString()), "upgrading again migrates again, to the same settings")
+            val timed = commute.replace(""""minutes":18""", """"minutes":18,"walkSamplesSeconds":[1500,1560]""")
+            val plain = read(v6(""""commutes":[$commute],"defaultCommuteId":"c1""""))
+            assertEquals(listOf("labels"), plain.carryOver!!.notes)
+            val s = read(v6(""""commutes":[$timed],"defaultCommuteId":"c1","headsUp":true"""))
+            assertEquals(listOf("headsUpRetired", "walkTiming", "labels"), s.carryOver!!.notes)
+            assertEquals(plain.terminals, s.terminals)
+            assertEquals(plain.carriedMinutes, s.carriedMinutes)
+            assertTrue(s.pendingCleanup)
+            assertFalse("walkSamplesSeconds" in write(s))
+            // Empty samples were never a timed walk.
+            val none = read(v6(""""commutes":[${timed.replace("[1500,1560]", "[]")}],"defaultCommuteId":"c1""""))
+            assertEquals(plain.carryOver, none.carryOver)
         }
 
-    private val newKeys =
-        setOf(
-            "tripModel",
-            "useLocation",
-            "pace",
-            "bufferMinutes",
-            "gettingThere",
-            "gettingThereAsked",
-            "terminals",
-            "carriedMinutes",
-            "seed",
-            "carryOver",
-        )
+    /** What the note lists is kept until the rider has read it, and the seeded trips until they are on the device. */
+    @Test
+    fun whatTheMoveUsedUpGoes() =
+        runTest {
+            fun v10(
+                pending: Boolean,
+                seen: Boolean,
+            ) = """{"schemaVersion":10,"tripModel":true,"carryOver":{"pending":$pending,"seen":$seen,"locationWasOn":true,""" +
+                """"trips":[{"from":"oakland","to":"sf-ferry-building","at":495}],""" +
+                """"dropped":["oakland ⇄ sf-ferry-building"],"notes":["headsUpRetired","parking"]}}"""
+            val all = read(v10(pending = true, seen = false))
+            assertFalse(all.pendingCleanup, "nothing to delete yet")
+            val carry = all.carryOver!!
+            assertEquals(1, carry.trips.size)
+            assertEquals(CarryOver(pending = false, locationWasOn = true, dropped = carry.dropped, notes = carry.notes), carry.settled())
+            assertEquals(CarryOver(pending = true, locationWasOn = true, trips = carry.trips, seen = true), carry.afterNote())
+            for (pending in listOf(true, false)) {
+                for (seen in listOf(true, false)) {
+                    val s = read(v10(pending, seen))
+                    assertEquals(
+                        carry.let { if (pending) it else it.settled() }.let { if (seen) it.afterNote() else it },
+                        s.carryOver,
+                        "pending $pending, seen $seen",
+                    )
+                    assertEquals(!pending || seen, s.pendingCleanup)
+                }
+            }
+        }
+
+    /** Back to a build from before trips, and forward again: it had no commutes to show, so there are none to move. */
+    @Test
+    fun aSaveByAVersionBeforeTripsStartsOver() =
+        runTest {
+            val downgraded = v6(""""commutes":[],"defaultCommuteId":null,"overrides":{},"browse":{},"clock":"h24"""")
+            val s = read(downgraded)
+            assertNull(s.seed)
+            assertEquals(emptyMap(), s.terminals)
+            assertEquals(ClockPreference.H24, s.clock)
+        }
 
     @Test
     fun locationThatWasOnStaysOnAndIsNotAskedAgain() =
@@ -379,7 +418,7 @@ class TripMigrationTest {
         }
 
     @Test
-    fun theStoreMigratesAFileOnDiskAndKeepsTheOldKeys() =
+    fun theStoreMigratesAFileOnDiskAndDropsTheOldKeys() =
         runTest {
             val file = tmp.newFile("settings.json").apply { writeText(v6(""""commutes":[$commute],"defaultCommuteId":"c1"""")) }
             val store = SettingsStore.create(file, backgroundScope)
@@ -387,7 +426,8 @@ class TripMigrationTest {
             store.update { it.copy(pace = "quick") }
             val onDisk = StoreJson.parseToJsonElement(file.readText()).jsonObject
             assertEquals("$SETTINGS_SCHEMA_VERSION", onDisk["schemaVersion"].toString())
-            assertEquals(1, onDisk["commutes"]!!.jsonArray.size)
+            assertNull(onDisk["commutes"])
+            assertEquals("true", onDisk["tripModel"].toString())
             // Reset is a new install: the commute model with nothing carried.
             store.reset()
             assertEquals(AppSettings.fresh(), store.current())

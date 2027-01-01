@@ -164,3 +164,38 @@ fun liveCountdownText(
 const val LIVE_UPDATE_LEAD_MINUTES: Long = COUNTDOWN_LIMIT_MINUTES
 
 fun liveUpdateStartsAt(leaveBy: Instant): Instant = leaveBy.minusSeconds(LIVE_UPDATE_LEAD_MINUTES * SECONDS_PER_MINUTE)
+
+/** An armed leave alert, as [countdownAlert] orders them. */
+data class CountdownAlert(
+    val key: String,
+    val leaveBy: Instant,
+    /** When the alert sounds. */
+    val fireAt: Instant,
+    /** Its own boat's, never that of a boat its countdown rolled on to. */
+    val departure: Instant,
+)
+
+/** The soonest leave-by, then the soonest boat, then the key by its code units. */
+private val COUNTDOWN_ORDER = compareBy<CountdownAlert>({ it.leaveBy }, { it.departure }, { it.key })
+
+/**
+ * The key of the one alert whose countdown may show, or null. [showing] is the
+ * alert whose countdown is up, and [busyUntil] the departure of the boat that
+ * the rider's own countdown is for. The rider's own comes first, while its boat
+ * is ahead. Then the soonest alert that hasn't sounded, or that sounded with
+ * its countdown up and whose boat is still ahead. It says whose turn it is; the
+ * app decides how early a countdown starts ([liveUpdateStartsAt]).
+ * Flow: docs/flows/live-countdown.md#pick-one-alerts-countdown
+ */
+fun countdownAlert(
+    alerts: List<CountdownAlert>,
+    showing: String?,
+    busyUntil: Instant?,
+    now: Instant,
+): String? {
+    if (busyUntil != null && busyUntil > now) return null
+    return alerts
+        .filter { it.fireAt > now || (it.key == showing && it.departure > now) }
+        .minWithOrNull(COUNTDOWN_ORDER)
+        ?.key
+}

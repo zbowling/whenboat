@@ -273,7 +273,7 @@ private class TrackBuilder(
                             e,
                             BoatRole.PastLeave,
                             e.sailing.id == (answer.missed?.sailingId ?: primary?.sailingId),
-                            loc.reach(e)?.let(::boatReach),
+                            loc.shownReach(e)?.let(::boatReach),
                         ),
                     )
                 }
@@ -342,7 +342,9 @@ private fun withSentence(
 /**
  * The track under [answer]: which sailings are on it, how many whole minutes
  * each is from the pier, which is likely boarding, and when it next changes.
- * [here] is the same location state the answer was computed with.
+ * [here] is the same location state the answer was computed with. At the
+ * terminal today's boats count to their departures, whatever boat the answer
+ * is about.
  */
 fun track(
     answer: Answer,

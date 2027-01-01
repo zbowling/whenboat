@@ -292,7 +292,7 @@ private fun AlertBlock(
         if (time != null) {
             Label(stringResource(R.string.alert_at))
             Text(time, Modifier.padding(top = 2.dp), style = WB.type.alertTime, color = WB.colors.ink)
-            summary?.let { Text(it.forWrapping(), Modifier.padding(top = 6.dp), style = WB.type.zoneNote, color = WB.colors.ink2) }
+            summary?.let { DotSeparatedText(it, WB.type.zoneNote, WB.colors.ink2, Modifier.padding(top = 6.dp)) }
             // `Times in Pacific Time` under the summary when the device is elsewhere (as on Apple).
             zoneNote?.let { Text(it, Modifier.padding(top = 4.dp), style = WB.type.zoneNote, color = WB.colors.ink2) }
             note?.let { Text(it.forWrapping(), Modifier.padding(top = 6.dp), style = WB.type.zoneNote, color = WB.colors.ink) }

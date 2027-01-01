@@ -641,9 +641,12 @@ class AppViewModel(
     /** Counted once a day, if the rider shares feature counts. */
     fun used(feature: SharedFeature) = g.used(profile.value, feature)
 
-    /** The way back: a pick, shown and remembered at once. */
+    /**
+     * The way back: a pick, shown and remembered at once. Not while On my way runs, whose trip stays.
+     * Flow: docs/flows/trip.md#keep-a-trip-in-progress
+     */
     fun flipDirection() {
-        val route = main.value?.route ?: return
+        val route = main.value?.route?.takeIf { g.onTheWay.pair.value == null } ?: return
         trips.pick(TripPair(route.to.id, route.from.id))
     }
 

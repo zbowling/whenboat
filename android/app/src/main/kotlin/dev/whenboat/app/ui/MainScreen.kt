@@ -79,9 +79,6 @@ import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.whenboat.app.R
@@ -90,6 +87,7 @@ import dev.whenboat.app.ui.theme.MAX_COLUMN
 import dev.whenboat.app.ui.theme.NARROW_WIDTH
 import dev.whenboat.app.ui.theme.Space
 import dev.whenboat.app.ui.theme.WB
+import dev.whenboat.app.ui.theme.capped
 import dev.whenboat.app.ui.theme.fixedSize
 import dev.whenboat.core.engine.AnswerState
 import dev.whenboat.core.engine.ArriveProblem
@@ -285,19 +283,6 @@ fun InfoLine(text: String) {
     }
 }
 
-/** The detail with its middle dot in [accent] (`blue`; Woodstock's `ink2`): `Leave work by 5:00 · 5:20 ferry`. */
-fun detailWithDot(
-    detail: String,
-    accent: Color,
-) = buildAnnotatedString {
-    val parts = detail.split(" · ")
-    parts.forEachIndexed { i, p ->
-        // A no-break space keeps the dot with the part before it when the line wraps, and `6:55 AM` and `20 min` stay whole.
-        if (i > 0) withStyle(SpanStyle(color = accent)) { append("\u00A0· ") }
-        append(p.keepNumbersWhole().keepLastLetter())
-    }
-}
-
 /** The mark and the wordmark. Nothing else. */
 @Composable
 private fun Masthead(gutter: Dp) {
@@ -400,7 +385,12 @@ internal fun TripHint(
     )
 }
 
-/** The two stops, each a button that opens the picker on it, and the flip button. */
+/**
+ * The two stops, each a button that opens the picker on it, and the flip
+ * button. While On my way runs the trip keeps its terminals: the stops are
+ * plain words and the flip button's place is empty.
+ * Flow: docs/flows/trip.md#keep-a-trip-in-progress
+ */
 @Composable
 private fun StopsRow(
     state: MainUiState,
@@ -408,12 +398,24 @@ private fun StopsRow(
     spot: DirectionsSpot?,
     actions: MainActions,
 ) {
+    val held = actions.onStopTrip != null
     val bellSpot = remember { DirectionsSpot() }
     Row(verticalAlignment = Alignment.CenterVertically) {
         WithBell(actions.bell, bellSpot, Modifier.weight(1f)) {
             Column(Modifier.fillMaxWidth().padding(start = RAIL_TO_TEXT, end = 8.dp)) {
-                RouteStops(state, marks, spot, actions.bell?.let { bell -> { m -> BellGlyph(bell, bellSpot, m) } }, actions.onRoute)
+                RouteStops(
+                    state,
+                    marks,
+                    spot,
+                    actions.bell?.let { bell -> { m -> BellGlyph(bell, bellSpot, m) } },
+                    actions.onRoute.takeUnless { held },
+                )
             }
+        }
+        if (held) {
+            // The words above wrap where they did.
+            Spacer(Modifier.size(Space.target))
+            return@Row
         }
         // The hint names the direction it shows next; the route above then says the new one.
         CircleButton(
@@ -457,7 +459,8 @@ private fun RouteStops(
     marks: JourneyMarks,
     spot: DirectionsSpot?,
     bell: (@Composable (Modifier) -> Unit)?,
-    onChoose: (RouteStop) -> Unit,
+    /** Null: the stops can't be changed now. */
+    onChoose: ((RouteStop) -> Unit)?,
 ) {
     val caption = state.spokenCaption.orEmpty()
     val heardFrom = state.journey?.takeIf { it.line != null }?.spokenFrom(state.fromName)
@@ -487,15 +490,23 @@ private fun RouteStops(
                 translationY = swap() * if (first) apart else -apart
                 alpha = 1f - 0.7f * swap().coerceIn(0f, 1f)
             },
-        arrow = true,
+        arrow = onChoose != null,
         onTextLayout = if (first) mark.firstLine else mark.lastLine,
     )
     StopButton(
         spokenFromStop(caption, state.fromName, heardFrom, rememberEngineLanguage()),
         stringResource(R.string.change_from),
-        { onChoose(RouteStop.From) },
+        onChoose?.let { { it(RouteStop.From) } },
     ) {
-        if (state.caption.isNotEmpty()) Label(state.caption.forWrapping(), Modifier.padding(bottom = 4.dp))
+        if (state.caption.isNotEmpty()) {
+            // As a [Label], broken only at its dots. Held together before the uppercase, which hides `min` from [glued].
+            DotSeparatedText(
+                glued(state.caption).uppercase(),
+                capped(WB.type.routeLabel, WB.type.routeLabelMax),
+                WB.colors.ink2,
+                Modifier.padding(bottom = 4.dp),
+            )
+        }
         Stop(
             state.route
                 ?.from
@@ -506,7 +517,11 @@ private fun RouteStops(
             true,
         )
     }
-    StopButton(stringResource(R.string.stop_to, state.toName), stringResource(R.string.change_to), { onChoose(RouteStop.To) }) {
+    StopButton(
+        stringResource(R.string.stop_to, state.toName),
+        stringResource(R.string.change_to),
+        onChoose?.let { { it(RouteStop.To) } },
+    ) {
         Stop(
             state.route
                 ?.to
@@ -519,25 +534,27 @@ private fun RouteStops(
     }
 }
 
-/** One stop: heard as [spoken], and what a tap does is [choose]. */
+/** One stop: heard as [spoken], and what a tap does is [choose]; plain words with no [tap]. */
 @Composable
 private fun StopButton(
     spoken: String,
     choose: String,
-    onClick: () -> Unit,
+    tap: (() -> Unit)?,
     content: @Composable ColumnScope.() -> Unit,
 ) = Column(
     Modifier
         .fillMaxWidth()
-        .clickable(role = Role.Button, onClickLabel = choose, onClick = onClick)
+        .then(if (tap == null) Modifier else Modifier.clickable(role = Role.Button, onClickLabel = choose, onClick = tap))
         .clearAndSetSemantics {
             contentDescription = spoken
-            role = Role.Button
             // The stops a flip or a pick changes are spoken; the countdown never is.
             liveRegion = LiveRegionMode.Polite
-            onClick(choose) {
-                onClick()
-                true
+            if (tap != null) {
+                role = Role.Button
+                onClick(choose) {
+                    tap()
+                    true
+                }
             }
         }.heightIn(min = Space.target)
         .padding(vertical = STOP_ROOM),
@@ -736,15 +753,16 @@ private fun AnswerText(
         // `Leave now` is the answer itself, so it takes the number's colour; other headlines are ink.
         FittedHeadline(a.text.headline, color = if (a.state == AnswerState.LeaveNow) WB.colors.num else WB.colors.ink)
     }
-    Text(
-        detailWithDot(a.text.detail, WB.colors.dot),
-        Modifier.padding(top = if (cd != null) 6.dp else 16.dp),
+    DotSeparatedText(
+        a.text.detail,
         style = WB.type.detail,
         color = WB.colors.ink,
+        modifier = Modifier.padding(top = if (cd != null) 6.dp else 16.dp),
+        dot = WB.colors.dot,
     )
     // The row under TO already says the soonest arrival.
     arrive?.there?.takeIf { arrive.problem == null }?.let {
-        Text(detailWithDot(it.text, WB.colors.dot), Modifier.padding(top = 2.dp), style = WB.type.detail, color = WB.colors.ink)
+        DotSeparatedText(it.text, WB.type.detail, WB.colors.ink, Modifier.padding(top = 2.dp), dot = WB.colors.dot)
     }
     // With a time set, what missing this boat means stands in for `Next option`.
     val next = if (arrive?.there == null) a.text.next else arrive.next?.text
@@ -841,13 +859,12 @@ private fun AnswerActions(
 private fun TripBoat(ferry: LiveLine) {
     val label = stringResource(R.string.on_my_way)
     val heard = said(rememberEngineLanguage(), "$label · ${ferry.spoken}")
-    Text(
-        "$label · ${ferry.text}".forWrapping(),
-        Modifier
-            .padding(start = Space.panelPaddingSides, end = Space.panelPaddingSides, top = 12.dp)
-            .clearAndSetSemantics { contentDescription = heard },
+    DotSeparatedText(
+        "$label · ${ferry.text}",
         style = WB.type.zoneNote,
         color = WB.colors.ink,
+        modifier = Modifier.padding(start = Space.panelPaddingSides, end = Space.panelPaddingSides, top = 12.dp),
+        spoken = heard,
     )
 }
 
@@ -983,7 +1000,7 @@ private fun MovedLine(n: NoticeUi) {
         )
         Column(Modifier.padding(start = 8.dp)) {
             Text(text, style = style, color = WB.colors.ink)
-            n.detail?.let { Text(it.forWrapping(), Modifier.padding(top = 4.dp), style = WB.type.zoneNote, color = WB.colors.ink2) }
+            n.detail?.let { DotSeparatedText(it, WB.type.zoneNote, WB.colors.ink2, Modifier.padding(top = 4.dp)) }
         }
     }
 }

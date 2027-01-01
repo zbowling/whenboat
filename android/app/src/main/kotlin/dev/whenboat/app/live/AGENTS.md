@@ -11,6 +11,7 @@ The full rules are in [android.md](../../../../../../../../../docs/platforms/and
 - The answer's button uses the reminder sheet's defaults, and checks the sailing and the minutes again after Android's notification question.
 - Location runs only inside `TripService`, and only while `TripGate` holds.
 - Nothing brings a trip with location back after the process ends.
+- While a trip runs, the main screen keeps its FROM and TO (`LiveTrips.pair`, [flow](../../../../../../../../../docs/flows/trip.md#keep-a-trip-in-progress)). Nothing opened from outside ends or moves it.
 - `Variant.onMyWay` is false in Woodstock and on Horizon OS, whose manifests remove the service, its permissions, its receiver and the alias.
 
 <!-- files -->

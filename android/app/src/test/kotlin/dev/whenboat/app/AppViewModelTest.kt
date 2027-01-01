@@ -1,5 +1,6 @@
 package dev.whenboat.app
 
+import android.Manifest
 import android.app.Application
 import android.net.Uri
 import android.os.Looper
@@ -11,6 +12,7 @@ import dev.whenboat.app.data.LikelyBoat
 import dev.whenboat.app.data.SavedParking
 import dev.whenboat.app.data.StoreJson
 import dev.whenboat.app.data.demoBusy
+import dev.whenboat.app.reminders.LiveStart
 import dev.whenboat.app.reminders.ReminderNotice
 import dev.whenboat.app.ui.AppViewModel
 import dev.whenboat.app.ui.BrowseRoute
@@ -448,6 +450,48 @@ class AppViewModelTest {
             vm.onMyWay(app.graph.current.kind.key, Demo.reminder.key)
             runMainUntil { panel() == alerts }
         }
+    }
+
+    /** A notification for another trip's boat, while On my way runs: its timetable opens, and the answer stays on the trip. */
+    @Test
+    fun anotherTripsBoatLeavesARunningTripAlone() {
+        runBlocking { app.graph.setDemo(DemoConfig(fixedNow = Demo.now)) }
+        val vm = viewModel()
+
+        fun route() =
+            vm.main.value
+                ?.route
+                ?.let { BrowseRoute(it.from.id, it.to.id) }
+        val trip = BrowseRoute(Demo.reminder.fromId, Demo.reminder.toId)
+        shadowOf(app).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        val start = LiveStart(trip.from, trip.to, Demo.reminder.sailingId, 15, 5)
+        // In the graph's own scope: a store may be mid-write on this thread.
+        val started = app.graph.scope.launch { assertTrue(app.graph.onTheWay.start(app.graph.current, start)) }
+        runMainUntil { started.isCompleted }
+        runMainUntil { route() == trip }
+        val running = assertNotNull(app.graph.onTheWay.trip.value)
+
+        val other =
+            app.graph.current.timetable.snapshot.value
+                .board(trip.to, trip.from, DateWindow("2026-12-07", 1), Demo.now)!!
+                .sailings
+                .last()
+        val opened = assertNotNull(vm.handleLink(DeepLink.sailingLink(other.id)))
+        runMainUntil { opened.isCompleted }
+        assertEquals(
+            Screen.Timetable(trip.to, trip.from, "2026-12-07", focus = other.id),
+            vm.nav.stack.value
+                .last(),
+        )
+        repeat(20) {
+            shadowOf(Looper.getMainLooper()).idle()
+            Thread.sleep(5)
+        }
+        assertEquals(trip, route())
+        assertEquals(running, app.graph.onTheWay.trip.value)
+        // Kept as the pick, so it shows once the trip has ended.
+        app.graph.scope.launch { app.graph.onTheWay.stop() }
+        runMainUntil { route() == BrowseRoute(trip.to, trip.from) }
     }
 
     /** Opened from the tile on a day the timetable lacks: the sheet knows the boat from what its alert saved. */

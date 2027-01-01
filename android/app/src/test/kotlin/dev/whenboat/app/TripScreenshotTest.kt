@@ -9,7 +9,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.hasContentDescription
@@ -17,6 +19,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
@@ -58,6 +61,7 @@ import dev.whenboat.core.engine.GettingThere
 import dev.whenboat.core.engine.TravelMode
 import dev.whenboat.core.engine.TripEntry
 import dev.whenboat.core.engine.TripEstimate
+import dev.whenboat.core.engine.TripPair
 import dev.whenboat.core.engine.parseInstant
 import kotlinx.coroutines.runBlocking
 import org.junit.Rule
@@ -69,6 +73,7 @@ import java.io.ByteArrayInputStream
 import java.time.LocalDate
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
@@ -212,6 +217,38 @@ class TripScreenshotTest {
         compose.onAllNodes(hasText("You", substring = true)).assertCountEquals(0)
         compose.onAllNodes(hasContentDescription(line.distance, substring = true)).assertCountEquals(0)
     }
+
+    // ── On my way: FROM and TO are the trip's, with nothing to change them ──
+
+    private fun onMyWay(
+        name: String,
+        dark: Boolean = false,
+    ) {
+        val inputs = TripDemo.inputs(at1648, spot = TripDemo.downtown, trip = TripPair(TripDemo.SF, TripDemo.SEAPLANE))
+        val state = mainUiState(inputs, null)
+        assertEquals("ON YOUR WAY", state.caption)
+        capture(name, dark) {
+            MainScreen(state, syncing = false, reduceMotion = true, actions = MainActions(onStopTrip = {}, onRoute = { chosen = it }))
+        }
+        compose.onNodeWithContentDescription("Switch direction").assertDoesNotExist()
+        listOf("From San Francisco Ferry Building", "To Alameda Seaplane").forEach { heard ->
+            val stop = compose.onAllNodes(hasContentDescription(heard, substring = true)).onFirst()
+            stop.assertExists().assertHasNoClickAction()
+            stop.assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.Role))
+        }
+        compose.onNodeWithText("Stop", useUnmergedTree = true).assertExists()
+        assertNull(chosen)
+    }
+
+    private var chosen: RouteStop? = null
+
+    @Test fun onMyWay() = onMyWay("trip_main_on_my_way")
+
+    @Test fun onMyWayDark() = onMyWay("trip_main_on_my_way_dark", dark = true)
+
+    @Test
+    @Config(fontScale = 2f, qualifiers = "w393dp-h1700dp-xxhdpi")
+    fun onMyWayLargeText() = onMyWay("trip_main_on_my_way_font_200")
 
     /** Granted but too far to walk: the boat's countdown with no leave time, and no `On my way`. */
     @Test fun farAway() = main("trip_main_far_away", TripDemo.inputs(at0638, settings = seeded, spot = TripDemo.outOfTown))

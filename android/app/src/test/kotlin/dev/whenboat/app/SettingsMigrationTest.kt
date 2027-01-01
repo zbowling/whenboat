@@ -2,13 +2,13 @@ package dev.whenboat.app
 
 import androidx.datastore.core.CorruptionException
 import dev.whenboat.app.data.StoreJson
-import dev.whenboat.app.settings.AccessMode
 import dev.whenboat.app.settings.AppSettings
 import dev.whenboat.app.settings.ClockPreference
-import dev.whenboat.app.settings.CommuteSettings
 import dev.whenboat.app.settings.SETTINGS_SCHEMA_VERSION
 import dev.whenboat.app.settings.SettingsSerializer
 import dev.whenboat.app.settings.SettingsStore
+import dev.whenboat.app.settings.TerminalTime
+import dev.whenboat.app.settings.TripSeed
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonObject
@@ -41,19 +41,11 @@ class SettingsMigrationTest {
         runTest {
             val s = read(v1)
             assertEquals(SETTINGS_SCHEMA_VERSION, s.schemaVersion)
-            assertEquals(listOf("c1"), s.commutes.map { it.id })
-            assertEquals("c1", s.defaultCommuteId)
+            assertEquals(TripSeed("alameda-seaplane", "sf-ferry-building"), s.seed)
             assertEquals(
-                AccessMode.Bike,
-                s.commutes
-                    .single()
-                    .morning.mode,
-            )
-            assertEquals(
-                18,
-                s.commutes
-                    .single()
-                    .evening.totalAccessMinutes,
+                mapOf("alameda-seaplane" to TerminalTime(12, ownTime = true), "sf-ferry-building" to TerminalTime(18)),
+                s.terminals,
+                "the bike ride stays the rider's own",
             )
             assertEquals(ClockPreference.H24, s.clock)
             assertEquals(false, s.telemetryEnabled)
@@ -63,8 +55,8 @@ class SettingsMigrationTest {
     fun v1WithoutCommuteOrClockGetsDefaults() =
         runTest {
             val s = read("""{"schemaVersion":1}""")
-            assertEquals(emptyList(), s.commutes)
-            assertEquals(null, s.defaultCommuteId)
+            assertEquals(null, s.seed)
+            assertEquals(emptyMap(), s.terminals)
             assertEquals(ClockPreference.System, s.clock)
             // On by default in v1's opt-out days; v4 makes route counts opt-in.
             assertEquals(false, s.telemetryEnabled)
@@ -75,8 +67,8 @@ class SettingsMigrationTest {
         runTest {
             val original =
                 AppSettings(
-                    commutes = listOf(CommuteSettings(id = "x", name = "X", home = "a", work = "b")),
-                    defaultCommuteId = "x",
+                    seed = TripSeed("a", "b"),
+                    terminals = mapOf("a" to TerminalTime(12, gettingThere = "bike")),
                     clock = ClockPreference.H12,
                 )
             val out = ByteArrayOutputStream()
@@ -86,10 +78,7 @@ class SettingsMigrationTest {
             assertEquals(original, read(out.toString()))
         }
 
-    /**
-     * v3 adds the rider's minutes to each terminal (Woodstock's time to each
-     * dock): a v2 file gets none and keeps the rest.
-     */
+    /** v3 added the rider's minutes to each terminal (Woodstock's time to each dock): a v2 file has none, and keeps the rest. */
     @Test
     fun v2MigratesToV3WithNoMinutesToTerminals() =
         runTest {
@@ -100,15 +89,10 @@ class SettingsMigrationTest {
                         """"accessMinutes":12,"marginMinutes":3}}""",
                 )
             assertEquals(SETTINGS_SCHEMA_VERSION, s.schemaVersion)
-            assertEquals(emptyMap(), s.minutesToTerminal)
-            assertEquals("alameda-bohol-circle" to "jack-london-water-shuttle", s.browse.from to s.browse.to)
-            assertEquals(12 to 3, s.browse.accessMinutes to s.browse.marginMinutes)
+            assertEquals(TripSeed("alameda-bohol-circle", "jack-london-water-shuttle"), s.seed)
+            assertEquals(12 to 3, s.carriedMinutes to s.bufferMinutes)
             assertEquals(ClockPreference.H24, s.clock)
             assertEquals(false, s.telemetryEnabled)
-            val withDocks = AppSettings(minutesToTerminal = mapOf("alameda-bohol-circle" to 8, "jack-london-water-shuttle" to 9))
-            val out = ByteArrayOutputStream()
-            SettingsSerializer.writeTo(withDocks, out)
-            assertEquals(withDocks, read(out.toString()))
         }
 
     /**
@@ -123,13 +107,12 @@ class SettingsMigrationTest {
             val s =
                 read(
                     """{"schemaVersion":3,"commutes":[],"defaultCommuteId":null,"clock":"h12","telemetryEnabled":true,""" +
-                        """"headsUp":true,"minutesToTerminal":{"alameda-bohol-circle":8}}""",
+                        """"minutesToTerminal":{"alameda-bohol-circle":8}}""",
                 )
             assertEquals(SETTINGS_SCHEMA_VERSION, s.schemaVersion)
             assertEquals(false, s.telemetryEnabled)
             assertEquals(ClockPreference.H12, s.clock)
-            assertEquals(true, s.headsUp)
-            assertEquals(mapOf("alameda-bohol-circle" to 8), s.minutesToTerminal)
+            assertEquals(mapOf("alameda-bohol-circle" to TerminalTime(8)), s.terminals)
             assertEquals(false, read("""{"schemaVersion":3}""").telemetryEnabled, "absent was on by default; now off")
             assertEquals(false, AppSettings().telemetryEnabled, "opt-in: off until the rider turns it on")
             val optedIn = AppSettings(telemetryEnabled = true)
@@ -139,11 +122,9 @@ class SettingsMigrationTest {
         }
 
     /**
-     * v5 adds location (docs/domain/travel-time.md, "Opt-in and
-     * permissions"): the `Estimate from my location` switch comes in off, the
-     * browsing mode walk and the parking minutes unset, whatever the file;
-     * the rest stays. Only the switch, the mode and the minutes are stored,
-     * never a position.
+     * v5 added location (docs/domain/travel-time.md, "Opt-in and
+     * permissions"): off, and a walk, whatever an earlier file says; the rest
+     * stays.
      */
     @Test
     fun v4MigratesToV5WithLocationOff() =
@@ -155,30 +136,16 @@ class SettingsMigrationTest {
                         """"minutesToTerminal":{"alameda-bohol-circle":8}}""",
                 )
             assertEquals(SETTINGS_SCHEMA_VERSION, s.schemaVersion)
-            assertEquals(false, s.estimateFromLocation)
-            assertEquals(AccessMode.Walk, s.browse.mode)
-            assertEquals(null, s.browse.parkingMinutes)
-            assertEquals("oakland" to "sf-ferry-building", s.browse.from to s.browse.to)
-            assertEquals(12 to 3, s.browse.accessMinutes to s.browse.marginMinutes)
-            assertEquals(mapOf("alameda-bohol-circle" to 8), s.minutesToTerminal)
+            assertEquals(false, s.useLocation)
+            assertEquals("walk", s.gettingThere)
+            assertEquals(TripSeed("oakland", "sf-ferry-building"), s.seed)
+            assertEquals(3, s.bufferMinutes)
+            assertEquals(mapOf("alameda-bohol-circle" to TerminalTime(8)), s.terminals)
             assertEquals(ClockPreference.H24, s.clock)
             // A v4 file that somehow says "on" (none could) is still off after the step.
-            assertEquals(false, read("""{"schemaVersion":4,"estimateFromLocation":true}""").estimateFromLocation)
-            assertEquals(false, AppSettings().estimateFromLocation, "opt-in: off until the rider turns it on")
-            val on =
-                AppSettings(
-                    estimateFromLocation = true,
-                    browse = AppSettings().browse.copy(mode = AccessMode.Drive, parkingMinutes = 7),
-                )
-            val out = ByteArrayOutputStream()
-            SettingsSerializer.writeTo(on, out)
-            val written = StoreJson.parseToJsonElement(out.toString()).jsonObject
-            // Exactly the switch, the mode and the minutes: nothing location-derived is written.
-            assertEquals(
-                setOf("from", "to", "accessMinutes", "marginMinutes", "mode", "parkingMinutes"),
-                written["browse"]!!.jsonObject.keys,
-            )
-            assertEquals(on, read(out.toString()))
+            val on = read("""{"schemaVersion":4,"estimateFromLocation":true,"browse":{"mode":"drive"}}""")
+            assertEquals(false to "walk", on.useLocation to on.gettingThere)
+            assertEquals(false, AppSettings().useLocation, "opt-in: off until the rider turns it on")
         }
 
     /**
@@ -196,8 +163,8 @@ class SettingsMigrationTest {
                 )
             assertEquals(SETTINGS_SCHEMA_VERSION, s.schemaVersion)
             assertEquals(true, s.waveMotion)
-            assertEquals(true, s.estimateFromLocation)
-            assertEquals(AccessMode.Drive, s.browse.mode)
+            assertEquals(true, s.useLocation)
+            assertEquals("drive", s.gettingThere)
             assertEquals(true, AppSettings().waveMotion, "on by default")
             // No v5 build had the switch, so the step turns it on whatever the file says.
             assertEquals(true, read("""{"schemaVersion":5,"waveMotion":false}""").waveMotion)
@@ -217,11 +184,10 @@ class SettingsMigrationTest {
         runTest {
             val file = tmp.newFile("settings.json")
             val store = SettingsStore.create(file, backgroundScope)
-            store.update { it.copy(estimateFromLocation = true, browse = it.browse.copy(mode = AccessMode.Drive, parkingMinutes = 9)) }
+            store.update { it.copy(useLocation = true, gettingThere = "drive") }
             store.reset()
-            assertEquals(false, store.current().estimateFromLocation)
-            assertEquals(AccessMode.Walk, store.current().browse.mode)
-            assertEquals(null, store.current().browse.parkingMinutes)
+            assertEquals(false, store.current().useLocation)
+            assertEquals("walk", store.current().gettingThere)
         }
 
     @Test
@@ -229,6 +195,41 @@ class SettingsMigrationTest {
         runTest {
             val s = read("""{"schemaVersion":99,"telemetryEnabled":false,"somethingNew":{"a":1}}""")
             assertEquals(false, s.telemetryEnabled)
+        }
+
+    /** The old copy is dropped unread once its commutes were moved, so damage in it costs no other setting. */
+    @Test
+    fun aDamagedOldKeyTakesNothingWithIt() =
+        runTest {
+            val old = """"commutes":"x","browse":5,"overrides":[1],"minutesToTerminal":[],"headsUp":{},"estimateFromLocation":"?""""
+            for (version in listOf(7, 10, SETTINGS_SCHEMA_VERSION)) {
+                val s =
+                    read(
+                        """{"schemaVersion":$version,"tripModel":true,"bufferMinutes":9,"clock":"h24",$old,""" +
+                            """"terminals":{"oakland":{"typedMinutes":14}}}""",
+                    )
+                assertEquals(mapOf("oakland" to TerminalTime(14)), s.terminals, "v$version")
+                assertEquals(9 to ClockPreference.H24, s.bufferMinutes to s.clock)
+                assertEquals(true, s.pendingCleanup, "the file still holds them")
+            }
+        }
+
+    /** The move reads a file from before trips whole: damage in a key it needs makes the file unreadable, in one it doesn't, nothing. */
+    @Test
+    fun aDamagedOldKeyInAFileFromBeforeTrips() =
+        runTest {
+            fun file(old: String) = """{"schemaVersion":6,"clock":"h24",$old}"""
+            val needed =
+                listOf(
+                    "commutes" to "\"x\"",
+                    "defaultCommuteId" to "[]",
+                    "browse" to "5",
+                    "minutesToTerminal" to "[]",
+                    "estimateFromLocation" to "\"?\"",
+                )
+            for ((key, damage) in needed) assertFailsWith<CorruptionException>(key) { read(file(""""$key":$damage""")) }
+            val s = read(file(""""overrides":[1],"headsUp":{}"""))
+            assertEquals(ClockPreference.H24 to true, s.clock to s.pendingCleanup)
         }
 
     @Test
@@ -242,8 +243,8 @@ class SettingsMigrationTest {
         runTest {
             val file = tmp.newFile("settings.json").apply { writeText(v1) }
             val store = SettingsStore.create(file, backgroundScope)
-            assertEquals("c1", store.current().defaultCommute?.id)
-            store.update { it.copy(headsUp = true) }
+            assertEquals("alameda-seaplane", store.current().seed?.from)
+            store.update { it.copy(clock = ClockPreference.H12) }
             val onDisk = StoreJson.parseToJsonElement(file.readText()).jsonObject
             assertEquals(SETTINGS_SCHEMA_VERSION, onDisk["schemaVersion"]!!.jsonPrimitive.int)
             store.update { it.copy(telemetryEnabled = true) }

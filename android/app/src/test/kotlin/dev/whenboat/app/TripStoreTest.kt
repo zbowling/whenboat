@@ -1,7 +1,10 @@
 package dev.whenboat.app
 
+import dev.whenboat.app.data.StoreJson
 import dev.whenboat.app.trips.SavedPlace
+import dev.whenboat.app.trips.StoredEntry
 import dev.whenboat.app.trips.StoredHint
+import dev.whenboat.app.trips.StoredSetup
 import dev.whenboat.app.trips.TripEnds
 import dev.whenboat.app.trips.TripStore
 import dev.whenboat.core.engine.Decision
@@ -13,6 +16,7 @@ import dev.whenboat.core.engine.TripEntry
 import dev.whenboat.core.engine.TripEstimate
 import dev.whenboat.core.engine.parseInstant
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.Serializable
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -57,7 +61,9 @@ class TripStoreTest {
     fun everythingRoundTrips() =
         runTest {
             val first = store()
-            first.update { it.copy(askedAt = now, memory = listOf(entry), pick = pick, hint = StoredHint(2, done = true)) }
+            first.update {
+                it.copy(askedAt = now, memory = listOf(entry), pick = pick, hint = StoredHint(2, done = true), seedsForgotten = true)
+            }
             first.setDecision(decision)
             val again = store()
             val d = again.load()
@@ -65,7 +71,29 @@ class TripStoreTest {
             assertEquals(listOf(entry), d.memory)
             assertEquals(pick, d.pick)
             assertEquals(StoredHint(2, true), d.hint)
+            assertTrue(d.seedsForgotten)
             assertEquals(decision, again.decision.value)
+        }
+
+    /** A full disk: the store says so, and the next change saves everything, even one that changes nothing. */
+    @Test
+    fun aFailedSaveIsTriedAgain() =
+        runTest {
+            val s = store()
+            val inTheWay = File(tmp.root, "trips.json.tmp/taken").apply { mkdirs() }
+            s.update { it.copy(memory = listOf(entry)) }
+            assertFalse(s.onDisk)
+            assertEquals(listOf(entry), s.device.value.memory)
+            s.update { it }
+            assertFalse(s.onDisk)
+            inTheWay.parentFile!!.deleteRecursively()
+            s.update { it }
+            assertTrue(s.onDisk)
+            assertEquals(listOf(entry), store().load().memory)
+            // With everything saved, a change that changes nothing writes nothing.
+            val file = File(tmp.root, "trips.json").apply { setLastModified(1_000_000) }
+            s.update { it }
+            assertEquals(1_000_000, file.lastModified())
         }
 
     @Test
@@ -145,6 +173,39 @@ class TripStoreTest {
             assertEquals(now, d.askedAt)
         }
 
+    /** The device file holds no trip yet, and the settings still owe it some: that they were forgotten is stored all the same. */
+    @Test
+    fun forgettingOwedTripsIsStoredOnAFullDisk() =
+        runTest {
+            val s = store()
+            s.update { it.copy(askedAt = now, ends = TripEnds(places = listOf(home))) }
+            noRoomForTheTemporaryFile()
+            s.forget(owed = true)
+            val d = store().load()
+            assertTrue(d.seedsForgotten)
+            assertEquals(now to listOf(home), d.askedAt to d.ends.places)
+        }
+
+    /** What a build from before the flag reads of the device file. */
+    @Serializable
+    private class OlderTripFile(
+        val setup: StoredSetup = StoredSetup(),
+        val trips: List<StoredEntry> = emptyList(),
+    )
+
+    @Test
+    fun anOlderBuildIgnoresThatTripsWereForgotten() =
+        runTest {
+            val s = store()
+            s.update { it.copy(askedAt = now) }
+            s.forget(owed = true)
+            s.update { it.copy(memory = listOf(entry)) }
+            val text = File(tmp.root, "trips.json").readText()
+            assertTrue("\"seedsForgotten\":true" in text)
+            val older = StoreJson.decodeFromString(OlderTripFile.serializer(), text)
+            assertEquals(now.toEpochMilli() to 1, older.setup.askedAt to older.trips.size)
+        }
+
     @Test
     fun aRemovedPlaceNeverComesBackOnAFullDisk() =
         runTest {
@@ -175,6 +236,20 @@ class TripStoreTest {
             val s = store()
             s.update { it.copy(askedAt = now, memory = listOf(entry)) }
             s.clear()
+            assertNull(store().load().askedAt)
+        }
+
+    /** A file that can't be deleted isn't what the store holds: the next change writes over it. */
+    @Test
+    fun aFailedClearIsTriedAgain() =
+        runTest {
+            val s = store()
+            val inTheWay = File(tmp.root, "trips.json/taken").apply { mkdirs() }
+            s.clear()
+            assertFalse(s.onDisk)
+            inTheWay.parentFile!!.deleteRecursively()
+            s.update { it }
+            assertTrue(s.onDisk)
             assertNull(store().load().askedAt)
         }
 

@@ -59,7 +59,8 @@ import kotlinx.coroutines.flow.first
 fun TimetableScreen(
     state: TimetableUiState,
     onBack: (() -> Unit)?,
-    onRow: (sailingId: String) -> Unit,
+    /** A tap on a boat the main screen can show; null when no tap does anything. */
+    onRow: ((sailingId: String) -> Unit)?,
     advisoryActions: AdvisoryActions = AdvisoryActions(),
     centerOn: String? = null,
     focus: String? = null,
@@ -185,7 +186,7 @@ fun TimetableScreen(
                     }
                 }
                 items(section.rows, key = { it.sailingId }) { row ->
-                    TimetableRow(row, table, gutter, timeWidth, focused = row.sailingId == focused) { onRow(row.sailingId) }
+                    TimetableRow(row, table, gutter, timeWidth, focused = row.sailingId == focused, onRow?.let { { it(row.sailingId) } })
                 }
             }
             item { Box(Modifier.heightIn(min = 32.dp)) }
@@ -250,7 +251,7 @@ private fun TimetableRow(
     gutter: Dp,
     timeWidth: Dp,
     focused: Boolean,
-    onClick: () -> Unit,
+    onClick: (() -> Unit)?,
 ) {
     row.lotFull?.let { LotFull(it, Modifier.padding(horizontal = gutter)) }
     Column(
@@ -258,7 +259,7 @@ private fun TimetableRow(
             .background(if (focused) WB.colors.panel else Color.Transparent)
             .padding(horizontal = gutter)
             .fillMaxWidth()
-            .rowAction(row.shows, row.spoken, stringResource(R.string.action_show_ferry), onClick),
+            .rowAction(row.shows && onClick != null, row.spoken, stringResource(R.string.action_show_ferry)) { onClick?.invoke() },
     ) {
         // The connection line is quiet, with no glyph and no colour (connections.md, How it looks); the row's one node says it.
         TableRow(row.line(), table, timeWidth)

@@ -405,6 +405,8 @@ internal class HereContext(
     val now: Instant,
     val plan: Plan,
     val here: Here?,
+    /** The rider is at the from-terminal, for a plan without the commute model's own word on it ([gateAnswer]). */
+    atTerminal: Boolean = false,
 ) {
     val tz = board.timeZone
     val today = localDate(now, tz)
@@ -418,6 +420,12 @@ internal class HereContext(
 
     /** Departs on the terminal-local date of now: the sailings a from-here basis may apply to. */
     fun departsToday(e: Evaluated) = localDate(e.effectiveDeparture, tz) == today
+
+    /**
+     * The rider is at the from-terminal and [e] departs today: it times from its departure, with nothing to get
+     * there and no leave time, whatever boat the answer is about (commute-model.md "At the terminal").
+     */
+    fun atGate(e: Evaluated) = atFrom && departsToday(e)
 
     /** A boat of today: it departs today or runs on today's service (a boat after midnight on today's timetable). */
     fun ofToday(e: Evaluated) = departsToday(e) || e.sailing.serviceDate == today
@@ -437,6 +445,7 @@ internal class HereContext(
     val held = here?.held?.takeIf { !here.notInUse && it.key == HoldKey(board.from.id, here.mode, plan.accessMinutes) }
 
     private val paced = plan.paced
+    private val atFrom = atTerminal || paced?.atFrom == true
 
     /** Minutes today's sailings use: the hold while near, never below `T`; with the commute model, [PacedPlan.basis]. */
     val basis = paced?.basis ?: held?.takeIf { near }?.let { maxOf(plan.accessMinutes, it.basisMinutes) } ?: plan.accessMinutes
@@ -463,9 +472,12 @@ internal class HereContext(
     /** Whether [e] uses the basis rather than `T` (the footnote then names the basis). */
     fun onBasis(e: Evaluated) = paced != null && departsToday(e) && minutesFor(e) == basis
 
-    /** Every sailing on the board, in board order: today's on the basis, other days on `T`. */
+    /** Every sailing on the board, in board order: today's on the basis (at the terminal, none), other days on `T`. */
     val all =
-        if (paced != null) {
+        if (atFrom) {
+            val bare = plan.copy(accessMinutes = 0, marginMinutes = 0)
+            typedAll.map { if (departsToday(it)) evaluate(it.sailing, now, bare) else it }
+        } else if (paced != null) {
             // pace/cases.json `rowTravel`: the minutes each of today's rows uses.
             val source =
                 when {
@@ -509,7 +521,6 @@ internal class HereContext(
         val slack = Duration.ofMinutes(if (later) 0 else TravelTuning.LAST_BOAT_SLACK_MINUTES)
         val arrives = b.observedAt.plus(Duration.ofMinutes(b.reachMinutes.toLong()))
         // At the from-terminal the boat is right there: never out of reach by the table.
-        val atFrom = paced?.atFrom == true
         return if (!atFrom && b.confident && arrives > e.retainUntil.plus(slack)) Reach.Cannot else Reach.Tight
     }
 
@@ -520,7 +531,7 @@ internal class HereContext(
      * Flow: docs/flows/answer.md#a-boat-still-in-port
      */
     fun catchingWays(e: Evaluated): List<OtherWay> {
-        val h = here?.takeIf { !otherEnd && paced?.atFrom != true } ?: return emptyList()
+        val h = here?.takeIf { !otherEnd && !atFrom } ?: return emptyList()
         return WAY_ORDER.mapNotNull { mode ->
             h.ways.firstOrNull { w ->
                 w.mode == mode &&
@@ -530,6 +541,9 @@ internal class HereContext(
             }
         }
     }
+
+    /** [reach] for [e]'s own row and its place on the track: null at the terminal, where a boat of today has none. */
+    fun shownReach(e: Evaluated): Reach? = if (atGate(e)) null else reach(e)
 
     /** Whether any sailing in port shows a reach class. */
     val reachShown: Boolean by lazy { all.any { it.retainUntil > now && reach(it) != null } }
@@ -555,10 +569,11 @@ internal class AnswerContext(
     val lang: String = ENGLISH,
     /** The sailing the rider picked from the rows, or null ([computeAnswer]). */
     picked: String? = null,
-    /** The rider is at the from-terminal. */
-    atFrom: Boolean = plan.paced?.atFrom == true,
+    /** This is the `atTerminal` answer ([gateAnswer]). */
+    atTerminal: Boolean = false,
 ) {
-    val loc = HereContext(board, now, plan, here.takeUnless { plan.untimed })
+    private val atFrom = atTerminal || plan.paced?.atFrom == true
+    val loc = HereContext(board, now, plan, here.takeUnless { plan.untimed }, atTerminal)
     val tz = board.timeZone
     val today = loc.today
     val all = loc.all
@@ -705,17 +720,37 @@ internal class AnswerContext(
             missedNote(e)
         }
 
+    /** The next boat that can be caught, when it is on [p]'s service date. */
+    fun nextOption(p: Evaluated): Evaluated? = second?.takeIf { it.sailing.serviceDate == p.sailing.serviceDate }
+
     /**
-     * `Next option: leave 5:45` when the next boat has the same service date,
-     * else `Last boat of the day`; [spoken] `Next option: leave at 5:45 PM`.
+     * The boat the line after [p] is about (leave-time.md "The day's last boat"): [nextOption], else the first usable
+     * one of [p]'s service date that hasn't left and departs after it, which is past its own leave time. Null when [p]
+     * is the last boat of the day.
+     */
+    fun following(p: Evaluated): Evaluated? =
+        nextOption(p)
+            ?: all
+                .filter { it.usable && it.retainUntil > now && it.sailing.serviceDate == p.sailing.serviceDate }
+                .filter { catchableOrder.compare(it, p) > 0 }
+                .minWithOrNull(catchableOrder)
+
+    /**
+     * `Next option: leave 5:45`; `Then 12:30 ferry · arrives 12:55` when the boats that follow on the same service
+     * date are all past their leave time; else `Last boat of the day`. [spoken] `Next option: leave at 5:45 PM`, `Then
+     * the 12:30 AM ferry arrives at 12:55 AM`.
      */
     fun nextLine(
         p: Evaluated,
         spoken: Boolean = false,
     ): String {
-        val s = second?.takeIf { it.sailing.serviceDate == p.sailing.serviceDate }
-        val key = if (spoken) "answer.spoken.nextOption" else "answer.nextOption"
-        return s?.let { tr(lang, key, "time" to t(it.leaveBy)) } ?: tr(lang, "answer.lastBoat")
+        val option = nextOption(p)
+        val then = if (option == null) gateNext(p) else null
+        return when {
+            option != null -> tr(lang, if (spoken) "answer.spoken.nextOption" else "answer.nextOption", "time" to t(option.leaveBy))
+            then != null -> thenWords(then, lang, spoken, ::t).let { if (spoken) it.removeSuffix(tr(lang, "punct.sentenceEnd")) else it }
+            else -> tr(lang, "answer.lastBoat")
+        }
     }
 
     fun leave(p: Evaluated): Lines {
@@ -727,8 +762,8 @@ internal class AnswerContext(
                     (late ?: missed)?.let { otherWayNote(it) },
                     // A pick past its leave time says its estimate in the detail.
                     if (late == null) estimateNote(p) else null,
-                ) +
-                listOfNotNull(tr(lang, "note.coverageUnknown").takeIf { coverage == null })
+                    coverageNote,
+                )
         return Lines(
             headlineWords(secondsUntil(p.leaveBy, now), p.leaveBy, tz, clock, lang, spoken = false, plan = plan),
             leaveLine(p),
@@ -737,6 +772,13 @@ internal class AnswerContext(
             missed,
         )
     }
+
+    /**
+     * The notes of the at-the-terminal answer, which never gives a leave time: no boat past its time, and no estimate
+     * later or earlier than the timetable, as its headline counts to that one.
+     * Flow: docs/flows/time-to-terminal.md#notice-the-rider-is-at-the-terminal
+     */
+    fun gateNotes(p: Evaluated): List<String> = cancellationNotes(p) + listOfNotNull(staleNote(p), coverageNote)
 
     /** 1. Cancellations and skipped stops between now and the answer (a picked sailing's rows say so themselves). */
     fun cancellationNotes(p: Evaluated): List<String> =
@@ -809,18 +851,22 @@ internal class AnswerContext(
                 tr(lang, "note.estimateEarlier", "estimate" to t(predicted), "leave" to t(p.leaveBy))
             }
 
-            p.estimate == EstimateKind.Stale -> {
-                p.sailing.predictionObservedAt?.let { observed ->
-                    val minutesOld = Duration.between(parseInstant(observed), now).toMinutes()
-                    tr(lang, "note.estimateStale", "estimate" to t(predicted), "n" to minutesOld)
-                }
-            }
-
             else -> {
-                null
+                staleNote(p)
             }
         }
     }
+
+    /** `Estimate of 5:15 is 28 min old · using timetable`, or null for an estimate that is still used. */
+    private fun staleNote(p: Evaluated): String? {
+        val observed = p.sailing.predictionObservedAt
+        if (p.estimate != EstimateKind.Stale || p.predicted == null || observed == null) return null
+        val minutesOld = Duration.between(parseInstant(observed), now).toMinutes()
+        return tr(lang, "note.estimateStale", "estimate" to t(p.predicted), "n" to minutesOld)
+    }
+
+    /** 4. Nobody knows which dates the timetable covers. */
+    val coverageNote: String? get() = tr(lang, "note.coverageUnknown").takeIf { coverage == null }
 
     private fun nextDetail(p: Evaluated) =
         if (plan.untimed) {

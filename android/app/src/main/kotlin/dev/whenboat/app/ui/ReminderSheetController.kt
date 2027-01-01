@@ -323,14 +323,14 @@ class ReminderSheetController(
 
     /** Reads which sailing the countdown follows (after a sheet opens, or a change elsewhere). */
     fun readLockScreen() {
-        scope.launch {
-            val session =
-                profile.value.live
-                    .current()
-                    ?.takeIf { it.dismissAt == null }
-            lockScreen.value = session?.takeIf { !it.onTrip }?.picked
-        }
+        scope.launch { lockScreen.value = countdownSailing() }
     }
+
+    private suspend fun countdownSailing(): String? =
+        profile.value.live
+            .current()
+            ?.takeIf { it.dismissAt == null && !it.onTrip }
+            ?.picked
 
     /** What the sheet offers for [st] now: `Show on Lock Screen` (or Remove) and, in WhenBoat, `On my way`. */
     @Suppress("ReturnCount") // No board, no sailing, too far ahead: nothing to offer.
@@ -444,7 +444,8 @@ class ReminderSheetController(
     fun removeFromLockScreen() {
         scope.launch {
             graph.endLiveUpdate()
-            lockScreen.value = null
+            // Another alert's countdown may have taken the place.
+            lockScreen.value = countdownSailing()
         }
     }
 
@@ -464,7 +465,7 @@ class ReminderSheetController(
     fun stopTrip(expectedTrip: Long? = null) {
         scope.launch {
             graph.onTheWay.stop(expectedTrip)
-            lockScreen.value = null
+            lockScreen.value = countdownSailing()
         }
     }
 

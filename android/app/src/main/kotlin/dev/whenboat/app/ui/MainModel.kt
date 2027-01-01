@@ -691,15 +691,19 @@ private fun offered(
     }
 }
 
-/** `T_eff` for [answer]: its boat's leave-by to its effective departure, else the plan's own. */
+/**
+ * `T_eff` for [answer]: its boat's leave-by to its effective departure, never less than the plan's own, so the
+ * rail's window stays the same on the way and at the terminal, where it is 0.
+ */
 private fun effectiveMinutes(
     answer: Answer,
     plan: Plan,
     now: Instant,
 ): Int {
-    val p = answer.primary ?: return plan.accessMinutes + plan.marginMinutes
+    val own = plan.accessMinutes + plan.marginMinutes
+    val p = answer.primary ?: return own
     val departs = evaluate(p.sailing, now, plan).effectiveDeparture
-    return -Math.floorDiv(-Duration.between(p.leaveBy, departs).toMillis(), MINUTE_MS).toInt()
+    return maxOf(own, -Math.floorDiv(-Duration.between(p.leaveBy, departs).toMillis(), MINUTE_MS).toInt())
 }
 
 private const val MINUTE_MS = 60_000L

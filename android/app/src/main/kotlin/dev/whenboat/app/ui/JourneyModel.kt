@@ -19,7 +19,6 @@ import dev.whenboat.core.engine.YouLine
 import dev.whenboat.core.engine.YouLineInput
 import dev.whenboat.core.engine.YouLocation
 import dev.whenboat.core.engine.distanceUnits
-import dev.whenboat.core.engine.locationApplies
 import dev.whenboat.core.engine.youLine
 import java.time.Instant
 import java.util.Locale
@@ -35,12 +34,17 @@ data class JourneyUi(
     val until: Instant? = null,
     /** The engine's language for the line's words. */
     private val lang: String = ENGLISH,
+    /** The travel table has minutes to this pair's gates ([HereRoute.covers]). */
+    private val covers: Boolean = true,
 ) {
     /** `You · 0.6 mi away · 15 min walk`, its parts and what it says; null when the line is hidden. */
     val line: YouLine? = youLine(input, lang).line
 
-    /** A fresh fix that gave no estimate to FROM in [gettingThere]: no directions button (:core `Directions.hidden`). */
-    fun hidesDirections(gettingThere: String): Boolean = Directions.hidden(gettingThere, input.location, input.hereBand)
+    /**
+     * A fresh fix that gave no estimate to FROM in [gettingThere]: no directions button (:core `Directions.hidden`).
+     * Where the table has no minutes to these gates that says nothing of how far they are, so the button stays.
+     */
+    fun hidesDirections(gettingThere: String): Boolean = covers && Directions.hidden(gettingThere, input.location, input.hereBand)
 
     /**
      * FROM as a screen reader hears it, with [from] as FROM's own words (the
@@ -72,8 +76,9 @@ private fun TravelBasis.mode(travel: HereTravel?): TravelMode =
 /**
  * The commute model's journey line for [route]'s answer: the footnote's own
  * basis (so the leg is the number the leave time used), the fix that answer
- * used and the gate test it used. Null for a plan with no time to the
- * terminal, which keeps today's route exactly.
+ * used and the gate test it used. A pair the table has no minutes for has the
+ * distance alone, and never waits for a fix (`finding your location`). Null
+ * for a plan with no time to the terminal, which keeps today's route exactly.
  */
 fun journeyUi(
     inputs: UiInputs,
@@ -86,12 +91,10 @@ fun journeyUi(
     val paced = route.plan.paced ?: return null
     val basis = if (answer.atTerminal) TravelBasis.AtTerminal else answer.travel ?: paced.travel
     val located = inputs.here
-    val applies = locationApplies(route.from.pairTerminal(), route.to.pairTerminal())
     val fix =
         if (located != null) {
-            val wanted = inputs.trips.locationOn && applies
-            val listed = located.table?.let { hereRoute.from in it.terminals } ?: !located.state.noTable
-            located.state.journey(hereRoute, located.access, wanted, basis.mode(travel), inputs.now, listed)
+            val listed = hereRoute.covers && (located.table?.let { hereRoute.from in it.terminals } ?: !located.state.noTable)
+            located.state.journey(hereRoute, located.access, inputs.trips.locationOn, basis.mode(travel), inputs.now, listed)
         } else {
             null
         }
@@ -112,5 +115,6 @@ fun journeyUi(
         // Just after the last instant the fix counts: the screen wakes then and the line goes.
         until = fix?.until?.plusMillis(1),
         lang = inputs.lang,
+        covers = hereRoute.covers,
     )
 }

@@ -32,10 +32,12 @@ import dev.whenboat.core.engine.TripKey
 import dev.whenboat.core.engine.TripLook
 import dev.whenboat.core.engine.TripPair
 import dev.whenboat.core.engine.TripSource
+import dev.whenboat.core.engine.TripStop
 import dev.whenboat.core.engine.WelcomeState
 import dev.whenboat.core.engine.chooseTrip
 import dev.whenboat.core.engine.defaultDestination
 import dev.whenboat.core.engine.neverTowardsHere
+import dev.whenboat.core.engine.pickStop
 import dev.whenboat.core.engine.pickTrip
 import dev.whenboat.core.engine.recordLook
 import dev.whenboat.core.engine.settlePick
@@ -79,8 +81,9 @@ const val HINT_VISITS = 3
  * Whether `Not your trip? Tap to change.` shows (commute-model.md, the
  * main screen's hint): only under a trip the app picked, by
  * location or from what it learned, never under the rider's own (a pick, or
- * the seed from setup or migration), and only until it has been seen
- * [HINT_VISITS] times or the rider has used the route picker.
+ * the seed from setup or migration) or a running On my way trip, which a tap
+ * can't change, and only until it has been seen [HINT_VISITS] times or the
+ * rider has used the route picker.
  */
 internal fun tripHint(
     choice: TripChoice?,
@@ -88,8 +91,8 @@ internal fun tripHint(
     /** This visit was counted already: it keeps the hint to its end, even when that count reached the limit. */
     counted: Boolean = false,
 ): Boolean {
-    val appPicked =
-        choice != null && choice.source != TripSource.Pick && (choice.source == TripSource.Near || device.memory.any { !it.seeded })
+    val ridersOwn = choice?.source == TripSource.Pick || choice?.source == TripSource.Trip
+    val appPicked = choice != null && !ridersOwn && (choice.source == TripSource.Near || device.memory.any { !it.seeded })
     return appPicked && !device.hint.done && device.hint.visits - (if (counted) 1 else 0) < HINT_VISITS
 }
 
@@ -321,14 +324,16 @@ class TripController(
             }
         }
         // The trip is chosen again on a show, a newly held terminal, a new fix (rule 5), a pick, a remembered trip, new
-        // settings or a new timetable: never on a clock tick or a realtime poll, so nothing changes under the rider's thumb.
+        // settings, a new timetable, or when On my way starts or ends: never on a clock tick or a realtime poll, so
+        // nothing changes under the rider's thumb.
         scope.launch {
             combine(
                 combine(
                     loaded,
                     snapshot.map { Triple(it.manifest, it.catalog, it.days.keys) }.distinctUntilChanged(),
                     visit,
-                ) { p, snap, v ->
+                    g.onTheWay.pair,
+                ) { p, snap, v, _ ->
                     Triple(p, snap, v)
                 },
                 settings.map { it.seed to it.useLocation }.distinctUntilChanged(),
@@ -417,6 +422,10 @@ class TripController(
             .tripFix()
             .takeIf { on(s, g.here.access.value) }
 
+    /**
+     * While On my way runs its two terminals are the input's trip, which nothing else outranks.
+     * Flow: docs/flows/trip.md#keep-a-trip-in-progress
+     */
     private fun input(
         p: Profile,
         s: AppSettings,
@@ -427,7 +436,17 @@ class TripController(
     ): TripInput =
         p.timetable.snapshot.value
             .let { snap ->
-                snap.tripInput(p.now(), d.memory, d.pick, located, tripSeed(snap, s), also, g.engineLanguage(), tripFix(s))
+                snap.tripInput(
+                    p.now(),
+                    d.memory,
+                    d.pick,
+                    located,
+                    tripSeed(snap, s),
+                    also,
+                    g.engineLanguage(),
+                    tripFix(s),
+                    trip = g.onTheWay.pair.value,
+                )
             }
 
     /** Flow: docs/flows/trip.md#hold-the-trip-on-screen */
@@ -452,14 +471,14 @@ class TripController(
         val input = input(p, s, settled, located = from)
         val previous = chosen.value
         val besidesFix =
-            listOf(v, settled.pick, settled.memory, s.seed, s.useLocation, snap.manifest, snap.catalog, snap.days.keys, from)
+            listOf(v, input.trip, settled.pick, settled.memory, s.seed, s.useLocation, snap.manifest, snap.catalog, snap.days.keys, from)
         // A new fix, and nothing else, that leaves the trip on screen as it is (rule 5): the clock rules wait for a show.
         if (previous != null && besidesFix == chosenBesidesFix && neverTowardsHere(input, previous) == previous) return
         chosenBesidesFix = besidesFix
         val next = chooseTrip(input)
         // Said once a visit, and only when the located terminal alone turned the trip within this visit:
-        // never for the rider's own pick or flip, a new visit, a clock rule or a new timetable.
-        val basis = listOf(settled.pick, settled.memory, s.seed, s.useLocation, snap.manifest, snap.catalog)
+        // never for the rider's own pick or flip, On my way starting or ending, a new visit, a clock rule or a new timetable.
+        val basis = listOf(input.trip, settled.pick, settled.memory, s.seed, s.useLocation, snap.manifest, snap.catalog)
         if (shownVisit == v && announcedVisit != v && basis == chosenFrom) {
             tripAnnouncement(previous, next, input.catalog, input.lang)?.let {
                 announcedVisit = v
@@ -595,7 +614,9 @@ class TripController(
     /**
      * The rider picked [pair] (the picker, the flip button, a link): it shows
      * at once and is remembered at once. Null is `Closest to me`: the pick is
-     * cleared and the engine chooses again.
+     * cleared and the engine chooses again. While On my way runs, a pair opened
+     * from outside the main screen is only remembered: the trip keeps its
+     * terminals and where the rider set out to be.
      */
     fun pick(pair: TripPair?) {
         scope.launch {
@@ -627,37 +648,38 @@ class TripController(
                 memory = look?.let { recordLook(now.memory, it, p.now(), snap.timeZone) } ?: now.memory,
                 hint = StoredHint(now.hint.visits, done = true),
                 askedAt = now.askedAt ?: p.now(),
-                ends = if (pair == null) now.ends else now.ends.following(snap::currentId).only(pair.to),
+                ends =
+                    if (pair == null || g.onTheWay.pair.value != null) {
+                        now.ends
+                    } else {
+                        now.ends.following(snap::currentId).only(pair.to)
+                    },
             )
         }
         return true
     }
 
     /**
-     * The picker's one tap on [stop] of the trip [shown]: the other end stays,
-     * and where no boat goes from a new FROM to it, the engine's likely
-     * destination takes its place. A pick, never the seed.
+     * The picker's one tap on [stop] of the trip [shown] (`:core pickStop`): the
+     * other end stays, picking the terminal there swaps the trip, and where no
+     * boat goes from a new FROM to it, the engine's likely destination takes
+     * its place. A pick, never the seed.
+     * Flow: docs/flows/trip.md#settle-a-pick
      */
     fun pickStop(
         stop: RouteStop,
         terminal: String,
         shown: BrowseRoute,
     ) {
-        val pair = if (stop == RouteStop.From) shown.copy(from = terminal) else shown.copy(to = terminal)
+        val end = if (stop == RouteStop.From) TripStop.From else TripStop.To
         scope.launch {
             val p = profile.value
             val saved =
                 taps.withLock {
-                    val to =
-                        if (p.timetable.snapshot.value
-                                .serves(pair)
-                        ) {
-                            pair.to
-                        } else {
-                            val input = input(p, p.settingsNow(), p.trips.load(), setOf(pair.from))
-                            defaultDestination(input.catalog, input.boards, pair.from, p.now(), input.timeZone)
-                        }
-                    to != null && save(p, TripPair(pair.from, to))
+                    val input = input(p, p.settingsNow(), p.trips.load(), setOf(terminal))
+                    val pair =
+                        pickStop(input.catalog, input.boards, TripPair(shown.from, shown.to), end, terminal, p.now(), input.timeZone)
+                    pair != null && save(p, pair)
                 }
             if (saved) g.afterDataChange(p)
         }
@@ -704,9 +726,7 @@ class TripController(
             val p = profile.value
             ownList.value = false
             if (useLocation) startFinding() else firstRun.value = true
-            p.settings.update {
-                it.copy(useLocation = useLocation, estimateFromLocation = useLocation, welcome = WelcomeState.Started)
-            }
+            p.settings.update { it.copy(useLocation = useLocation, welcome = WelcomeState.Started) }
             p.trips.update { it.copy(askedAt = it.askedAt ?: p.now()) }
             if (!useLocation) g.here.clear()
             g.afterDataChange(p)
@@ -742,7 +762,7 @@ class TripController(
 
     /** The one-time note after the move from commutes was read. */
     fun noteSeen() {
-        scope.launch { profile.value.settings.update { s -> s.copy(carryOver = s.carryOver?.copy(seen = true)) } }
+        scope.launch { profile.value.settings.update { s -> s.copy(carryOver = s.carryOver?.afterNote()) } }
     }
 }
 
