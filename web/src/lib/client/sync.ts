@@ -37,6 +37,8 @@ export type Net = "loading" | "online" | "offline" | "error";
 export const FULL_SYNC_EVERY_MS = 5 * 60_000;
 /** The poll interval when there is no realtime to follow. */
 export const MANIFEST_POLL_MS = 15 * 60_000;
+/** The time a poll on schedule may take to answer. */
+const POLL_SLACK_MS = 10_000;
 /** The first retry after a failed sync; each failure in a row doubles it, up to FULL_SYNC_EVERY_MS. */
 export const RETRY_FIRST_MS = 30_000;
 
@@ -92,6 +94,8 @@ export class TimetableSync {
    */
   private notCovered = new Set<string>();
   private lastFull = 0;
+  /** When the live data was last read: the realtime document, or the whole timetable where there is none. */
+  private lastRead = 0;
   /** Failed syncs in a row (offline ones aside). */
   private failures = 0;
   /** When the next full sync is due after a failure; null on the normal schedule. */
@@ -212,10 +216,14 @@ export class TimetableSync {
    */
   private async realtime(m: Manifest, get: SyncDeps["get"]): Promise<void> {
     const link = realtimeLink(m);
-    if (!link) return;
+    if (!link) {
+      this.lastRead = this.d.now();
+      return;
+    }
     const { cache } = this.d;
     const prev = cache.realtime;
     const r = await get<RealtimeDoc>(link, prev?.etag ?? null);
+    if (r.kind !== "error") this.lastRead = this.d.now();
     if (r.kind === "ok") cache.setRealtime(r.body, r.etag, this.d.now());
     else if (r.kind === "notModified" && prev) cache.setRealtime(prev.body, prev.etag, this.d.now());
   }
@@ -247,6 +255,15 @@ export class TimetableSync {
     const rtEvery = m && realtimeLink(m) ? Math.max(15, m.realtime.pollSeconds ?? 60) * 1000 : Infinity;
     const retry = this.retryAt === null ? Infinity : Math.max(0, this.retryAt - now);
     return Math.min(rtEvery, MANIFEST_POLL_MS, retry);
+  }
+
+  /**
+   * Whether a poll that was due never ran: the page was hidden, or nothing on it asked. Never while a
+   * Retry-After holds, when asking isn't allowed.
+   */
+  missedPoll(): boolean {
+    const now = this.d.now();
+    return !this.held(now) && now - this.lastRead > this.pollDelay() + POLL_SLACK_MS;
   }
 
   /**

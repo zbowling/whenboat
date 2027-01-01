@@ -884,6 +884,10 @@ Alameda Seaplane.`, with `Edit alert`. That button (or the panel's action)
   alert itself, in the engine's words, worded at delivery from the board
   (so a 12/24 h change since arming shows); only with no board at all does
   it show the body saved when it was armed.
+- Back on a page after the alert was due, with a poll missed while it was
+  hidden, the live data is read first (`checkFirst`), so a boat cancelled
+  meanwhile never sounds. The alert waits 3 seconds at most, and not at all
+  when the read fails (offline).
 - On time (≤ 2 min late): the horn plays once, a `role="alert"` notice under
   the answer panel (ⓘ in blue, ✕ to dismiss) shows
   the engine's title and body (always, and it says so if the browser blocked

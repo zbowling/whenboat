@@ -434,6 +434,23 @@ describe("timetable sync", () => {
     expect(sync.pollDelay()).toBe(10_000);
   });
 
+  it("a poll was missed once one is overdue by the time it may take, until the data is read", async () => {
+    const { h, sync } = harness({ realtime: "fixture" });
+    expect(sync.missedPoll()).toBe(true);
+    await sync.run();
+    h.now += 190_000;
+    expect(sync.missedPoll()).toBe(false);
+    h.now += 1;
+    expect(sync.missedPoll()).toBe(true);
+    await sync.refresh();
+    expect(sync.missedPoll()).toBe(false);
+    // A read that fails is not one.
+    h.now += 190_001;
+    h.down = true;
+    await sync.refresh();
+    expect(sync.missedPoll()).toBe(true);
+  });
+
   it("realtime is polled every minute when the manifest names no pace, and never faster than every 15 seconds", async () => {
     const { h, cache, sync } = harness({ realtime: "fixture" });
     await sync.run();

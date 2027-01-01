@@ -652,7 +652,7 @@ Landing → Jack London Square`.
   it was today's, and a day trip's way back listed the day after's boats.
 - Web: the leave alert, and the notice that a boat's reminder was removed, now
   show and are read out over Live boats. A boat cancelled while Live boats is
-  open removes its alert there too.
+  open, or while the page was hidden, removes its alert and never sounds.
 - Live boats: a boat back on a published sailing no longer returns to `special
   event service`, and a report with a wrong clock can't hold a boat there. On
   every platform.

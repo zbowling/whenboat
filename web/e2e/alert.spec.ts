@@ -590,6 +590,91 @@ test("back to a page left on Live boats, a cancelled boat's alert is removed, no
   expect(await audible(page)).toBe(0);
 });
 
+// Nobody polled while the page was hidden, so a due alert reads the live data before it sounds.
+for (const tab of ["Live boats", "Next boat"]) {
+  test(`back on ${tab} after the alert was due, a boat cancelled meanwhile never sounds`, async ({ page }) => {
+    await instrument(page, "granted");
+    const live = { realtime: "fixture", a1: {} } as const;
+    const mock = { ...live, realtimeAt: at("15:30:00") };
+    const { api } = await openBoard(page, { prefs: COMMUTE_PREFS, at: at("15:30:00"), mock });
+    await armFor520(page);
+    await page.clock.runFor("01:20:00"); // 16:50
+    if (tab === "Live boats") await page.locator("#tab-live").click();
+    await page.evaluate(() => window.__setHidden(true));
+    api.set({ ...live, realtimeAt: at("16:54:00"), a1: { cancelled: true } });
+    await page.clock.setSystemTime(new Date(at("16:55:30")));
+    await page.evaluate(() => window.__setHidden(false));
+    await expect(page.locator("#alert-title")).toHaveText(
+      "The 5:20 PM ferry was cancelled, so its reminder was removed.",
+    );
+    expect([await audible(page), await sounded(page)]).toEqual([0, 0]);
+  });
+}
+
+test("back after the alert was due, it sounds after 3 seconds when nothing answers", async ({ page }) => {
+  await instrument(page);
+  const mock = { realtime: "fixture", realtimeAt: at("15:30:00"), a1: {} } as const;
+  await openBoard(page, { prefs: COMMUTE_PREFS, at: at("15:30:00"), mock });
+  await armFor520(page);
+  await page.clock.runFor("01:20:00"); // 16:50
+  await page.evaluate(() => window.__setHidden(true));
+  await page.route("**/v1/**", () => undefined); // never answered
+  await page.clock.setSystemTime(new Date(at("16:55:30")));
+  await page.evaluate(() => window.__setHidden(false));
+  await page.clock.runFor(2_900);
+  await expect(page.locator("#alert-banner")).toBeHidden();
+  await page.clock.runFor(200);
+  await expect(page.locator("#alert-title")).toHaveText("Get ready to leave for the ferry");
+  await expect.poll(() => audible(page)).toBe(1);
+});
+
+test("back offline after the alert was due, it sounds without waiting", async ({ page }) => {
+  await instrument(page);
+  const mock = { realtime: "fixture", realtimeAt: at("15:30:00"), a1: {} } as const;
+  await openBoard(page, { prefs: COMMUTE_PREFS, at: at("15:30:00"), mock });
+  await armFor520(page);
+  await page.clock.runFor("01:20:00"); // 16:50
+  await page.evaluate(() => window.__setHidden(true));
+  await page.route("**/v1/**", (r) => r.abort());
+  await page.clock.setSystemTime(new Date(at("16:55:30")));
+  await page.evaluate(() => window.__setHidden(false));
+  await expect(page.locator("#alert-title")).toHaveText("Get ready to leave for the ferry");
+  await expect.poll(() => audible(page)).toBe(1);
+});
+
+test("an alert set in another tab starts the live data behind Live boats", async ({ page }) => {
+  await instrument(page);
+  const live = { realtime: "fixture", a1: {} } as const;
+  const { api } = await openBoard(page, {
+    prefs: COMMUTE_PREFS,
+    at: at("15:30:00"),
+    mock: { ...live, realtimeAt: at("15:30:00") },
+  });
+  await armFor520(page);
+  const set = await page.evaluate(() => localStorage.getItem("wb:alert"));
+  const fromOtherTab = (value: string | null) =>
+    page.evaluate((v) => {
+      if (v === null) localStorage.removeItem("wb:alert");
+      else localStorage.setItem("wb:alert", v);
+      window.dispatchEvent(new StorageEvent("storage", { key: "wb:alert", newValue: v }));
+    }, value);
+  await page.locator("#tab-live").click();
+  const asked = () => api.urls.filter((u) => u.endsWith("/realtime")).length;
+  await fromOtherTab(null);
+  const before = asked();
+  await page.clock.runFor("00:10:00"); // 15:40
+  expect(asked()).toBe(before);
+
+  api.set({ ...live, realtimeAt: at("15:40:00"), a1: { cancelled: true } });
+  await fromOtherTab(set);
+  const answered = page.waitForResponse("**/realtime");
+  await page.clock.runFor("00:04:00"); // 15:44
+  await answered;
+  await expect(page.locator("#alert-title")).toHaveText(
+    "The 5:20 PM ferry was cancelled, so its reminder was removed.",
+  );
+});
+
 for (const width of [390, 1280]) {
   test(`the alert over the map covers neither its buttons nor the list, and the map takes taps around it (${width} px)`, async ({
     page,
