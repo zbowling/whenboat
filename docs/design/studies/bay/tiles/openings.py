@@ -13,6 +13,7 @@ def check(t):
     parts, said = [], []
     for n, p in enumerate(t["parts"]):
         q = dict(kind=p[0], x0=min(p[1:3]), x1=max(p[1:3]), z0=min(p[3:5]) - t["foot"], z1=max(p[3:5]) - t["foot"], color=p[5] if len(p) > 5 else None, sure=True, twice=n in t.get("sure", []))
+        q["kind"] = "brick" if q["kind"] == "band" else q["kind"]  # both are another color on a part of the wall
         q["x0"], q["x1"] = max(q["x0"], t["ends"][0]), min(q["x1"], t["ends"][1])
         if q["x1"] - q["x0"] >= .2 and q["z1"] - q["z0"] >= .15 and q["kind"] in KINDS | {"entry"}:
             parts.append(q)
@@ -112,13 +113,13 @@ def check(t):
             parts.append(new)
     # A roof with nothing under it, neither a door nor a window, is what shows of a porch that something hides.
     for p in some("porch"):
-        if not any(min(p["x1"], q["x1"]) - max(p["x0"], q["x0"]) > .2 and q["z0"] < p["z0"] for q in parts if q["kind"] not in ("porch", "brick", "bay")):
+        if not any(min(p["x1"], q["x1"]) - max(p["x0"], q["x0"]) > .2 and q["z0"] < p["z0"] for q in parts if q["kind"] not in ("porch", "brick", "bay", "awning", "cornice")):
             say("porch-blind", p, "left out, nothing is under it")
             parts.remove(p)
     return parts, said
 
 
-KINDS = {"win", "arch", "door", "garage", "bay", "porch", "steps", "brick"}
+KINDS = {"win", "arch", "door", "garage", "bay", "porch", "steps", "brick", "awning", "cornice", "balcony"}
 
 
 def wide(p):
@@ -154,6 +155,8 @@ def led(p, parts):
         return "ground"
     if any(q["kind"] == "steps" and beside(p, q) < (TURNS if p["z0"] > .7 else .8) and abs(q["z1"] - p["z0"]) <= max(REACH, .4 * p["z0"]) for q in parts):
         return "steps"
+    if any(q["kind"] == "balcony" and beside(p, q) < .1 and abs(q["z0"] - p["z0"]) < .7 for q in parts):
+        return "balcony"
     roof = under(p, [q for q in parts if q["kind"] == "porch"])
     far = roof and any(q["kind"] == "steps" and beside(roof, q) < .3 and abs(q["z1"] - p["z0"]) < 1.2 for q in parts)
     return "porch" if roof and (p["z0"] < 1.9 or far) else None

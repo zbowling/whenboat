@@ -167,6 +167,12 @@ def porch(wall, p, parts, gables, paint, trim, roof, eaves, here, flat):
     # Two doors under one roof can be a floor apart, and the floor is the upper one's.
     low = max((q["v0"] for q in doors), default=0)
     doors = [q for q in doors if q["v0"] > low - .6]
+    deck = next((q for q in parts if q["kind"] == "balcony" and min(u1, q["u1"]) - max(u0, q["u0"]) > .5 * (u1 - u0) and 1.7 <= v0 - q["v0"] < 4), None)
+    if deck:  # the roof over a porch's upper floor stands on that floor
+        wall.block(u0, u1, v0, max(v1, v0 + .2), LANDING, trim)
+        for u in np.linspace(u0 + .1, u1 - .1, max(2, round((u1 - u0) / 2.6) + 1)):
+            wall.m.box(*wall.at(u, 0, LANDING - .1)[:2], .18, .18, deck["v0"], v0, trim)
+        return
     if not doors:
         wall.block(u0, u1, v0, min(max(v1, v0 + .15), v0 + .3), .7, trim)
         return
@@ -212,6 +218,29 @@ def porch(wall, p, parts, gables, paint, trim, roof, eaves, here, flat):
                 wall.m.rod(wall.at(a, low + RAIL, LANDING - .1), wall.at(b, low + RAIL, LANDING - .1), .07, trim, 4)
 
 
+def balcony(wall, p, parts, trim):
+    """A floor before the wall with a rail around it."""
+    u0, u1, floor, top = p["u0"], p["u1"], p["v0"], max(p["v1"], p["v0"] + RAIL)
+    if not any(q["kind"] == "porch" and abs(q["v1"] - floor) < .6 and min(u1, q["u1"]) - max(u0, q["u0"]) > .5 * (u1 - u0) for q in parts):
+        wall.block(u0, u1, floor - .25, floor, LANDING, trim)  # otherwise the roof of the porch under it
+    top, out = min(top, floor + 1.3), LANDING - .1
+    spots = np.linspace(u0 + .1, u1 - .1, max(2, round((u1 - u0) / 1.5) + 1))
+    for u in spots:
+        wall.m.rod(wall.at(u, floor, out), wall.at(u, top, out), .07, trim, 4)
+    for a, b in (((spots[0], out), (spots[-1], out)), ((spots[0], 0), (spots[0], out)), ((spots[-1], 0), (spots[-1], out))):
+        wall.m.rod(wall.at(a[0], top, a[1]), wall.at(b[0], top, b[1]), .07, trim, 4)
+
+
+def raised(wall, tall, paint, trim):
+    """A wall that goes up past the roof and hides it, one layer before the map's wall: returns the wall to draw on."""
+    from landmarks import kit
+    a, c = wall.a + wall.n * kit.LAYER, wall.a + wall.d * wall.long + wall.n * kit.LAYER
+    front = kit.Wall(wall.m, a, c)
+    block(front, 0, front.long, -.5, tall, -.45, 0, paint)
+    wall.m.face([front.at(front.long, 0, -.45), front.at(0, 0, -.45), front.at(0, tall, -.45), front.at(front.long, tall, -.45)], paint)
+    return front
+
+
 def dress(m, b, t):
     """The parts of a front on the wall it was read for. Returns openings.py's remarks."""
     from landmarks import kit
@@ -221,12 +250,18 @@ def dress(m, b, t):
     (x0, x1), low, top = t["ends"], t["foot"], t["top"]
     x = lambda v: min(1, max(0, (v - x0) / (x1 - x0))) * wall.long
     here, slope = over(b, a, c)
+    hides = t.get("front") == "false" and bool(here or slope)
+    if hides:  # as high as it was read, and over the triangle of wall behind it
+        t = dict(t, tall=max(top - low, t["tall"], t["tall"] + here + .1 if here < 2.5 else 0))
     grow = t["tall"] / (top - low)
     high = [g for g in t.get("gables", []) if g[2] > top + .3]
     if high and not here and not slope:
         grow = min(1.1, grow)  # the scan has the wall behind a free gable as high as the gable is, or nearly
     eaves = min(t["tall"], (top - low) * grow)
     trim, paint, roof = t.get("trim") or "f0ebe0", t["wall"], b.get("roof") or b["parts"][0][3]
+    if hides:
+        wall, here, slope = raised(wall, t["tall"], paint, trim), 0, 0.
+        a, c = wall.a, wall.a + wall.d * wall.long
     parts, said = openings.check(t)
     for p in parts:
         p.update(u0=x(p["x0"]), u1=x(p["x1"]), v0=max(0, p["z0"] * grow), v1=max(0, p["z1"] * grow), color=(p["color"] or trim).lstrip("#"))
@@ -242,6 +277,12 @@ def dress(m, b, t):
         """The wall that an opening is painted on: one layer farther out over brick, since the apps round places to 10 cm."""
         mid, level = (p["u0"] + p["u1"]) / 2, (p["v0"] + p["v1"]) / 2
         return clad if any(q["u0"] < mid < q["u1"] and (q["v0"] < level < q["v1"] or openings_shared(p, q) > .1) for q in of("brick")) else wall
+    for p in of("cornice"):
+        wall.block(p["u0"], p["u1"], p["v0"], max(p["v1"], p["v0"] + .2), .45 if p["v1"] > eaves - .6 else .3, trim)
+    for p in of("awning"):
+        lean_to(wall, p["u0"], p["u1"], p["v0"], max(p["v1"], p["v0"] + .5), p["color"], p["color"], .9)
+    for p in of("balcony"):
+        balcony(wall, p, parts, trim)
     for p in of("porch"):
         porch(wall, p, parts, wanted, paint, trim, roof, eaves, here, t.get("roof") == "flat")
     # Each gable: its ends, its height over the eaves as read and as drawn, and the wall that its windows lie on.
