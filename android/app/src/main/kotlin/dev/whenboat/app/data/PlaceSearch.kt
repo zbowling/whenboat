@@ -3,6 +3,9 @@
 // the rider, and nothing typed is kept: only the place they use is.
 package dev.whenboat.app.data
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import dev.whenboat.app.trips.SavedPlace
 import dev.whenboat.core.engine.DirectionsPoint
 import kotlinx.serialization.SerialName
@@ -75,14 +78,13 @@ class PlaceSearch(
     private val api: WhenBoatApi,
     private val region: String,
 ) {
-    /** False once the service said it has no address search, until the app restarts. */
-    @Volatile
-    var offered = true
+    /** False once the service said it has no address search, until the app restarts. The screens that read it follow. */
+    var offered by mutableStateOf(true)
         private set
 
     /** Flow: docs/flows/arrive-by.md#find-an-address */
     suspend fun ask(text: String): SearchReply {
-        val body = StoreJson.encodeToString(SearchQuestion.serializer(), SearchQuestion(text.take(LONGEST)))
+        val body = StoreJson.encodeToString(SearchQuestion.serializer(), SearchQuestion(cut(text)))
         return when (val reply = api.search("/v1/regions/$region/search", body)) {
             is TravelReply.Ok -> {
                 read(reply.body)
@@ -109,6 +111,10 @@ class PlaceSearch(
         private const val MICRO = 1_000_000
         private const val MAX_LATITUDE = 90.0
         private const val MAX_LONGITUDE = 180.0
+
+        /** The first [LONGEST] characters, as the service counts them. */
+        fun cut(text: String): String =
+            if (text.codePointCount(0, text.length) <= LONGEST) text else text.take(text.offsetByCodePoints(0, LONGEST))
 
         /** Leaves out a result it can't read. */
         fun read(body: String): SearchReply =

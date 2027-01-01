@@ -63,7 +63,7 @@ export async function findPlaces(url: string, text: string, signal: AbortSignal)
     const res = await fetch(url, {
       method: "POST",
       headers: { "content-type": "application/json", accept: "application/json" },
-      body: JSON.stringify({ text: text.slice(0, SEARCH_MAX) }),
+      body: JSON.stringify({ text: Array.from(text).slice(0, SEARCH_MAX).join("") }),
       credentials: "omit",
       cache: "no-store",
       referrerPolicy: "no-referrer",
