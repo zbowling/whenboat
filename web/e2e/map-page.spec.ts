@@ -1,7 +1,22 @@
-import { expect, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
 import { twoFingers } from "./support/fingers";
 
 // The 3D Bay's own page (src/pages/map/sf.astro).
+
+/** Each picture takes a machine without a graphics chip long: jumps, not glides, and a small window. */
+async function small(page: Page) {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.setViewportSize({ width: 320, height: 480 });
+}
+/** Goes as far out as the map does, where the Zoom out button tells a zoom from a move. */
+async function farOut(page: Page) {
+  const zoomOut = page.getByRole("button", { name: "Zoom out" });
+  await expect(async () => {
+    if (await zoomOut.isEnabled()) await zoomOut.click({ timeout: 10_000 });
+    await expect(zoomOut).toBeDisabled({ timeout: 1000 });
+  }).toPass({ timeout: 60_000 });
+  return zoomOut;
+}
 
 test("the map page draws the Bay by day, with no boats and no API request", async ({ page }) => {
   // Midnight on the Bay: the map is still in daylight.
@@ -76,19 +91,13 @@ test("a twist of two fingers turns the map with them", async ({ page }) => {
   await expect.poll(async () => (await names()) === before).toBe(false);
 });
 
-test("fingers that slide on a trackpad move the map, and a pinch or a mouse wheel zooms it", async ({ page }) => {
+test("fingers that slide on a trackpad move the map, and don't zoom it", async ({ page }) => {
+  await small(page);
   await page.goto("/map/sf");
   const map = page.getByRole("img", { name: "3D map of San Francisco Bay" });
   await expect(map).toBeVisible({ timeout: 25_000 });
   const names = () => page.locator(".bay-labels").evaluate((el: HTMLCanvasElement) => el.toDataURL());
-  const zoomOut = page.getByRole("button", { name: "Zoom out" });
-  // As far out as the map goes, this button tells a zoom from a move.
-  const farOut = () =>
-    expect(async () => {
-      if (await zoomOut.isEnabled()) await zoomOut.click({ timeout: 500 });
-      await expect(zoomOut).toBeDisabled({ timeout: 500 });
-    }).toPass();
-  await farOut();
+  const zoomOut = await farOut(page);
   let before = "";
   await expect(async () => {
     before = await names();
@@ -98,31 +107,31 @@ test("fingers that slide on a trackpad move the map, and a pinch or a mouse whee
   const box = (await map.boundingBox())!;
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
   for (let i = 0; i < 6; i++) await page.mouse.wheel(3, -9);
-  await expect.poll(async () => (await names()) === before).toBe(false);
+  await expect.poll(async () => (await names()) === before, { timeout: 25_000 }).toBe(false);
   await expect(zoomOut).toBeDisabled();
-
-  // Longer than one scroll's events are apart.
-  await page.waitForTimeout(400);
-  await page.keyboard.down("Control");
-  for (let i = 0; i < 6; i++) await page.mouse.wheel(0, -9);
-  await page.keyboard.up("Control");
-  await expect(zoomOut).toBeEnabled();
-  await farOut();
-  await page.waitForTimeout(400);
-  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-  await page.keyboard.down("Meta");
-  for (let i = 0; i < 6; i++) await page.mouse.wheel(0, -9);
-  await page.keyboard.up("Meta");
-  await expect(zoomOut).toBeEnabled();
-  await farOut();
-  // Longer than one scroll's events are apart.
-  await page.waitForTimeout(400);
-  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-  await page.mouse.wheel(0, -100);
-  await expect(zoomOut).toBeEnabled();
 });
 
+for (const [fingers, held, deltaY] of [
+  ["a pinch", "Control", -9],
+  ["fingers that slide with Command held", "Meta", -9],
+  ["a mouse wheel", null, -100],
+] as const)
+  test(`the map page zooms with ${fingers}`, async ({ page }) => {
+    await small(page);
+    await page.goto("/map/sf");
+    const map = page.getByRole("img", { name: "3D map of San Francisco Bay" });
+    await expect(map).toBeVisible({ timeout: 25_000 });
+    const zoomOut = await farOut(page);
+    const box = (await map.boundingBox())!;
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    if (held) await page.keyboard.down(held);
+    for (let i = 0; i < 3; i++) await page.mouse.wheel(0, deltaY);
+    if (held) await page.keyboard.up(held);
+    await expect(zoomOut).toBeEnabled({ timeout: 25_000 });
+  });
+
 test("a few pinches go from a street to the whole Bay", async ({ page }) => {
+  await small(page);
   await page.goto("/map/sf?at=-0.0230,-0.0583,300,40,0");
   const map = page.getByRole("img", { name: "3D map of San Francisco Bay" });
   await expect(map).toBeVisible({ timeout: 25_000 });
@@ -132,19 +141,14 @@ test("a few pinches go from a street to the whole Bay", async ({ page }) => {
   for (let n = 0; n < 4; n++)
     await map.evaluate(async (el) => {
       const r = el.getBoundingClientRect();
+      const at = { clientX: r.x + r.width / 2, clientY: r.y + r.height / 2, bubbles: true, cancelable: true };
       for (let i = 0; i < 20; i++) {
-        const init = {
-          deltaY: (100 * Math.log(3)) / 20,
-          wheelDeltaY: -120,
-          ctrlKey: true,
-          bubbles: true,
-          cancelable: true,
-        };
-        el.dispatchEvent(new WheelEvent("wheel", { ...init, clientX: r.x + r.width / 2, clientY: r.y + r.height / 2 }));
-        await new Promise((done) => requestAnimationFrame(done));
+        const step = { deltaY: (100 * Math.log(3)) / 20, wheelDeltaY: -120, ctrlKey: true };
+        el.dispatchEvent(new WheelEvent("wheel", { ...at, ...step }));
       }
+      await new Promise((done) => requestAnimationFrame(done));
     });
-  await expect(zoomOut).toBeDisabled();
+  await expect(zoomOut).toBeDisabled({ timeout: 25_000 });
 });
 
 test("the map page opens on a place, and its buttons and keys move it", async ({ page }) => {
