@@ -4,8 +4,8 @@ job.py new QUEUE WORK NAME LONGITUDE LATITUDE     start a job folder, with a pla
 job.py photo QUEUE NAME FILE key=value ...        add a photo: at=lon,lat look=degrees up=degrees fov=degrees source=words
 job.py turn QUEUE NAME DEGREES                    turn the drawing's front, 90, 180 or 270 degrees counterclockwise, with SITE and OUTLINE
 job.py look QUEUE WORK NAME                       a quick look, about 15 s: the model beside each photo and the scan, and what is wrong
-job.py submit QUEUE WORK NAME by=words            hand it to the tester
-job.py list QUEUE                                 every job and its state
+job.py submit QUEUE WORK NAME by=words            hand it to the tester; tokens=NUMBER says what it took
+job.py list QUEUE                                 every job and its state, most important first
 
 README.md beside this file has the format of a job folder. Nothing in the repository changes."""
 import ast, hashlib, json, math, os, subprocess, sys, time
@@ -16,7 +16,7 @@ import numpy as np, shapely as sh
 from PIL import Image, ImageDraw, ImageOps
 
 HERE = Path(__file__).resolve().parent
-sys.path[:0] = [str(HERE.parent), str(HERE.parent / "review")]
+sys.path[:0] = [str(HERE.parent), str(HERE.parent / "review"), str(HERE)]
 import frame as f
 
 FORMAT = 1
@@ -96,7 +96,7 @@ def new(queue, work, name, lon, lat, *title):
     job = queue / name
     if job.exists():
         sys.exit(f"{job} exists")
-    import build, start, landmarks
+    import build, start, landmarks, plan
     x, y = (float(v) for v in f.table(float(lon), float(lat)))
     scans(work, squares(sh.Point(x, y).buffer(60)))
     job.mkdir(parents=True)
@@ -116,7 +116,7 @@ def new(queue, work, name, lon, lat, *title):
     height = ground(work, squares(mark.site)[0][0])[1]
     p = triangles(mark, height)[0]
     tall = round(float(p[:, 2].max() - height([mark.x], [mark.y])[0]) * f.SCALE / f.TALL, 1)
-    told = dict(format=FORMAT, name=name, title=" ".join(title) or name.replace("_", " ").capitalize(), state="open", place=list(mark.code.PLACE), tall=tall, photos=[], history=[],
+    told = dict(format=FORMAT, name=name, title=" ".join(title) or name.replace("_", " ").capitalize(), state="open", place=list(mark.code.PLACE), tall=tall, priority=plan.importance(work, squares(mark.site)[0][0], *mark.code.PLACE), photos=[], history=[],
                 roads=[dict(line=sh.set_precision(sh.clip_by_rect(r[0], mark.x - 200, mark.y - 200, mark.x + 200, mark.y + 200), .1).wkt, wide=round(r[1], 1), kind=r[2]) for r in near],
                 neighbors=[sh.set_precision(q, .1).wkt for q in beside])
     note(told, "open", "job.py", "started")
@@ -329,7 +329,8 @@ def spot(mark, height, title):
 def submit(queue, work, name, *facts):
     job = queue / name
     told = read(job)
-    by = dict(a.split("=", 1) for a in facts).get("by")
+    facts = dict(a.split("=", 1) for a in facts)
+    by = facts.get("by")
     if not by:
         sys.exit("say who made it: by=the model's name")
     bad = lint(job / f"{name}.py")
@@ -347,16 +348,19 @@ def submit(queue, work, name, *facts):
     told["spot"] = spot(mark, height, told["title"])
     told["score"] = {k: score[k] for k in ("triangles", "far_triangles", "height", "scan_height", "footprint_match", "height_error")}
     told["drawing"] = sha(job / f"{name}.py")
+    if "tokens" in facts:
+        told.setdefault("spent", []).append(dict(at=time.time(), by=by, tokens=int(facts["tokens"])))
     note(told, "submitted", by, "submitted")
     write(job, told)
+    (job / "claim").unlink(missing_ok=True)
     print(name, "submitted")
 
 
 def listed(queue):
-    for p in sorted(queue.glob("*/job.json")):
-        told = json.loads(p.read_text())
-        last = told["history"][-1]
-        print(f"{told['state']:10} {told['name']:32} {len(told['photos'])} photos  {last['by']}: {last['what']}")
+    import plan
+    for name, told in sorted(plan.jobs(queue).items(), key=lambda j: -plan.rank_of(j[1])):
+        last, who = told["history"][-1], plan.claimed(queue / name)
+        print(f"{plan.rank_of(told):5g} {told['state']:10} {name:32} {len(told['photos'])} photos  " + (f"taken by {who}" if who else f"{last['by']}: {last['what']}"))
 
 
 if __name__ == "__main__":
