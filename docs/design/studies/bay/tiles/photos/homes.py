@@ -134,6 +134,8 @@ def flat(work, area, square, out, source, *rest):
     work, out, source = Path(work).resolve(), Path(out).resolve(), Path(source)
     out.mkdir(parents=True, exist_ok=True)
     job.scans(work, [(area, *map(int, square.split(",")))])
+    if source.is_file() and facts.get("blur") != "no" and not os.environ.get("BAY_YOLOX"):
+        sys.exit("set BAY_YOLOX, so that people and vehicles never win over a wall, or say blur=no if the pictures stay with the person who filmed them")
     everything = built(work, area, square, out)
     tree = sh.STRtree([b["outline"].buffer(-.5) for b in everything])
     found = [b for b in everything if b["kind"] in ("home", "flat") and b["outline"].area < 420 and b["top"] < 14]
@@ -178,7 +180,7 @@ def flat(work, area, square, out, source, *rest):
     if facts.get("keep") == "yes":
         saved.write_bytes(pickle.dumps((same, todo, views)))
     hide = None
-    if os.environ.get("BAY_YOLOX"):
+    if os.environ.get("BAY_YOLOX") and facts.get("blur") != "no":
         import footage
         hide = footage.Blur().boxes
     made = [some and (fuse(some, hide), some[1:]) for some in views]
