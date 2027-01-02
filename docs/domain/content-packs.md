@@ -95,7 +95,8 @@ varies the paint and the layout. The part lists the wall of each triangle.
 - From afar only the rows of windows are drawn, and then their average color.
 - A building 24 m or taller is drawn as a tower (`tower` in `front.glsl`): curtain
   wall, stone piers, ribbons or single windows, by its paint and seed, with a
-  lobby and a louvered top. Its glass mirrors the sky and a made-up row of
+  lobby by the door and on some a louvered top. The steps of a tower match it, by
+  the building's floors. Its glass mirrors the sky and a made-up row of
   buildings across the street, which are not real ones. Old houses, brick and
   civic buildings keep their own fronts at any height.
 - [`facades.py`](../design/studies/bay/tiles/README.md#building-fronts) works out the

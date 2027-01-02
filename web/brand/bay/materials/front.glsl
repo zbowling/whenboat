@@ -369,7 +369,8 @@ vec3 across(vec3 r, vec3 n, vec3 along, float px) {
 /** Whether a wall belongs to a tower. Old houses, brick and civic buildings keep their own fronts. */
 bool towers() {
   int style = int(mod(fact.x + 0.5, 16.0));
-  return spot.w > TOWER_FROM && (style == 0 || style == 5 || style == 7 || style == 9);
+  // A wall is one step of a tower, from the roof or ground at its foot. The floors are the whole building's.
+  return max(spot.w, fact.y * 3.3) > TOWER_FROM && (style == 0 || style == 5 || style == 7 || style == 9);
 }
 Front tower(vec3 paint, vec3 n, vec3 v) {
   float wide = max(spot.z, 1.0), eaves = spot.w, y = spot.y;
@@ -378,7 +379,9 @@ Front tower(vec3 paint, vec3 n, vec3 v) {
   float roll = hs(50.0, 1.0), dark = 1.0 - smoothstep(0.1, 0.2, dot(paint, vec3(0.333)));
   bool glassy = paint.b > paint.r * 1.3 || int(mod(fact.x + 0.5, 16.0)) == 9 && roll < 0.45;
   bool piers = !glassy && roll < 0.72, ribbon = !glassy && !piers && roll < 0.86;
-  float storey = clamp(eaves / max(fact.y, 1.0), 3.0, 4.6);
+  float floors = max(fact.y, 1.0), storey = eaves / floors;
+  // A low step alone doesn't tell how tall a floor is, and it has neither the lobby nor the louvers.
+  storey = storey < 2.9 ? 3.6 : min(storey, 4.6);
   float s = glassy ? 1.7 : piers ? 2.2 : 2.9, k = max(floor(wide / s), 1.0);
   s = wide / k;
   vec2 at_ = vec2(spot.x / s, y / storey), px = m / vec2(s, storey), cell = floor(at_);
@@ -393,14 +396,14 @@ Front tower(vec3 paint, vec3 n, vec3 v) {
   wall_ *= 1.0 + 0.16 * fin - 0.2 * beside_ + 0.1 * part(at_.y, 0.0, 0.1, px.y);
   pane *= 1.0 - (glassy ? 0.75 : 0.9) * fin;
   pane *= 1.0 - (piers ? 0.25 : 0.55) * belt;
-  // Louvers hide the machines on top of a tower, and the ground floor is a tall lobby.
-  float top_ = eaves > 55.0 ? smoothstep(eaves - 8.5, eaves - 8.5 + max(m.y, 0.1), y) : 0.0;
+  // On half of the towers louvers hide the machines on top, and the ground floor is a tall lobby.
+  float top_ = eaves > max(55.0, 3.25 * floors) && hs(52.0, 3.0) < 0.5 ? smoothstep(eaves - 4.0, eaves - 4.0 + max(m.y, 0.1), y) : 0.0;
   float louver = part(y / 0.9, 0.25, 0.7, m.y / 0.9);
   pane *= 1.0 - top_;
-  wall_ = mix(wall_, wall_ * (0.62 + 0.3 * louver), top_);
+  wall_ = mix(wall_, wall_ * (0.74 + 0.22 * louver), top_);
   float cap = smoothstep(eaves - 1.1 - m.y, eaves - 1.1 + m.y, y);
   wall_ *= 1.0 + 0.16 * cap;
-  float lobby = 1.0 - smoothstep(5.2 - m.y, 5.2 + m.y, y);
+  float lobby = fact.z > 2.5 ? 1.0 - smoothstep(5.2 - m.y, 5.2 + m.y, y) : 0.0;
   pane = mix(pane, part(spot.x / 4.5, 0.08, 0.92, m.x / 4.5) * smoothstep(0.4, 0.4 + max(m.y, 0.1), y) * (1.0 - smoothstep(4.3 - m.y, 4.3 + m.y, y)), lobby);
   // Joined walls and very narrow ones have no windows.
   if (fact.z < 0.5 || wide < 2.5) pane = 0.0;
