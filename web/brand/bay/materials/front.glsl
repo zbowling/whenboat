@@ -363,7 +363,7 @@ vec3 across(vec3 r, vec3 n, vec3 along, float px) {
   float soft = max(px * 3.0, 3.5), edge = smoothstep(-soft, soft, tall - hit.y);
   vec3 stone = mix(vec3(0.085, 0.1, 0.12), vec3(0.2, 0.19, 0.17), hash(vec2(lot, 7.7)));
   stone *= 1.0 - 0.3 * part(hit.y / 4.0, 0.3, 0.8, max(px, 0.6) / 4.0);
-  stone = mix(stone, vec3(0.06, 0.065, 0.07), smoothstep(6.0, -6.0, hit.y));
+  stone = mix(stone, vec3(0.06, 0.065, 0.07), 1.0 - smoothstep(-6.0, 6.0, hit.y));
   return mix(sky_, stone, edge * 0.72);
 }
 /** Whether a wall belongs to a tower. Old houses, brick and civic buildings keep their own fronts. */
