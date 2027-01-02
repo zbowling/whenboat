@@ -35,6 +35,7 @@ import landLamps from "../../../brand/bay/lamps.json";
 import { glow, lamps as kinds } from "../../../brand/bay/look.json";
 import FRONT from "../../../brand/bay/materials/front.glsl?raw";
 import { type BayLight, clouded, lightAt, type MapLight, overcast, rgb, type Rgb } from "./bay-light";
+import TRIAL from "./bay-towers.glsl?raw";
 import { SPOT } from "./bay-unpack";
 import { STEEPEST, WAVES, waveTile } from "./bay-waves";
 
@@ -333,6 +334,7 @@ vec3 water(vec3 v, float open) {
 #ifdef FRONTS
 ${FRONT}
 #endif
+${TRIAL}
 void main() {
   vec3 v = toEyeFrom(at), n = normalize(facing), h = normalize(toward + v);
   if (dot(n, v) < 0.0) n = -n;
@@ -348,6 +350,10 @@ void main() {
   Front face = Front(albedo, n, 1.0, 0.0, vec3(0), 0.0);
   vec3 plain = n;
   if (made) {
+#ifdef TOWERS
+    if (spot.w > TOWER_FROM) face = tower(albedo, n, v);
+    else
+#endif
     face = fronted(albedo, n, v);
     n = face.n;
   } else if (fact.z > 7.5) face.paint = roofed(albedo, fact.z - 8.0, n);
@@ -445,6 +451,9 @@ void main() {
     float reach = (CLOUD_HEIGHT - at.y) / max(v.y, 0.05);
     if (reach > 0.0) c = mix(c, cloudLit, above * cloud(at.xz + v.xz * reach));
   }
+#ifdef AIR
+  if (own < 0.5) c = aired(c, at);
+#endif
   if (hidden > 0.0) c = mix(c, beyond(at, v), hidden);
   // The boats keep theirs.
   color = vec4(display(own > 0.5 ? c : dull(c)), 1);
@@ -557,6 +566,14 @@ function mark(geometry: BufferGeometry) {
   geometry.setAttribute("lights", new BufferAttribute(lights, 1));
 }
 
+/** The parts of the towers trial (bay-towers.glsl) that `?look=towers,air` asks /map/sf for. */
+const LOOKS = { towers: "TOWERS", air: "AIR" } as const;
+const asked =
+  typeof location === "undefined" ? [] : (new URLSearchParams(location.search).get("look") ?? "").split(",");
+const trial = Object.fromEntries(
+  Object.entries(LOOKS).flatMap(([name, define]) => (asked.includes(name) ? [[define, 1]] : [])),
+);
+
 const vector = (c: Rgb) => new Vector3(...c);
 
 type Lamps = Partial<Record<string, number[]>>;
@@ -660,7 +677,7 @@ export class BayLook {
       vertexShader: MODEL_VERTEX,
       fragmentShader: MODEL_FRAGMENT,
       uniforms: { ...this.shared, own: { value: own } },
-      defines,
+      defines: own ? defines : { ...defines, ...trial },
       side: DoubleSide,
     });
   }

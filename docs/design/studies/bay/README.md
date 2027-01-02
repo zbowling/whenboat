@@ -227,6 +227,20 @@ heights of the sun, the paints that shine after dark and the kinds of lamp.
   when the ripples do. Both shaders find it and the Transamerica Pyramid by
   place and height, so a change to either model needs the same change there.
 
+#### The towers trial
+
+`/map/sf?look=towers,air` draws two things another way, on the web only.
+Without `look` the shader is compiled without them.
+
+- `towers`: where a wall has numbers of its own (`front.glsl`) and its eaves are
+  24 m up or higher, `bay-towers.glsl` draws it as curtain wall, stone piers,
+  ribbons or single windows, with bays and floors in threes, a louvered
+  top and a lobby. Its panes mirror the sky and a made-up row of buildings.
+- `air`: haze that grows with distance, measured in heights of the eye.
+
+Parts are adapted from [OpenCities](https://github.com/william-wei-zhu/opencities).
+The map's buildings and tiles are the same. The apps don't have the trial.
+
 At 9× and closer, the web map labels the [Oracle Park landing](https://www.sfbayferry.com/terminal/oracle-park-ferry-terminal/)
 and [Pier 48](https://www.sfbayferry.com/chase-center-ferry-service/) for special
 events. The floats there follow aerial photographs. These labels give riders

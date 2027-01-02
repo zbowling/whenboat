@@ -73,6 +73,10 @@ Three.js, including OrbitControls, GLTFLoader and the meshoptimizer decoder (MIT
   Copyright (c) 2016-2026 Arseny Kapoulkine
   web/public/three-license.txt
 
+OpenCities, adapted shader code in web/src/lib/client/bay-towers.glsl (MIT)
+  Copyright (c) 2026 William Zhu and OpenCities contributors
+  web/public/opencities-license.txt
+
 Fonts (SIL Open Font License 1.1)
   android/app/src/main/res/font/arimo_variable.ttf
   Copyright 2020 The Arimo Project Authors
