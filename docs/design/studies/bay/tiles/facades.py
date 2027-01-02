@@ -326,7 +326,7 @@ def planes(v, wide):
     return b"".join(((v >> (8 * i)) & 255).astype(np.uint8).tobytes() for i in range(wide))
 
 
-def written(found, crc, lots, learned):
+def written(found, crc, lots, learned, name=None):
     """The file: each triangle's wall, counted from 1, then every wall's foot, height, style, floors, side and number."""
     number = np.zeros(found["faces"], np.int64)
     walls = []
@@ -358,7 +358,7 @@ def written(found, crc, lots, learned):
         number[t] = tops[h, slope]
     if len(walls) > 65535:
         raise ValueError(f"{len(walls)} walls")
-    return packed(number, np.array(walls, np.int64).reshape(-1, 6), crc)
+    return packed(number, np.array(walls, np.int64).reshape(-1, 6), crc, name)
 
 
 def rows(path):
@@ -378,7 +378,18 @@ def rows(path):
     return number, np.stack([foot, planes_(many, 2), *(planes_(many, 1) for _ in range(4))], 1), crc
 
 
-def packed(number, r, crc):
+def packed(number, r, crc, name=None):
+    # A style with zero floors is plain paint in clients without the atlas.
+    signs = json.loads((BAY / "signs.json").read_text()).get(name, [])
+    if signs:
+        records = []
+        for sign in signs:
+            y = [round(c[2] * TALL / .1) * .1 / TALL for c in sign["corners"]]
+            records.append([round(y[0] / STEP), round((y[2] - y[0]) / STEP), 255, 0, sign["ink"], sign["slot"]])
+        number[-2 * len(records):] = np.repeat(np.arange(len(records)) + len(r) + 1, 2)
+        r = np.vstack((r, records))
+    if len(r) > 65535:
+        raise ValueError("Too many walls")
     body = struct.pack("<III", len(number), len(r), crc) + planes(steps(number, 16), 2) + planes(steps(r[:, 0], 16), 2)
     body += planes(np.clip(r[:, 1], 0, 65535), 2) + b"".join(planes(r[:, k], 1) for k in (2, 3, 4, 5))
     squeeze = zlib.compressobj(9, zlib.DEFLATED, -15)
@@ -422,8 +433,10 @@ def keep(old, names, repainted=False):
         kept[~same] = 0
         middle = p[faces].mean(1)
         kept[sh.contains_xy(seen, middle[:, 0], -middle[:, 2])] = 0
+        # The sign faces are assigned again from the drawing below.
+        kept[np.insert(r[:, 2] == 255, 0, False)[kept]] = 0
         used = np.unique(kept[kept > 0])
-        body = packed(np.where(kept > 0, np.searchsorted(used, kept) + 1, 0), r[used - 1], mark)
+        body = packed(np.where(kept > 0, np.searchsorted(used, kept) + 1, 0), r[used - 1], mark, name)
         (BAY / "tiles/fronts" / f"{name}.bin").write_bytes(body)
         print(name, len(used), "of", len(r), "walls kept,", len(body), "bytes")
 
@@ -457,7 +470,7 @@ def one(job):
         out.unlink(missing_ok=True)
         return name, 0
     lots["lots"] = [LOTS["lots"][k] for k in lots["number"]]
-    body = written(found, crc, lots, LEARNED)
+    body = written(found, crc, lots, LEARNED, name)
     out.write_bytes(body)
     return name, len(body)
 

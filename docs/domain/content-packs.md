@@ -89,6 +89,12 @@ number of floors, whether it faces a street, a yard or a neighbor, and a seed th
 varies the paint and the layout. The part lists the wall of each triangle.
 `withWalls` in `bay-unpack.ts` and `BayWalls` in both apps read it.
 
+Zero-floor walls can carry a texture. Style 255 uses the side byte for the ink
+color and the seed for a sign slot. Style 254 repeats one of four siding masks
+by the metre. Both use the same 1024 × 512 single-channel atlas bundled with
+each renderer. Older clients draw the underlying paint. Keep slot numbers
+stable across map revisions. See [wall textures](../design/studies/bay/tiles/README.md#wall-textures).
+
 - For downloaded tiles the parts of a block are one more file in `detail`, about
   100 KB, asked for before the model. The models' own files stay as they are.
 - Until a part is here, or without it, the walls have plain windows.

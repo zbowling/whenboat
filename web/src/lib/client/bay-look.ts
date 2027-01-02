@@ -21,6 +21,7 @@ import {
   type Camera,
   type Object3D,
   Points,
+  RedFormat,
   RepeatWrapping,
   type Scene,
   ShaderMaterial,
@@ -33,6 +34,7 @@ import {
 import boatLamps from "../../../brand/bay/boat-lamps.json";
 import landLamps from "../../../brand/bay/lamps.json";
 import { glow, lamps as kinds } from "../../../brand/bay/look.json";
+import signs from "../../../brand/bay/signs.bin?url&inline";
 import FRONT from "../../../brand/bay/materials/front.glsl?raw";
 import { type BayLight, clouded, lightAt, type MapLight, overcast, rgb, type Rgb } from "./bay-light";
 import { SPOT } from "./bay-unpack";
@@ -200,6 +202,7 @@ uniform float scene;
 uniform float ripple;
 in vec3 at, facing, albedo, sunlit;
 #ifdef FRONTS
+uniform sampler2D lettering;
 in vec4 onWall;
 flat in vec4 ofWall;
 #endif
@@ -340,14 +343,16 @@ void main() {
   vec3 paint = albedo;
 #ifdef FRONTS
   spot = onWall;
-  fact = ofWall;
+  fact = floor(ofWall + 0.5);
   sunward = toward;
   skyLow = mistThin;
   skyHigh = high;
   bool made = spot.w > 0.0 && fact.y > 0.5;
   Front face = Front(albedo, n, 1.0, 0.0, vec3(0), 0.0);
   vec3 plain = n;
-  if (made) {
+  if (fact.x == 254.0 && fact.y == 0.0) face.paint = siding(lettering, albedo);
+  if (fact.x == 255.0 && fact.y == 0.0) face.paint = lettered(lettering, albedo);
+  else if (made) {
     face = fronted(albedo, n, v);
     n = face.n;
   } else if (fact.z > 7.5) face.paint = roofed(albedo, fact.z - 8.0, n);
@@ -516,6 +521,16 @@ void main() {
 `;
 
 /** The ripples as a texture. */
+function atlas() {
+  const bytes = Uint8Array.from(atob(signs.slice(signs.indexOf(",") + 1)), (c) => c.charCodeAt(0));
+  const t = new DataTexture(bytes, 1024, 512, RedFormat);
+  t.magFilter = LinearFilter;
+  t.minFilter = LinearMipmapLinearFilter;
+  t.generateMipmaps = true;
+  t.needsUpdate = true;
+  return t;
+}
+
 function tile() {
   const t = new DataTexture(waveTile(), WAVES, WAVES);
   t.wrapS = t.wrapT = RepeatWrapping;
@@ -600,6 +615,7 @@ export class BayLook {
     ripple: { value: 0 },
     scene: { value: 0 },
     waves: { value: tile() },
+    lettering: { value: atlas() },
     sunX: { value: new Vector4() },
     sunY: { value: new Vector4() },
     sunZ: { value: new Vector4() },

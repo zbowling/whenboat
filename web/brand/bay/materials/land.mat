@@ -2,6 +2,7 @@ material {
   name : land, shadingModel : lit, doubleSided : true, postLightingBlending : transparent,
   requires : [ ${NEEDS} ],
   parameters : [
+    { type : sampler2d, name : signs },
     { type : float3, name : mistDense, precision : high }, { type : float3, name : mistThin, precision : high },
     { type : float3, name : high, precision : high }, { type : float3, name : cloudLit, precision : high },
     { type : float, name : cloudy }, { type : float2, name : drift, precision : high },
@@ -110,7 +111,9 @@ highp vec3 crown(highp vec3 at) {
     whole *= whole;
     Front face = Front(whole, plain, 1.0, 0.0, vec3(0), 0.0);
     made = spot.w > 0.0 && fact.y > 0.5;
-    if (made) face = fronted(whole, plain, getWorldViewVector());
+    if (fact.x == 254.0 && fact.y == 0.0) face.paint = siding(materialParams_signs, whole);
+    if (fact.x == 255.0 && fact.y == 0.0) face.paint = lettered(materialParams_signs, whole);
+    else if (made) face = fronted(whole, plain, getWorldViewVector());
     else if (fact.z > 7.5) face.paint = roofed(whole, fact.z - 8.0, plain);
     // The bays and the boards lean, in the frame that the wall's own normal is in.
     if (made) material.normal = normalize(face.n * getWorldTangentFrame());

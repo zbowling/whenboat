@@ -9,6 +9,20 @@ Each drawing faces the sidewalk. The near model fits it to the building outline 
 aerial roof color. The seed and center must both match, or the ordinary building stays.
 Run `python3 webster_test.py` here to check the drawings without the scans.
 
+## Wall textures
+
+[signs.json](../../../../../web/brand/bay/signs.json) places each board by its four corners in metres east, north and up.
+Start at the bottom left and run around to the top left as seen from the street.
+[lettering.py](lettering.py) draws the masks with Pillow and the macOS supplemental fonts.
+Keep the first 28 slots for lettering and the last four for boards, stucco, shingles and brick.
+Run it after an artwork change, then run `make materials` at the repository root to copy the atlas to both apps.
+
+After building the near models and their fronts, run `python3 siding.py --write TILE ...` here
+and run `city.mjs` again. Without `--write` it lists matches. Only blank vertical faces
+with matching survey paint and position take a mask. Landmark colors come from named
+materials in their drawings. [Wall records](../../../../domain/content-packs.md#building-fronts)
+carry the slots.
+
 ## Where the shapes come from
 
 | Part | Source |
