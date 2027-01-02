@@ -54,7 +54,7 @@ async function wrong(
     const tile = await tiled(bay, at, across, detail);
     if (!tile) continue;
     if (bare !== undefined) {
-      const high = Math.max(tile.top, map.top);
+      const high = Math.max(tile.top, map.top, tile.over, map.over);
       if (high > bare) out.push(`${name} (${detail}): something ${high.toFixed(1)} m high`);
       continue;
     }

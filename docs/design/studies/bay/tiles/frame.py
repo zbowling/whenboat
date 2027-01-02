@@ -20,19 +20,18 @@ EDGE = 130    # real metres read around a tile
 SCAN = 1., -.2
 CELL = .5
 
-# San Francisco's tiles end at the south wall of the Presidio, Presidio Heights' and the Panhandle's Lyon Street, Buena Vista Park,
-# Twin Peaks, Glen Canyon and the highways south of Bernal Heights and west of Bayview. In degrees, clockwise from the north-west.
-INSIDE = [(-122.4950, 37.8200), (-122.3500, 37.8200), (-122.3500, 37.7081), (-122.3949, 37.7081), (-122.3956, 37.7111),
-          (-122.3965, 37.7131), (-122.3987, 37.7161), (-122.3997, 37.7196), (-122.4012, 37.7237), (-122.4018, 37.7255),
-          (-122.4030, 37.7284), (-122.4045, 37.7313), (-122.4064, 37.7345), (-122.4067, 37.7352), (-122.4082, 37.7344),
-          (-122.4097, 37.7341), (-122.4112, 37.7332), (-122.4127, 37.7326), (-122.4142, 37.7322), (-122.4157, 37.7318),
-          (-122.4187, 37.7318), (-122.4202, 37.7317), (-122.4217, 37.7314), (-122.4247, 37.7313), (-122.4277, 37.7315),
-          (-122.4292, 37.7319), (-122.4322, 37.7318), (-122.4352, 37.7311), (-122.4395, 37.7345), (-122.4416, 37.7367),
-          (-122.4426, 37.7386), (-122.4445, 37.7408), (-122.4466, 37.7425), (-122.4497, 37.7432), (-122.4500, 37.7600),
-          (-122.4465, 37.7610), (-122.4453, 37.7619), (-122.4447, 37.7626), (-122.4430, 37.7636), (-122.4427, 37.7653),
-          (-122.4430, 37.7661), (-122.4437, 37.7670), (-122.4435, 37.7685), (-122.4433, 37.7705), (-122.4420, 37.7706),
-          (-122.4426, 37.7735), (-122.4437, 37.7790), (-122.4447, 37.7837), (-122.4456, 37.7885), (-122.4465, 37.7921),
-          (-122.4745, 37.7868), (-122.4847, 37.7874), (-122.4845, 37.7890), (-122.4876, 37.7893), (-122.4950, 37.7893)]
+# San Francisco's tiles go on down the Peninsula. They end at the airport, the highways 380 and 280 to Daly City, and Highway 1
+# down to the ocean. In degrees, clockwise from the north-west.
+INSIDE = [(-122.5300, 37.8200), (-122.3500, 37.8200), (-122.3500, 37.6385), (-122.3850, 37.6385), (-122.3998, 37.6385),
+          (-122.4009, 37.6382), (-122.4040, 37.6360), (-122.4058, 37.6347), (-122.4078, 37.6341), (-122.4100, 37.6340),
+          (-122.4128, 37.6341), (-122.4145, 37.6344), (-122.4168, 37.6339), (-122.4188, 37.6331), (-122.4209, 37.6321),
+          (-122.4232, 37.6310), (-122.4259, 37.6299), (-122.4363, 37.6314), (-122.4380, 37.6333), (-122.4394, 37.6362),
+          (-122.4404, 37.6377), (-122.4419, 37.6395), (-122.4445, 37.6422), (-122.4485, 37.6446), (-122.4498, 37.6458),
+          (-122.4524, 37.6497), (-122.4533, 37.6513), (-122.4542, 37.6523), (-122.4641, 37.6601), (-122.4653, 37.6619),
+          (-122.4655, 37.6634), (-122.4659, 37.6673), (-122.4659, 37.6689), (-122.4664, 37.6704), (-122.4678, 37.6730),
+          (-122.4693, 37.6749), (-122.4707, 37.6765), (-122.4728, 37.6760), (-122.4740, 37.6741), (-122.4756, 37.6719),
+          (-122.4819, 37.6704), (-122.4852, 37.6681), (-122.4855, 37.6653), (-122.4851, 37.6638), (-122.4838, 37.6610),
+          (-122.4850, 37.6582), (-122.4870, 37.6575), (-122.5300, 37.6575)]
 # Berkeley's and Richmond's end where the bridge to San Rafael lands, at the highways into Oakland, Richmond and San Pablo,
 # and at the parks along the ridge.
 EAST = [(-122.4500, 37.9282), (-122.4051, 37.9282), (-122.4051, 37.9325), (-122.4013, 37.9320), (-122.3954, 37.9326),
@@ -75,7 +74,7 @@ VALLEJO = [(-122.3100, 38.1180), (-122.2989, 38.1174), (-122.2897, 38.1175), (-1
 # `shore` is how many tiles inland it reaches, and `highway` the one it ends at in the east or `within` its outline, so
 # that no street of homes is cut in two.
 AREAS = {
-    "sf": dict(box=(-18, -29, 0, -10), scans=["CA_SanFrancisco_1_B23"], within=INSIDE),
+    "sf": dict(box=(-22, -39, 0, -10), older=["ARRA-CA_SanFranCoast_2010"], scans=["CA_SanFrancisco_1_B23", "CA_CaliforniaGaps_3_B23"], within=INSIDE),
     "al": dict(box=(1, -23, 17, -14), older=["ARRA-CA_SanFranCoast_2010"], scans=["CA_AlamedaCo_2_2021", "CA_AlamedaCo_3_2021"], land=[(.20, -.36), (.152, -.378)]),
     "ti": dict(box=(-4, -14, 0, -8), scans=["CA_SanFrancisco_1_B23"], land=[(-.045, -.205)]),
     "ok": dict(box=(0, -23, 19, -9), older=["ARRA-CA_SanFranCoast_2010"], scans=["CA_AlamedaCo_2_2021", "CA_AlamedaCo_3_2021"], land=[(.20, -.26), (.245, -.333), (.271, -.449), (.332, -.449), (.369, -.447)], shore=3),
@@ -104,6 +103,8 @@ GONE = [(.2950, -.3745, .3010, -.3630)]  # beside the Fruitvale bridge
 INLAND = []
 # Where the sand along the water is a beach, not a bare lot: west, south, east, north.
 BEACHES = [(.1720, -.4460, .2720, -.3680)]  # Alameda's, from Crab Cove to Elsie Roemer
+# Where OpenStreetMap's beaches are drawn as it has them: the ocean's, from Baker Beach to Mussel Rock.
+SANDS = (-.4200, -.6900, -.3180, -.2800)
 
 
 def table(lon, lat):
@@ -126,11 +127,27 @@ def bounds(i, j, edge=0):
     return i * s - edge, j * s - edge, (i + 1) * s + edge, (j + 1) * s + edge
 
 
+@cache
+def beside(i, j):
+    """The inland sides close enough to a tile to matter there: the whole of them takes long to measure from."""
+    sides = sh.clip_by_rect(INLAND[0], *bounds(i, j, 1400))
+    sh.prepare(sides)
+    return sides
+
+
 def ease(x, y):
     """0 at the inland sides, 1 from 350 m of them."""
     if not INLAND:
         return np.ones(np.shape(x))
-    t = np.clip(sh.distance(INLAND[0], sh.points(x, y)) / 350, 0, 1)
+    x, y = np.asarray(x, "f8"), np.asarray(y, "f8")
+    if not x.size:
+        return np.ones(x.shape)
+    low, top = (x.min(), y.min()), (x.max(), y.max())
+    i, j = (int(v // (SIDE * SCALE)) for v in low)
+    sides = beside(i, j) if max(top[0] - bounds(i, j)[2], top[1] - bounds(i, j)[3]) < 1000 else INLAND[0]
+    if sides.is_empty:
+        return np.ones(x.shape)
+    t = np.clip(sh.distance(sides, sh.points(x, y)) / 350, 0, 1)
     return t * t * (3 - 2 * t)
 
 

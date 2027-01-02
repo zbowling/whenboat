@@ -20,6 +20,8 @@ const HILLS = [
   // The Presidio's cliffs, and Candlestick, where the tiles' ground rises to the map's own.
   [-0.36, 0.26, -0.32, 0.32],
   [-0.12, 0.54, -0.08, 0.58],
+  // Lands End's cliffs.
+  [-0.38, 0.3, -0.36, 0.32],
   // Marin's steep shores by the Golden Gate Bridge and Paradise Drive, and its ends at the highways.
   [-0.32, 0.18, -0.3, 0.2],
   [-0.32, -0.1, -0.3, -0.08],

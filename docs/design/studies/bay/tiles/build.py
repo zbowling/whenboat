@@ -358,6 +358,9 @@ class Area:
         marsh = [sh.make_valid(sh.Polygon(np.stack(f.table(*np.array([[g["lon"], g["lat"]] for g in x["geometry"]]).T), 1)))
                  for x in elements if (x["tags"].get("natural") == "wetland" or x["tags"].get("place") == "islet") and x["tags"].get("wetland") not in maps.MUD
                  and len(x["geometry"]) > 3]
+        beaches = [sh.make_valid(sh.Polygon(np.stack(f.table(*np.array([[g["lon"], g["lat"]] for g in x["geometry"]]).T), 1)))
+                   for x in elements if x["tags"].get("natural") == "beach" and len(x["geometry"]) > 3]
+        self.sands = solid(sh.union_all(beaches).intersection(sh.box(*(v * f.SCALE for v in f.SANDS))))
         marsh = sh.union_all([q for q in marsh if q.area > MARSH and q.intersects(box)]).intersection(box)
         channels = sh.union_all([metres(sh.make_valid(wkt.loads(r[0]))) for r in rows("water", "class in ('river', 'tidal_channel', 'canal', 'dock')")])
         marsh = solid(sh.difference(solid(marsh), solid(channels), grid_size=.01))
@@ -678,6 +681,9 @@ def beaches(world, grid, square):
     around = square.buffer(f.EDGE - 10, join_style="mitre")
     known = sh.union_all([sh.box(*(v * f.SCALE for v in b)) for b in f.BEACHES])
     shore = world.land.boundary.intersection(around).intersection(known)
+    mapped = solid(world.sands.intersection(around).intersection(world.land))
+    if not mapped.is_empty:
+        return mapped, sh.union_all([sh.LineString(), world.land.boundary.intersection(mapped.buffer(4))])
     if shore.is_empty:
         return sh.Polygon(), sh.LineString()
     sand = [q for q in sh.get_parts(seen(grid, around.bounds, "sand")) if q.area > 1500]
@@ -720,6 +726,9 @@ def tile(world, high, cache, out, area, i, j):
     # What a beach's slope starts from.
     firm = sh.union_all([l.buffer(w / 2 + 4.5) for l, w, *_ in roads] + [world.homes[n][0].buffer(3) for n in world.home_tree.query(wide)])
     tideline, slopes = tideline.simplify(.3), tideline.buffer(SLOPE)
+    if sand.intersects(world.sands):
+        # A mapped beach ends at its bluff, which keeps its own height.
+        slopes, firm = slopes.intersection(sand), firm.union(world.land.intersection(square.buffer(200)).difference(sand))
     firm = firm.intersection(tideline.buffer(2 * SLOPE)).simplify(.3)
     sh.prepare(slopes)
 
