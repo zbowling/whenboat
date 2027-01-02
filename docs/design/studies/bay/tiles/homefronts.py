@@ -10,7 +10,7 @@ import dress, frame as f, fronts
 FILE = Path(__file__).resolve().parent / "seen/homes.json"
 NEAR, TURN = 3., 12  # a wall fits within this many metres and degrees
 SKINS = {"boards", "shingles", "stucco", "brick"}  # what a wall is made of, which nothing draws yet
-LINE = ["at", "faces", "wide", "top", "roof", "front", "skin", "wall", "trim", "door", "sure", "gables", "parts"]
+LINE = ["at", "faces", "wide", "top", "roof", "front", "skin", "wall", "trim", "door", "sure", "gables", "porchRoof", "porchRail", "attic", "parts"]
 
 
 def entry(form):
@@ -23,6 +23,9 @@ def entry(form):
     told = dict(at=[round(float(v), 6) for v in f.degrees(*(a + b) / 2)], faces=round(math.degrees(math.atan2(along[1], -along[0])) % 360), wide=r(x1 - x0), top=r(form["top"] - low),
                 roof=form.get("roof", "flat"), wall=(form.get("wall") or "e3dccf").lstrip("#"), trim=(form.get("trim") or "e3dccf").lstrip("#"),
                 gables=[[r(g[0] - x0), r(g[1] - x0), r(g[2] - low)] for g in form.get("gables", [])], parts=parts)
+    for key in ("porchRoof", "porchRail", "attic"):
+        if key in form:
+            told[key] = form[key]
     return told | ({"door": "guessed"} if form.get("door") == "guessed" else {}) | ({"sure": form["sure"]} if form.get("sure") else {}) | (
         {"front": "false"} if form.get("front") == "false" else {}) | ({"skin": form["skin"]} if form.get("skin") in SKINS else {})
 
@@ -51,7 +54,25 @@ def shown(homes=None):
 def merged(old, new):
     """`new` in place of what was there at the same wall."""
     same = lambda t, n: math.dist(f.table(*t["at"]), f.table(*n["at"])) < NEAR and apart(t["faces"], n["faces"]) < TURN
-    return [t for t in old if not any(same(t, n) for n in new)] + list(new)
+
+    def update(n):
+        # A fresh survey can omit details that the short form does not ask for.
+        previous = [t for t in old if same(t, n)]
+        if len(previous) != 1:
+            return n
+        t = previous[0]
+        keep = {k: t[k] for k in ("porchRoof", "porchRail", "attic") if k in t}
+
+        def painted(part):
+            if part[0] != "steps" or len(part) != 5:
+                return part
+            colors = [p[5] for p in t["parts"] if p[0] == "steps" and len(p) == 6
+                      and min(p[2], part[2]) > max(p[1], part[1])]
+            return part + colors if len(colors) == 1 else part
+
+        return dict(keep | n, parts=[painted(p) for p in n["parts"]])
+
+    return [t for t in old if not any(same(t, n) for n in new)] + [update(n) for n in new]
 
 
 def apart(a, b):

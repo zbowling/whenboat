@@ -74,7 +74,9 @@ def block(x, y, wide=8., deep=12.):
 row = [block(n * 9., 0.) for n in range(4)]
 walls = [next((a, c) for a, c, _ in homefronts.sides(b) if a[1] == c[1] == foot[1]) for b in row]
 form = dict(GOOD, a=walls[2][0].tolist(), b=walls[2][1].tolist(), ends=[-1, 7], foot=-.5, door="guessed", parts=[["win", 1, 2, 1, 2], ["door", 3, 4, 0, 2, "112233"]])
+form.update(porchRoof="gable", porchRail="solid", attic="round")
 told = homefronts.entry(form)
+assert (told["porchRoof"], told["porchRail"], told["attic"]) == ("gable", "solid", "round")
 assert told["parts"] == [["win", 2, 3, 1.5, 2.5], ["door", 4, 5, .5, 2.5, "112233"]] and told["door"] == "guessed" and told["wall"] == "aabbcc" and told["faces"] == 180, told
 box = (foot[0] - 50, foot[1] - 50, foot[0] + 50, foot[1] + 50)
 # A scan may lie a little beside the map, and a wall around the corner isn't the one.
@@ -93,6 +95,14 @@ roofs = lambda b, **more: [p["kind"] for p in homefronts.mark([b], box, [dict(to
 wing = dict(home, parts=[dict(home["parts"][0], box=(0, 0, 9, 9)), *home["parts"]])
 assert roofs(home, roof="hip", gables=[]) == ["hip"] and roofs(home, roof="gable") == ["x"] and roofs(wing, roof="hip", gables=[]) == ["x", "x"]
 assert roofs(home, roof="hip", gables=[[0, 8, 7]]) == ["x"], "a wide gable is no hip"
+stairs = ["steps", 2, 4, 0, 1]
+painted = dict(told, parts=[stairs + ["64676b"]])
+short = {k: v for k, v in told.items() if k not in ("attic", "porchRail", "porchRoof")}
+assert homefronts.merged([painted], [dict(short, parts=[stairs])]) == [painted]
+changed = dict(painted, porchRail="open", parts=[stairs + ["bbbbbb"]])
+assert homefronts.merged([painted], [changed]) == [changed]
+aside = dict(told, parts=[["steps", 5, 7, 0, 1]])
+assert homefronts.merged([painted], [aside]) == [aside]
 again = dict(told, wall="000000")
 assert homefronts.merged([told], [again]) == [again] and len(homefronts.merged([told], [dict(again, faces=0)])) == 2
 with tempfile.TemporaryDirectory() as tmp:

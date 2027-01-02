@@ -78,6 +78,14 @@ def glass(wall, a, b, v0, v1, trim, arch=0):
         panel(a + d * edge, b - d * edge, mid - .06, mid + .06, trim, 3 * kit.LAYER)
 
 
+def round_window(wall, mid, level, radius, trim):
+    """Two disks on the gable, spaced like the frame and glass of a sash."""
+    from landmarks import kit
+    for r, out, color in ((radius, kit.LAYER, trim), (radius - .15, 2 * kit.LAYER, kit.GLASS)):
+        wall.m.face([wall.at(mid + r * math.cos(a), level + r * math.sin(a), out)
+                     for a in np.linspace(0, 2 * math.pi, 12, endpoint=False)], color)
+
+
 def bay(wall, u0, u1, v0, v1, windows, paint, trim):
     """A bay with the windows that were read on it: those before its slanted ends go on those, and so do the first and last of three or more in a row.
     A row without any at the ends gets narrow ones there, and a bay without any gets rows by rule."""
@@ -147,11 +155,11 @@ def entry(wall, p, trim):
     wall.flat(p["u0"], p["u1"], p["v0"], p["v1"], DARK, 2, arch)
 
 
-def steps(wall, u0, u1, floor, out, paint, rail):
+def steps(wall, u0, u1, floor, out, tread, rail):
     """Steps from the ground up to a floor whose edge is `out` metres before the wall, with a rail at each side if it is high."""
     n = max(1, min(7, round(floor / RISE)))
     for k in range(n):
-        block(wall, u0, u1, -.3, floor * (n - k) / (n + 1) if out else floor * (n - k) / n, out + k * TREAD if k else max(0, out - .05), out + (k + 1) * TREAD, STONE)
+        block(wall, u0, u1, -.3, floor * (n - k) / (n + 1) if out else floor * (n - k) / n, out + k * TREAD if k else max(0, out - .05), out + (k + 1) * TREAD, tread)
     if rail and floor > .7:
         for u in (u0 + .06, u1 - .06):
             foot, top = wall.at(u, RAIL + floor / (n + 1), out + n * TREAD - .1), wall.at(u, floor + RAIL, out + .05)
@@ -175,7 +183,7 @@ def crown(gables, u0, u1, most=math.inf):
     return next((g for g in gables if g[0] < (u0 + u1) / 2 < g[1] and g[1] - g[0] < 1.5 * (u1 - u0) + .6 and g[2] < most), None)
 
 
-def porch(wall, p, parts, gables, paint, trim, roof, eaves, here, slope, flat):
+def porch(wall, p, parts, gables, paint, trim, roof, eaves, here, slope, flat, *, peaked=False, solid=False):
     """A roof over an entrance. With a door under it, it stands on posts on a floor as high as the door's sill. Without one it is an awning on the wall, and so it is on a shop: over a door at street level where the building's roof is `flat`, when it is as tall as cloth hangs or over glass that nearly reaches the ground."""
     u0, u1, v0, v1 = p["u0"], p["u1"], p["v0"], p["v1"]
     doors = [q for q in parts if q["kind"] in ("door", "entry") and u0 - .3 < (q["u0"] + q["u1"]) / 2 < u1 + .3 and v0 - q["v0"] >= 1.7]
@@ -200,7 +208,7 @@ def porch(wall, p, parts, gables, paint, trim, roof, eaves, here, slope, flat):
         wall.block(u0, u1, v0, min(max(v1, v0 + .15), v0 + .3), .7, trim)
         return
     above = any(q["kind"] == "balcony" and min(u1, q["u1"]) - max(u0, q["u0"]) > .5 * (u1 - u0) and q["v1"] > v0 for q in parts)
-    small = None if above else crown(gables, u0, u1, eaves + 1.5)  # over an upper floor, the gable is that floor's
+    small = None if above else crown(gables, u0, u1, math.inf if peaked else eaves + 1.5)  # over an upper floor, the gable is that floor's
     if small:
         gables.remove(small)
         rise = min(max(.5, small[2] - v0 - .2), .5 * (u1 - u0))
@@ -220,6 +228,12 @@ def porch(wall, p, parts, gables, paint, trim, roof, eaves, here, slope, flat):
     if rise:
         block(wall, u0, u1, v0, v0 + .2, 0, LANDING, trim)
         gable(wall, u0, u1, v0 + .2, rise, paint, roof, out=LANDING)
+        if peaked:
+            for end in (u0, u1):
+                a, b = sorted((end, (u0 + u1) / 2))
+                za, zb = (v0 + .2, v0 + .2 + rise) if end == u0 else (v0 + .2 + rise, v0 + .2)
+                wall.m.face([wall.at(u, z, LANDING + .16) for u, z in
+                             ((a, za - .18), (b, zb - .18), (b, zb), (a, za))], trim)
     elif v1 - v0 > .5:
         lean_to(wall, u0, u1, v0, v1, roof, trim)
     else:
@@ -233,12 +247,18 @@ def porch(wall, p, parts, gables, paint, trim, roof, eaves, here, slope, flat):
         if 0 < u - u0 - .1 < u1 - u0 - .3 and any(q["u0"] - .1 < u < q["u1"] + .1 for q in doors):
             continue  # not before the door
         wall.m.box(*wall.at(u, 0, LANDING - .1)[:2], .18, .18, low if low > .15 and not below else -.3, v0, trim)
+    if peaked:
+        for u, sign in ((u0 + .1, 1), (u1 - .1, -1)):
+            block(wall, u - .16, u + .16, v0 - .2, v0, LANDING - .28, LANDING + .08, trim)
+            wall.m.rod(wall.at(u, v0 - .64, LANDING - .1), wall.at(u + sign * .42, v0 - .09, LANDING - .1), .085, trim, 4)
     way = next((q for q in parts if q["kind"] == "steps" and min(u1, q["u1"]) - max(u0, q["u0"]) > -.3), None)
     if low > .7:
         # A rail along the floor's edge where the steps don't go up.
         s0, s1 = (way["u0"], way["u1"]) if way else (u0, u1)
         for a, b in ((u0 + .1, min(u1, s0)), (max(u0, s1), u1 - .1)):
             if b - a > .4:
+                if solid:
+                    block(wall, a, b, low, low + RAIL - .1, LANDING - .24, LANDING, paint)
                 wall.m.rod(wall.at(a, low + RAIL, LANDING - .1), wall.at(b, low + RAIL, LANDING - .1), .07, trim, 4)
 
 
@@ -289,6 +309,8 @@ def dress(m, b, t):
         a, c = wall.a, wall.a + wall.d * wall.long
     parts, said = openings.check(t)
     for p in parts:
+        if p["kind"] == "steps":
+            p["tread"] = (p["color"] or STONE).lstrip("#")
         p.update(u0=x(p["x0"]), u1=x(p["x1"]), v0=max(0, p["z0"] * grow), v1=max(0, p["z1"] * grow), color=(p["color"] or trim).lstrip("#"))
     if not hides and b.get("side") and b["side"].lstrip("#") != paint.lstrip("#"):  # the second front of a corner house, in a paint of its own
         parts.insert(0, dict(kind="brick", u0=0, u1=wall.long, v0=0, v1=t["tall"], color=paint.lstrip("#")))
@@ -316,7 +338,8 @@ def dress(m, b, t):
         if not roofed and eaves - p["v0"] >= 2 and (top := crown([g for g in wanted if g[1] - g[0] < .6 * wall.long], p["u0"], p["u1"])) and top[2] > eaves + .3:
             parts.append(dict(p, kind="porch", u0=max(0, min(p["u0"], top[0])), u1=min(wall.long, max(p["u1"], top[1])), v0=min(eaves - .2, p["v0"] + 3.9), v1=eaves))
     for p in of("porch"):
-        porch(wall, p, parts, wanted, paint, trim, roof, eaves, here, slope, t.get("roof") == "flat")
+        porch(wall, p, parts, wanted, paint, trim, roof, eaves, here, slope, t.get("roof") == "flat",
+              peaked=t.get("porchRoof") == "gable", solid=t.get("porchRail") == "solid")
     # Each gable: its ends, its height over the eaves as read and as drawn, and the wall that its windows lie on.
     gables = []
     for u0, u1, peak in wanted:
@@ -338,7 +361,12 @@ def dress(m, b, t):
                 peak, half = (g0 + g1) / 2, (g1 - g0) / 2
                 v1 = min(v1, eaves + rise * (1 - (max(abs(p["u0"] - peak), abs(p["u1"] - peak)) + .2) / half))  # not past the slanted edges
                 if v1 - v0 > .3:
-                    glass(plane, plane.at(p["u0"], 0, 0)[:2], plane.at(p["u1"], 0, 0)[:2], v0, v1, trim)
+                    # A circle stays round when a shallow roof compresses the attic.
+                    diameter = min(p["u1"] - p["u0"], v1 - eaves - .1)
+                    if t.get("attic") == "round" and diameter >= .6:
+                        round_window(plane, mid, v1 - diameter / 2, diameter / 2, trim)
+                    else:
+                        glass(plane, plane.at(p["u0"], 0, 0)[:2], plane.at(p["u1"], 0, 0)[:2], v0, v1, trim)
                 return
         lowered(p)
 
@@ -407,7 +435,7 @@ def dress(m, b, t):
                 out = 1.1
                 block(wall, max(0, min(u0, door["u0"] - .1)), min(wall.long, max(u1, door["u1"] + .1)), -.3, floor, 0, out, paint)
         if floor > .1:
-            steps(wall, max(0, u0), min(wall.long, u1), min(floor, 3.5), out, paint, trim)
+            steps(wall, max(0, u0), min(wall.long, u1), min(floor, 3.5), out, p["tread"], trim)
     return said
 
 
