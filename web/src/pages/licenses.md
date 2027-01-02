@@ -21,6 +21,7 @@ These are the credits and licenses for WhenBoat and Woodstock by WhenBoat, in th
 - **iPhone, iPad and Mac:** [Firebase](https://github.com/firebase/firebase-ios-sdk) (Apache License 2.0) and [nanopb](https://github.com/nanopb/nanopb) (zlib License). The Mac download from whenboat.com also has [Sparkle](https://github.com/sparkle-project/Sparkle/blob/2.x/LICENSE) (MIT License).
 - **Android:** the license texts are in the app, under **Settings → Open-source licenses**. Google Play libraries are under the [Android SDK License](https://developer.android.com/studio/terms.html) and the [Play Core SDK Terms](https://developer.android.com/guide/playcore/license).
 - **whenboat.app:** [MapLibre GL JS](https://github.com/maplibre/maplibre-gl-js/blob/main/LICENSE.txt) and [PMTiles](https://github.com/protomaps/PMTiles/blob/main/LICENSE) (BSD 3-Clause License), [Three.js](https://whenboat.app/three-license.txt) (MIT License), and [3D Tiles Renderer](https://github.com/NASA-AMMOS/3DTilesRendererJS/blob/master/LICENSE) (Apache License 2.0).
+- **The 3D map, on the web and in the apps:** shader code adapted from [OpenCities](https://whenboat.app/opencities-license.txt) (MIT License).
 - **whenboat.com:** see the [full list with license texts](https://whenboat.com/third-party-notices.txt).
 - **Fonts:** [Arimo](https://github.com/googlefonts/arimo) in the Android apps and [Noto Sans](https://github.com/notofonts/latin-greek-cyrillic) on the maps ([SIL Open Font License 1.1](https://openfontlicense.org/)).
 
