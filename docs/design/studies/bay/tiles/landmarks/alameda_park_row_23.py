@@ -12,9 +12,9 @@ TURN = 236.6
 SITE = [(-24.4, -20.9), (-24.3, 20.8), (24.4, 20.9), (24.1, -20.9)]
 MACHINES = [(18.1, 5.3, 1.4, 1.0, 8.1, 8.9), (18.2, 3.3, 1.1, 0.8, 8.1, 8.9), (8.0, 11.9, 2.8, 7.2, 8.1, 9.0), (2.2, 11.9, 3.3, 7.2, 8.1, 9.0), (10.3, -1.4, 0.8, 1.1, 8.1, 9.0), (10.4, -3.4, 1.1, 1.1, 8.1, 9.0), (16.0, -14.7, 1.1, 1.5, 8.1, 9.3), (-7.7, 12.0, 4.4, 7.2, 8.1, 9.0), (2.2, -8.4, 1.4, 1.5, 8.1, 9.8), (-13.9, 11.9, 2.9, 7.2, 8.1, 9.0), (5.3, -14.8, 0.8, 1.1, 8.1, 9.0), (-8.4, 1.2, 2.8, 5.4, 8.1, 9.0), (-11.2, 0.0, 0.8, 1.8, 8.1, 8.8), (-14.1, 1.3, 3.1, 5.4, 8.1, 9.1), (-15.2, 5.6, 1.1, 1.0, 8.1, 8.8), (-19.8, 11.3, 1.5, 3.2, 8.1, 9.7), (-19.7, -4.2, 1.1, 1.4, 8.1, 9.8), (-16.5, -12.4, 1.4, 2.1, 8.1, 9.2)]
 
-BRICK, SHADE, FILL, COPING = "a5675a", "875248", "955b50", "7f4b40"
-ROOF, CREAM, VENT, BARS, GLASS = "b5b5b5", "efe3c8", "a9aca0", "8fa79b", "19394e"
-GREEN, WHITE, DOOR = "2f6b4e", "e8e3d6", "6f4a42"
+BRICK, SHADE, FILL, COPING = "95564b", "693e35", "955b50", "7f4b40"
+ROOF, CREAM, VENT, BARS, GLASS = "b5b5b5", "efe3c8", "a9aca0", "99866c", "19394e"
+GREEN, WHITE, DOOR = "3a634e", "e8e3d6", "6f4a42"
 
 W, E, S, N = -22.9, 22.8, -19.4, 19.3
 TOP, FLAT, EDGE = 8.9, 8.15, 6.4  # the parapet on the streets, the roof, and its low edge at the right and the back
@@ -47,7 +47,7 @@ def opening(m, w, x0, x1, c, base):
 
 def filling(w, c, kind, base):
     """What stands in the arch: glass with its bars, or brick with a gate or a barred window."""
-    glass, bars = .18 - DEEP, .35 - DEEP
+    glass, bars = .18 - DEEP, .18
     if kind in ("window", "door"):
         w.flat(c - R, c + R, base, SPRING + R, GLASS, out=glass, arch=R)
         for u in (-1, 0, 1):
@@ -90,6 +90,8 @@ def street(m, w, centers, bays, plain):
             disc(m, w, c, 6.77, .54, .15, CREAM, 14)
             disc(m, w, c, 6.77, .32, .3, VENT, 10)
         if awning:
+            if not plain:
+                w.flat(c - R - .1, c + R + .1, 2.58, 2.81, awning, out=1.1)
             w.tiles({"out": 1.1, "color": awning}, c - R - .1, c + R + .1, 2.8, 3.75, plain)
     if plain:
         return

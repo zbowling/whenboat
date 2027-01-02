@@ -61,6 +61,7 @@ Then pack the tiles for the apps ([how](../../../../domain/content-packs.md#chan
 | [`review/squares.py`](review/squares.md) | Pictures of whole squares beside the aerial photo, to look for mistakes |
 | [`homefronts.py`](homefronts.py) | The real fronts of the homes in [`seen/homes.json`](photos/README.md#onto-the-map) |
 | [`openings.py`](openings.py) | Checks the doors, garage doors and steps of such a front against each other |
+| [`daylight.py`](daylight.py) | Bakes shade into the near models of drawn home fronts and [these landmarks](seen/shaded.txt). Samples 16 directions over each model. Glass keeps the window colors in [look.json](../../../../../web/brand/bay/look.json) so it lights up at night |
 | [`dress.py`](dress.py) | Draws such a front: windows, bays, porches, entrances, steps and small gables |
 | `highways.py` | Raised roads, on the deck heights of the scan |
 | `bridge.py` | The Bay Bridge |
@@ -234,6 +235,7 @@ the new tile, run `city.mjs` again, and then:
 
 ```bash
 python3 facades.py keep OLD al-12--19   # each wall with the place and color it had keeps its entry
+python3 facades.py keep OLD --repainted al-13--19   # where paint changed, keep walls with identical corners
 ```
 
 Run `city.mjs` once more to pack it. Walls with a paint of their own, as on landmarks and the homes of `seen/homes.json`, have their windows in the model and get none from the shader. In a square without `close` models a home of `seen/homes.json` has only its front in the model, so `keep` leaves its other walls the windows that they had.

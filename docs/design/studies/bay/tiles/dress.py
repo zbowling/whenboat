@@ -96,7 +96,12 @@ def bay(wall, u0, u1, v0, v1, windows, paint, trim):
     ring = lambda v: [wall.at(u, v, o) for u, o in foot]
     for i in range(3):
         wall.m.face([ring(v0)[i], ring(v0)[i + 1], ring(v1)[i + 1], ring(v1)[i]], paint)
-    wall.m.face(ring(v1), trim)
+    # Wrap the projecting cornice around both sloping sides of a bay.
+    cap = lambda v: [wall.at(u + (-.12 if i < 2 else .12), v, o + (.16 if o else 0)) for i, (u, o) in enumerate(foot)]
+    lower, upper = cap(v1 - .18), cap(v1)
+    for i in range(3):
+        wall.m.face([lower[i], lower[i + 1], upper[i + 1], upper[i]], trim)
+    wall.m.face(upper, trim)
     if v0 > .1:
         wall.m.face(ring(v0)[::-1], trim)
     # Each face: where it starts and ends along the wall, and its ground plan.
@@ -246,7 +251,10 @@ def porch(wall, p, parts, gables, paint, trim, roof, eaves, here, slope, flat, *
     for u in np.linspace(u0 + .1, u1 - .1, count):
         if 0 < u - u0 - .1 < u1 - u0 - .3 and any(q["u0"] - .1 < u < q["u1"] + .1 for q in doors):
             continue  # not before the door
-        wall.m.box(*wall.at(u, 0, LANDING - .1)[:2], .18, .18, low if low > .15 and not below else -.3, v0, trim)
+        base = low if low > .15 and not below else -.3
+        block(wall, u - .1, u + .1, base, v0, LANDING - .2, LANDING, trim)
+        if v0 - low > 1.5:
+            block(wall, u - .16, u + .16, low, low + .3, LANDING - .26, LANDING + .06, trim)
     if peaked:
         for u, sign in ((u0 + .1, 1), (u1 - .1, -1)):
             block(wall, u - .16, u + .16, v0 - .2, v0, LANDING - .28, LANDING + .08, trim)

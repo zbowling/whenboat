@@ -5,7 +5,7 @@ photos/homes.py writes the file (photos/README.md)."""
 import json, math, os
 from pathlib import Path
 import numpy as np, shapely as sh
-import dress, frame as f, fronts
+import daylight, dress, frame as f, fronts
 
 FILE = Path(__file__).resolve().parent / "seen/homes.json"
 NEAR, TURN = 3., 12  # a wall fits within this many metres and degrees
@@ -123,7 +123,9 @@ def mark(found, box, homes=None):
 def draw(m, b):
     """What was seen on a building, over the walls that buildings.py drew."""
     for t in b.get("seen", []):
+        first = len(m.p)
         dress.dress(m, b, t)
+        daylight.shade(m, first)
 
 
 def others(b, kind, over, facing):
