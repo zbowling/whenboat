@@ -84,7 +84,7 @@ All are functions in `models.py`. `table()` near the end calls them.
 |---|---|
 | `san_francisco` | Salesforce Tower, Transamerica Pyramid |
 | `coit_tower`, `ferry_building` | One each |
-| `ballpark` | Oracle Park, Chase Center |
+| `ballpark` | Oracle Park's docks. The park and Chase Center, which the tiles replace |
 | `oakland_venues` | Oakland Arena, the Coliseum |
 | `east_bay` | Tribune Tower; Alameda's terminals; Alameda Point with USS Hornet |
 | `larkspur` | Larkspur's ferry terminal |
@@ -296,7 +296,6 @@ Sizes are the real ones, from OpenStreetMap, read on 2026-12-26, unless marked.
 | Palace of Fine Arts, rotunda | 68 × 58 m | 48 m | To scale. The colonnade is only two short pieces |
 | Painted Ladies | 16 × 7 m each | 12 m | To scale |
 | Conservatory of Flowers | 75 × 36 m | 15 m | To scale |
-| Chase Center | 155 m | 38 m | To scale |
 | Oakland Arena | 131 m | 38 m | To scale |
 | The water shuttle's two docks | Floats 60 m and 28.5 m long (from aerial photographs) | Low | Floats, gangways, tugs and boats on the docks' 1.35 scale; the wharf, park, hotel and other buildings to scale |
 | Seaplane Lagoon, Harbor Bay and Main Street | Floats 41 × 13 m, 31 × 10 m and 34 × 9.5 m | Low | Floats, ramps and boats on the docks' 1.35 scale; the shelters, parking lots and buildings to scale |
@@ -306,8 +305,8 @@ Sizes are the real ones, from OpenStreetMap, read on 2026-12-26, unless marked.
 | Sutro Tower | About 46 m (estimate) | 298 m (estimate) | Needs a source for its size |
 | Airport control towers | About 20 m (estimate) | Not measured | Need a source for their size |
 
-Oracle Park, the Coliseum and the Oakland Temple are close
-to their mapped width. Bridges and container cranes are larger than
+The Coliseum and the Oakland Temple are close to their mapped width. Oracle Park and Chase Center are
+drawn in [the tiles](../design/studies/bay/tiles/README.md). Bridges and container cranes are larger than
 scale on purpose. Most of downtown is plain mapped blocks: 555 California, 181
 Fremont and the Millennium Tower are good next models.
 

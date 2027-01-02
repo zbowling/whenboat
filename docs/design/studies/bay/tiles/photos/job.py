@@ -26,7 +26,7 @@ EYE = 2.2  # metres from the street to a camera on a car's roof, or a little ove
 STEP = .1  # metres that the apps' models are rounded to (web/brand/bay/city.mjs)
 THIN = .145  # metres between two layers of paint on a wall, at the least
 W, H = 700, 525
-KIT = {"Model", "Wall", "GLASS", "LAYER"}  # what a drawing may take from kit.py, and besides that only math
+KIT = {"Model", "Wall", "GLASS", "LAYER", "LETTERS"}  # what a drawing may take from kit.py, and besides that only math
 # Python's own names that a drawing may use, and what may stand after a dot: kit.py's shapes, math, and the ways of lists, sets, tables and texts.
 # What isn't here is refused, since a name that leads to files can be reached in more ways than a list of bad ones would hold.
 NAMES = set("abs all any bool dict divmod enumerate filter float frozenset int iter len list map max min next pow range reversed round set slice sorted str sum tuple zip".split())
