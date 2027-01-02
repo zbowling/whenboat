@@ -425,6 +425,9 @@ shipped alongside.
 
 ### Changed
 
+- Zoom in on Webster Street in Alameda to see the storefronts of 38 buildings
+  between Central and Lincoln avenues.
+
 - `Leaving from` and `Arrive by` show their places as one group with radio
   marks, and `Where you are now` is called `Current location`. Minutes you set
   yourself read `12 min to the ferry` and `Set manually`, in place of `Your own

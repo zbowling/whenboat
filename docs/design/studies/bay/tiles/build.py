@@ -6,6 +6,7 @@ from rasterio.features import rasterize, shapes
 from rasterio.transform import Affine
 from scipy import ndimage as nd
 from shapely import affinity, wkt
+import webster
 import airfield, airport, buildings, close, containers, corners, cranes, crossings, frame as f, ground, homefronts, landmarks, maps, simple, streets, yerba
 from highways import Highways, number, raised
 from shapes import CROWN, Mesh, blob, glb, paint
@@ -1036,6 +1037,9 @@ def tile(world, high, cache, out, area, i, j):
     lanes_ = sh.union_all([w["area"].buffer(12) for w in high.ways if w["area"].intersects(wide)])
     boxes = [q for q in containers.stacks(grid, world.port.intersection(land).difference(paved).difference(lanes_).difference(high.raised(wide, 24)), built) if square.contains(q[0].centroid)]
     for b in found:
+        if webster.draw(near_, b):
+            b["shopfront"] = True
+            continue
         buildings.draw(near_, b)
         homefronts.draw(near_, b)
     def stack(m):

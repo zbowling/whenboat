@@ -4,6 +4,11 @@ San Francisco, the Peninsula from Daly City to San Bruno, Treasure Island, Yerba
 to I-580, Emeryville and Berkeley to Richmond and San Pablo, Marin from Sausalito to Larkspur, Angel Island, Alcatraz and the small islands, Vallejo and Mare Island on the web's 3D map are built from public data, as tiles 720 m on a side. Each has a far model, with every building by itself on simpler ground, and a near one with every
 roof, street and tree. Four close models, a quarter tile each, add what shows from the street. The apps come with the blocks, the far tiles and the near ones beside the ferry docks, and download the other near ones by view.
 
+[Webster Street](webster/) in Alameda has four blocks of shops drawn from street photos.
+Each drawing faces the sidewalk. The near model fits it to the building outline and uses the
+aerial roof color. The seed and center must both match, or the ordinary building stays.
+Run `python3 webster_test.py` here to check the drawings without the scans.
+
 ## Where the shapes come from
 
 | Part | Source |
