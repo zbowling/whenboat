@@ -201,8 +201,10 @@ def under_trees(outline, h, mask, at, grid, told):
 
 def whole(b):
     """A hangar has one roof, but the scan sees little of a dark one, and has a court there."""
+    if b["kind"] != "flat":
+        return b
     tops = [(q.area, top) for q, _, top, *_ in b["parts"]]
-    if b["kind"] != "flat" or sum(a for a, top in tops if top < .75 * b["top"]) < .1 * b["outline"].area:
+    if sum(a for a, top in tops if top < .75 * b["top"]) < .1 * b["outline"].area:
         return b
     _, top = max(tops)
     color = max(b["parts"], key=lambda p: p[0].area)[3]

@@ -80,14 +80,17 @@ float clouds(vec2 p) {
   vec2 q = turned * p, r = turned * q;
   return 0.55 * noise(q * 0.5) + 0.29 * noise(r * 0.5 + 7.3) + 0.16 * noise(turned * r * 0.5 + 19.1);
 }
-/** How much of the map the mist hides, from 0 to all of it at the table's edge. In the east it is a narrow band, so that
-Oakland's hills stand clear of it, and around San Leandro it starts farther out, where the tiles reach past the table. */
+/** How much of the map the mist hides, from 0 to all of it at the table's edge. In the east and beside Marin it is a
+narrow band, so that the hills stand clear of it. Around San Leandro and beside Marin it starts farther out, where the map
+reaches past the table. */
 float cover(vec2 at) {
   float east = mix(0.575, 0.615, smoothstep(0.42, 0.54, at.y));
-  vec2 q = abs(at - vec2(0.5 * east - 0.28, 0.0175)) - vec2(0.5 * east + 0.28, 0.8775) + 0.1;
+  float north = 1.0 - smoothstep(-0.16, 0.06, at.y);
+  float west = mix(0.56, 0.77, north);
+  vec2 q = abs(at - vec2(0.5 * (east - west), 0.0175)) - vec2(0.5 * (east + west), 0.8775) + 0.1;
   float inside = 0.1 - length(max(q, 0.0)) - min(max(q.x, q.y), 0.0);
   if (inside > 0.2) return 0.0;
-  float wide = mix(1.0, 0.45, smoothstep(0.3, 0.45, at.x));
+  float wide = mix(1.0, 0.45, smoothstep(0.3, 0.45, at.x) + 0.6 * north * smoothstep(0.35, 0.5, -at.x));
   return 1.0 - smoothstep(0.1, 1.0, inside / (wide * (0.04 + 0.16 * clouds(at * 13.0))));
 }
 /** How thick the cloud layer is over a place, from 0 to 1. */
