@@ -11,8 +11,10 @@
 //   node web/brand/bay/city.mjs     needs web's packages; make assets copies what it writes
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { availableParallelism } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { isMainThread, parentPort, Worker } from "node:worker_threads";
 import { crc32, deflateRawSync, inflateRawSync } from "node:zlib";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { isRamp, toReal } from "../../src/lib/client/bay-bridge.ts";
@@ -234,15 +236,15 @@ function bundle(name, meshes, folder = out) {
 
 const round = (v) => Number(v.toFixed(5));
 
-/** Writes every block's file, and lists them for the pack's index. */
-function writeBlocks(table, docks) {
+/** What writes a block's files and describes it for the pack's index. */
+function blockWriter(table, docks) {
   const spots = docks.map(({ lat, lon }) => [(lon + 122.35) * 2.44, -(lat - 37.89) * 3.09]);
   const nearDock = ([x, z]) =>
     spots.some(
       ([u, v]) =>
         Math.hypot(Math.max(0, Math.abs(u - x) - HALF), Math.max(0, Math.abs(v - z) - HALF)) * METRES < DOCKSIDE,
     );
-  return table.blocks.map(({ name, at, tiles: members }) => {
+  return ({ name, at, tiles: members }) => {
     const own = pack(flat(name), at, STEP.block);
     const meshes = [own];
     const [finer, walls] = [[], []];
@@ -270,7 +272,27 @@ function writeBlocks(table, docks) {
     const files = [finer, walls].filter((parts) => parts.length).map((parts, n) => bundle(`${name}.${n}`, parts, detail));
     const more = files.length ? { detail: files } : {};
     return { file: name, triangles: own.triangles, ...more, tiles: entries };
-  });
+  };
+}
+
+/** Writes every block's files, several at a time, the largest first, and lists them for the pack's index. */
+function writeBlocks(table) {
+  const list = [];
+  const order = [...table.blocks.keys()].toSorted((a, b) => table.blocks[b].tiles.length - table.blocks[a].tiles.length);
+  const work = () =>
+    new Promise((done, failed) => {
+      const worker = new Worker(fileURLToPath(import.meta.url));
+      const next = () => worker.postMessage(order.shift() ?? null);
+      worker.on("message", ({ number, entry, old }) => {
+        list[number] = entry;
+        stale.push(...old);
+        next();
+      });
+      worker.on("error", failed);
+      worker.on("exit", done);
+      next();
+    });
+  return Promise.all(Array.from({ length: Math.min(availableParallelism(), 8) }, work)).then(() => list);
 }
 
 /** The tile that stands in for each of the land's triangles (docs/design/studies/bay/tiles/split.py). */
@@ -377,6 +399,16 @@ function sortLamps(kinds) {
 await MeshoptDecoder.ready;
 const table = json(join(tiles, "tiles.json"));
 const { docks, places } = json(join(here, "tables.json"));
+if (!isMainThread) {
+  const write = blockWriter(table, [...docks, ...places]);
+  parentPort.on("message", (number) => {
+    if (number === null) return parentPort.close();
+    const entry = write(table.blocks[number]);
+    parentPort.postMessage({ number, entry, old: stale.splice(0) });
+  });
+} else await main();
+
+async function main() {
 for (const folder of [out, detail]) {
   rmSync(folder, { recursive: true, force: true });
   mkdirSync(folder);
@@ -386,11 +418,12 @@ bundle(
   "bridge",
   BRIDGE.map((share) => pack(flat("bridge", share), [0, 0], STEP.land)),
 );
-const blocks = writeBlocks(table, [...docks, ...places]);
+const blocks = await writeBlocks(table);
 const lit = sortLamps(json(join(here, "lamps.json")));
 const lines = (list) => `[\n${list.map((v) => JSON.stringify(v)).join(",\n")}\n]`;
 writeFileSync(
   join(out, "city.json"),
   `{\n"land": ${lines(land)},\n"bridge": ${JSON.stringify(BRIDGE)},\n"blocks": ${lines(blocks)},\n"lit": ${JSON.stringify(lit)}\n}\n`,
 );
-if (stale.length) console.warn(`Plain walls until facades.py has read these again: ${stale.join(" ")}`);
+if (stale.length) console.warn(`Plain walls until facades.py has read these again: ${stale.toSorted().join(" ")}`);
+}

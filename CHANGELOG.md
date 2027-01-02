@@ -94,6 +94,9 @@ shipped alongside.
 - The web's 3D map has the homes built since 2021 at Alameda Landing, with
   the promenade beside Bohol Circle, and newer buildings in Oakland and at
   Harbor Bay. Small homes under tall trees keep their own height.
+- The web's 3D map has the rest of San Francisco: the Richmond, the Sunset,
+  Golden Gate Park, Ocean Beach, Lake Merced and Sutro Tower. South of it are
+  Daly City, Colma, Brisbane, South San Francisco and the north of San Bruno.
 - On the web's 3D map, San Francisco from the Presidio and the
   Golden Gate Bridge to the Castro, the Mission, Bayview and Candlestick
   Point, Treasure Island, Yerba
