@@ -79,6 +79,8 @@ shipped alongside.
   over garages, shops with awnings, brick warehouses and glass offices. Walls
   show their siding, shingles or brick, and windows light up after dark. On the
   web board, iPhone, iPad, Mac and Android.
+- On the 3D map in Alameda, bay windows have projecting trim and porch roofs
+  and shop awnings cast shade.
 - On a few blocks in Alameda, the 3D map's homes have their real colors,
   windows, doors, bays, porches and steps. On the web board, iPhone, iPad, Mac
   and Android.

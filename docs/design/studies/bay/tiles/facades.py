@@ -8,8 +8,9 @@ models themselves stay as they are. Run it again after a tile's near model chang
     python3 facades.py learn LOTS WORK              learn the styles from the surveyed lots
     python3 facades.py write LOTS WORK [tile ...]   write the files
 
-    python3 facades.py keep  OLD tile ...           after a change to a few buildings: take every other wall's facts over
+    python3 facades.py keep  OLD [--repainted] tile ...           after a change to a few buildings: take every other wall's facts over
 
+Use --repainted when a rebuild changes wall paint. It carries the wall style over only when all three corners still match.
 OLD is a copy of web/brand/bay as it was before the change, with its city, detail and tiles folders. LOTS has the lots that lots.py saved, and WORK is a scratch folder.
 """
 import json
@@ -384,7 +385,7 @@ def packed(number, r, crc):
     return squeeze.compress(body) + squeeze.flush()
 
 
-def keep(old, names):
+def keep(old, names, repainted=False):
     """A triangle that is where it was, in the color that it had, keeps its wall. Repainted homes, as in seen/homes.json, get none from the shader where close.py made finer models: those have windows on every wall, and two sets would overlap. Elsewhere only their fronts do, so their other walls keep what they had."""
     import homefronts
     seen = homefronts.shown()
@@ -401,6 +402,8 @@ def keep(old, names):
             sys.exit(f"{name}: OLD has no fronts for its own model")
         # By nearness: a square whose bounds changed has all of its corners rounded anew, by up to a few centimetres.
         about = lambda p, faces: np.concatenate([p[faces].mean(1), np.sort(np.linalg.norm(p[faces] - p[faces][:, [1, 2, 0]], axis=2), 1)], 1)
+        if repainted:
+            previous = p[faces]
         tree, had = cKDTree(about(p, faces)), colors[faces[:, 0]]
         p, _, colors, faces, mark = unpack(file, part)
         far, of = tree.query(about(p, faces), distance_upper_bound=.15)
@@ -409,6 +412,13 @@ def keep(old, names):
         same = abs(np.append(had, had[:1], 0)[of] - here).max(1) < .01
         if not any((BAY / "tiles").glob(f"{name}.close*.glb")):
             same |= (abs(here[:, None] - paints[None]).max(2) < .01).any(1)
+        if repainted:
+            # A shared centroid and edge lengths alone can also match a reflected triangle.
+            rows_ = np.flatnonzero((kept > 0) & ~same)
+            before = previous[of[rows_]]
+            after = p[faces[rows_]]
+            equal = (before[:, :, None] == after[:, None, :]).all(axis=3)
+            same[rows_] = equal.any(axis=2).all(axis=1)
         kept[~same] = 0
         middle = p[faces].mean(1)
         kept[sh.contains_xy(seen, middle[:, 0], -middle[:, 2])] = 0
@@ -478,7 +488,8 @@ def learn():
 if __name__ == "__main__":
     mode, lots, work, *names = sys.argv[1:]
     if mode == "keep":
-        keep(lots, [work, *names])
+        repainted = work == "--repainted"
+        keep(lots, names if repainted else [work, *names], repainted)
         sys.exit()
     if mode == "learn":
         load((lots, work))

@@ -8,7 +8,7 @@ import numpy as np
 
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE.parent), str(HERE.parent / "review"), str(HERE)]
-import dress, frame as f, openings
+import daylight, dress, frame as f, openings
 from landmarks import kit
 from shapes import Mesh
 
@@ -41,7 +41,36 @@ def drawn(**told):
     return [s[0] for s in said], np.concatenate(m.p).reshape(-1, 3)
 
 
+def check_daylight():
+    mesh = Mesh()
+    model = kit.Model(mesh, 0, 0, 0, 0)
+    model.panel((0, 0), (2, 0), 0, 2, "ffffff")
+    model.panel((0, 0), (2, 0), 0, 2, kit.GLASS)
+    model.panel((0, 0), (2, 0), 0, 2, "fffcf0")
+    # A ledge over a smaller square cuts off part of the sky.
+    model.face([(-1, -1, 0), (1, -1, 0), (1, 1, 0), (-1, 1, 0)], "ffffff")
+    model.face([(-4, -4, 1), (4, -4, 1), (4, 4, 1), (-4, 4, 1)], "ffffff")
+    before = np.concatenate(mesh.p)
+    daylight.shade(mesh, 1)
+    assert np.array_equal(before, np.concatenate(mesh.p))
+    assert (mesh.c[0] == 1).all()
+    assert set(map(tuple, mesh.c[1])) == {daylight.GLASS, daylight.SKY} <= daylight.LIT
+    assert (mesh.c[2] == paint("fffcf0")).all()
+    assert mesh.c[3].mean() < mesh.c[4].mean()
+    assert np.isfinite(np.concatenate(mesh.c)).all()
+
+    # The parapet along one edge must not leave a diagonal across the flat roof.
+    roof = Mesh()
+    model = kit.Model(roof, 0, 0, 0, 0)
+    model.face([(0, 0, 4), (9, 0, 4), (9, 6, 4)], "dddddd")
+    model.face([(0, 0, 4), (9, 6, 4), (0, 6, 4)], "dddddd")
+    model.panel((0, 0), (9, 0), 4, 5, "eeeeee")
+    daylight.shade(roof, 0)
+    assert np.ptp(np.concatenate(roof.c[:2]), axis=0).max() < 1e-8
+
+
 def check():
+    check_daylight()
     got = {k: kinds(openings.check(c)[0]) for k, c in CASES.items()}
     for (home, by), n in got.items():
         entrances = n["door"] + n["entry"]

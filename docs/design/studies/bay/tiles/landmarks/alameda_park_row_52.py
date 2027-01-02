@@ -11,9 +11,9 @@ SITE = [(-11.2, -15.1), (-11.3, 16.4), (11.3, 16.5), (11.3, -16.6)]
 OUTLINE = [(-9.7, -13.7), (9.8, -15.0), (9.8, 15.0), (-9.8, 14.9)]
 SLANT = (-.067, -14.35, 14.95)
 
-BRICK, DARK, ROUGH, CAP, SALMON = "a05347", "82403a", "a06853", "ad716c", "b2634f"
-TAN, TRIM, BROWN, RED, SLATE, FLAT = "aea187", "d9d3c5", "8d6f50", "97483b", "414449", "d4d4ca"
-GLASS, SHOP, BLIND, IRON, AWNING, NAVY = "19455e", "19394e", "a59e8a", "4a4a49", "a93c46", "2f3d5a"
+BRICK, DARK, ROUGH, CAP, SALMON = "91463e", "6d3834", "a06853", "ad716c", "b2634f"
+TAN, TRIM, BROWN, RED, SLATE, FLAT = "aea187", "d9d3c5", "654732", "97483b", "384149", "d4d4ca"
+GLASS, SHOP, BLIND, IRON, AWNING, NAVY = "19455e", "19394e", "a59e8a", "4a4a49", "b63240", "2f3d5a"
 
 W, E, S, N = -9.65, 9.8, -14.35, 14.95
 BELT, EAVES, TOP = 5.3, 12.1, 14.2

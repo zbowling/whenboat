@@ -1,7 +1,9 @@
 """Buildings drawn by hand in the tiles, one file each. README.md beside this file says how."""
 import importlib, os, pkgutil
+from pathlib import Path
 import numpy as np, shapely as sh
 from shapely import affinity
+import daylight
 import frame as f
 from landmarks.kit import Model
 
@@ -32,12 +34,18 @@ class Landmark:
         foot = float(np.min(height(*ring.T)))
         drape = height if getattr(self.code, "DRAPE", False) else None
         model = Model(mesh, self.x, self.y, foot, self.turn, drape, getattr(self.code, "SLANT", None))
+        first = len(mesh.p)
         self.code.draw(model, plain)
+        if not plain and self.name in SHADED:
+            daylight.shade(mesh, first)
         if not plain:
             # Machines were measured where they stand, so nothing slants them again.
             straight = Model(mesh, self.x, self.y, foot, self.turn, drape)
             for spot in getattr(self.code, "MACHINES", ()):
                 straight.machine(*spot)
+
+
+SHADED = set((Path(__file__).parent.parent / "seen/shaded.txt").read_text().split())
 
 
 only = None  # the names to load, or all of them
