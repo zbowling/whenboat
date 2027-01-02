@@ -82,6 +82,7 @@
     {"name": "No tower behind the crane at Oakland's Inner Harbor", "at": [-122.31389, 37.79628], "across": 7, "bare": 20},
     {"name": "A crane at Pier 80", "at": [-122.38049, 37.74848], "across": 45, "by": "tiles", "count": 190, "top": [109, 135]},
     {"name": "Sutro Tower, on its hill", "landmark": "sutro_tower", "at": [-122.45282, 37.75523], "across": 32, "by": "tiles", "count": 300, "top": [705, 862]},
+    {"name": "The Oakland Temple, on its hill", "landmark": "oakland_temple", "at": [-122.19909, 37.80782], "across": 30, "by": "tiles", "count": 300, "top": [380, 398]},
     {"name": "Coit Tower", "at": [-122.40582, 37.80239], "across": 25, "by": "tiles", "count": 100, "top": [200, 245]},
     {"name": "Alcatraz's cell house", "at": [-122.423, 37.8267], "across": 50, "by": "tiles", "count": 200, "top": [60, 90]},
     {"name": "The Coast Guard's cutters", "at": [-122.25, 37.7815], "across": 150, "by": "map", "count": 240, "top": [58, 72]},

@@ -97,6 +97,9 @@ shipped alongside.
 - The web's 3D map has the rest of San Francisco: the Richmond, the Sunset,
   Golden Gate Park, Ocean Beach, Lake Merced and Sutro Tower. South of it are
   Daly City, Colma, Brisbane, South San Francisco and the north of San Bruno.
+- The web's 3D map has all of Oakland up to the ridge, with Montclair, the
+  Oakland Temple, the zoo and Mills College, and San Leandro east to I-580.
+  North of Berkeley it has all of Richmond and San Pablo.
 - On the web's 3D map, San Francisco from the Presidio and the
   Golden Gate Bridge to the Castro, the Mission, Bayview and Candlestick
   Point, Treasure Island, Yerba
