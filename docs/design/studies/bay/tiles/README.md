@@ -1,7 +1,7 @@
 # The Bay from laser scans
 
 San Francisco, the Peninsula from Daly City to San Bruno, Treasure Island, Yerba Buena, Alameda, Oakland from its port to the ridge, its airport, San Leandro
-to I-580, Emeryville and Berkeley to Richmond and San Pablo, Marin from Sausalito to Larkspur, Angel Island, Alcatraz and the small islands, Vallejo and Mare Island on the web's 3D map are built from public data, as tiles 720 m on a side. Each has a far model, with every building by itself on simpler ground, and a near one with every
+to I-580, Emeryville and Berkeley to Richmond and San Pablo, Marin from Sausalito and Mill Valley to Fairfax and San Rafael, Angel Island, Alcatraz and the small islands, Vallejo and Mare Island on the web's 3D map are built from public data, as tiles 720 m on a side. Each has a far model, with every building by itself on simpler ground, and a near one with every
 roof, street and tree. Four close models, a quarter tile each, add what shows from the street. The apps come with the blocks, the far tiles and the near ones beside the ferry docks, and download the other near ones by view.
 
 ## Where the shapes come from
@@ -98,7 +98,7 @@ Where a highway runs along the end of an area, the tiles draw all of its lanes, 
 (`beyond` in `build.py`). There, and beside bridges over water, `split.py` also takes away the roads of `bay.glb`, which are up to 50 m wider.
 
 Some areas end at an outline drawn in degrees (`INSIDE`, `EAST`, `NORTH` and `VALLEJO` in `frame.py`) along highways and parks. The Peninsula's follows I-380, I-280 and Highway 1 to the ocean. The ocean's beaches are OpenStreetMap's (`SANDS`). The East Bay's follows Atlas Road,
-Richmond Parkway and I-80 past San Pablo, the ridge past Oakland's hills to Lake Chabot, then I-580, I-238 and I-880. Marin's follows Highway 101 and I-580, and Vallejo's I-80 and Highway 37. Richmond's
+Richmond Parkway and I-80 past San Pablo, the ridge past Oakland's hills to Lake Chabot, then I-580, I-238 and I-880. Marin's follows the parks around Mill Valley, Kentfield and Fairfax, then Lucas Valley Road and Smith Ranch Road, and Vallejo's I-80 and Highway 37. Richmond's
 and Marin's scans are from 2018, and Richmond's is thinner than the others.
 
 In a place in `KEEP`, the ground is still `bay.glb`'s, and `tint` in `build.py` lays the streets, lots, parks and colors of the land around over it.

@@ -102,7 +102,9 @@ shipped alongside.
   Daly City, Colma, Brisbane, South San Francisco and the north of San Bruno.
 - The web's 3D map has all of Oakland up to the ridge, with Montclair, the
   Oakland Temple, the zoo and Mills College, and San Leandro east to I-580.
-  North of Berkeley it has all of Richmond and San Pablo.
+  North of Berkeley it has all of Richmond and San Pablo. In Marin it has Mill
+  Valley, Corte Madera, San Anselmo, Fairfax and San Rafael with the Marin Civic
+  Center, up to Lucas Valley Road. Mount Tamalpais stands whole.
 - On the web's 3D map, San Francisco from the Presidio and the
   Golden Gate Bridge to the Castro, the Mission, Bayview and Candlestick
   Point, Treasure Island, Yerba

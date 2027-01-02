@@ -1,6 +1,6 @@
 {
   "format": 2,
-  "revision": 42,
+  "revision": 43,
   "land": "bay",
   "layers": { "blocks": 3, "buildings": 5, "trees": 8 },
   "boats": {

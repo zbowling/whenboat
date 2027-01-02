@@ -551,6 +551,11 @@ model without fetching elevation or building tiles.
 On the web, San Francisco, Alameda and Oakland are [tiles made from laser scans](tiles/README.md). After any
 change to `bay.glb` or its `revision`, run `tiles/split.py` again.
 
+[`west.py`](west.py) adds Mount Tamalpais and the hills west of Fairfax to
+`bay.glb`, past the edge of `coast.py`'s ground, from the USGS 3D Elevation
+Program. Run it once on a new `bay.glb`, before the tiles: their edges meet the
+ground it draws.
+
 ## Waterfront views
 
 [Oakland and Alameda](oakland.png) · [Treasure Island](treasure-island.png) ·
