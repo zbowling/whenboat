@@ -28,6 +28,8 @@ const HILLS = [
   [-0.36, -0.2, -0.3, -0.16],
   [-0.42, 0.02, -0.4, 0.04],
   [-0.42, -0.18, -0.4, -0.16],
+  // Point Pinole's bluff.
+  [-0.04, -0.34, -0.02, -0.32],
   // Mare Island's marsh and the river, up to Highway 37, and its ferry dock.
   [0.08, -0.72, 0.14, -0.66],
   [0.2, -0.76, 0.22, -0.74],

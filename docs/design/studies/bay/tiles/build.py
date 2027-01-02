@@ -333,8 +333,9 @@ def beyond(elements, box, spec):
     over = [(q, t) for q, t in ways if t.get("bridge", "no") != "no" and q.length < 400 and q.intersects(out) and not out.contains(q)
             and (raised(t) or t["highway"] in OVER) and q.intersects(box)]
     more = [q.buffer(number(t.get("lanes"), 2) * 1.9 + 5, cap_style="flat") for q, t in over]
-    ends = sh.multipoints([p for q, _ in over for p in (q.coords[0], q.coords[-1]) if out.contains(sh.Point(p))])
-    if not ends.is_empty:
+    ends = [p for q, _ in over for p in (q.coords[0], q.coords[-1]) if out.contains(sh.Point(p))]
+    if ends:
+        ends = sh.multipoints(ends)
         near = ends.buffer(ON)
         sh.prepare(near)
         more += [solid(q.intersection(near).buffer(number(t.get("lanes"), 2) * 1.9 + 5, cap_style="flat")) for q, t in ways
@@ -378,7 +379,12 @@ class Area:
         land = sh.union_all([land, *(q for q in sh.get_parts(marsh) if q.distance(land) < 100)])
 
         def low(q):
-            return scans is None or np.median(scans.ground(*np.array(sh.segmentize(q.exterior, 20).coords).T)) < 5
+            if scans is None:
+                return True
+            # Of a lake on the area's edge, the scans know only a part of the shore.
+            around = scans.pick(*np.array(sh.segmentize(q.exterior, 20).coords).T, "ground")[:, 0]
+            known = around[np.isfinite(around)]
+            return np.median(np.nan_to_num(around, nan=3.)) < 5 and not (len(known) and np.median(known) > 15)
 
         def full(q, kind):
             """The parts of a lake that hold water: none of a basin that is dry or overgrown."""
