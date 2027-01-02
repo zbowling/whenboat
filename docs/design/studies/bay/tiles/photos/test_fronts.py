@@ -110,6 +110,20 @@ def check():
         front(dict(CASES["6-5", "G"], ends=[0, 8], foot=0, top=8, tall=6, over=[1.5, 0], front=front_, gables=[], parts=[]), m)
         highs.append(np.concatenate(m.p).reshape(-1, 3)[:, 2].max() * f.SCALE / f.TALL if m.p else 0)
     assert highs[0] == 0 and abs(highs[1] - 8) < .01, highs
+    # A high porch peak sits forward of the main roof. The solid rail stops at the steps.
+    porch = [["porch", 4, 8, 5.2, 5.5], ["door", 5, 6, 3, 5], ["steps", 4.7, 6.4, 0, 3, "a54840"]]
+    _, v = drawn(parts=porch, gables=[[4, 8, 7.9]], porchRoof="gable", porchRail="solid")
+    level = v[:, 2] * f.SCALE / f.TALL
+    assert np.any((level > 7) & (v[:, 1] < -1.3))
+    panel = v[np.isclose(level, 3 + dress.RAIL - .1)]
+    assert len(panel) and not np.any((panel[:, 0] > -.29) & (panel[:, 0] < 1.39))
+    m = Mesh()
+    front(dict(CASES["6-5", "G"], ends=[0, 10], wide=10, foot=0, top=6, tall=6, over=[0, 0],
+               gables=[], parts=porch), m)
+    assert np.all(np.isclose(np.concatenate(m.c), paint("a54840")), axis=1).any()
+    _, v = drawn(parts=[["win", 4.5, 5.5, 6.4, 7.4]], gables=[[2, 8, 8]], attic="round")
+    glass = v[np.isclose(v[:, 1], -.4 - 2 * kit.LAYER)]
+    assert len(glass) and np.allclose(np.hypot(glass[:, 0], glass[:, 2] * f.SCALE / f.TALL - 6.9), .35)
     print("fronts: ok,", sum(many.values()) // len(many), "triangles each,", max(many.values()), "at most")
 
 

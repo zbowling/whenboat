@@ -192,7 +192,9 @@ beside its photo first, and leave out one that came out wrong and a front that i
 | `wall`, `trim` | Colors |
 | `door` | `guessed` if nobody saw the front door |
 | `sure` | The numbers of parts, from 0, that a second look confirmed. `openings.py` doesn't change what they are |
-| `gables`, `parts` | As in the form, measured from the wall's left end and the ground |
+| `gables`, `parts` | As in the form, measured from the wall's left end and the ground. A sixth value on `steps` gives the paint in hex. Otherwise the steps are stone |
+| `porchRoof`, `porchRail` | Optional. `gable` puts the matching peak on the porch even when high above the eaves. `solid` fills the rail beside the stairs |
+| `attic` | Optional. `round` draws a circular attic window where the frame fits under the gable |
 
 It says nothing about who filmed a home, when, or from where. Then build the tile, pack it, and take the other buildings' fronts over with [`facades.py keep`](../README.md#building-fronts).
 A home's other walls get their windows by rule, as before.
