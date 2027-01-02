@@ -3,8 +3,7 @@
     {"name": "Transamerica Pyramid", "at": [-122.40279, 37.79516], "across": 40, "by": "map", "count": 100, "top": [301, 369]},
     {"name": "Salesforce Tower", "at": [-122.39693, 37.78977], "across": 41, "by": "map", "count": 1100, "top": [376, 461]},
     {"name": "Ferry Building, its gates and Pier 14", "at": [-122.39225, 37.79527], "across": 168, "by": "map", "count": 5800, "top": [97, 119]},
-    {"name": "Oracle Park and its docks", "at": [-122.38911, 37.77845], "across": 138, "by": "map", "count": 940, "top": [93, 115]},
-    {"name": "Chase Center", "at": [-122.38742, 37.7679], "across": 79, "by": "map", "count": 610, "top": [49, 61]},
+    {"name": "Oracle Park's docks", "at": [-122.38717, 37.77819], "across": 30, "by": "map", "count": 100, "top": [21, 26]},
     {"name": "Bohol Circle", "at": [-122.27914, 37.79169], "across": 67, "by": "map", "count": 3000, "top": [25, 32]},
     {"name": "Jack London Square's shore", "at": [-122.279, 37.79462], "across": 121, "by": "map", "count": 5700, "top": [26, 33]},
     {"name": "Alameda Point, the outer pier", "at": [-122.3082, 37.77605], "across": 54, "by": "map", "count": 50, "top": [3, 5]},
@@ -223,6 +222,8 @@
     {"name": "Wells Fargo bank", "landmark": "alameda_around_02", "at": [-122.24998, 37.75821], "across": 22, "by": "tiles", "count": 460, "top": [10, 13]},
     {"name": "Gim's Chinese Kitchen", "landmark": "alameda_lincoln_03", "at": [-122.24162, 37.76665], "across": 12, "by": "tiles", "count": 90, "top": [12, 16]},
     {"name": "Alameda's Carnegie library", "landmark": "alameda_carnegie_library", "at": [-122.24372, 37.76587], "across": 18, "by": "tiles", "count": 1210, "top": [23, 29]},
-    {"name": "Park Street building", "landmark": "alameda_park_414", "at": [-122.24326, 37.76413], "across": 21, "by": "tiles", "count": 330, "top": [19, 24]}
+    {"name": "Park Street building", "landmark": "alameda_park_414", "at": [-122.24326, 37.76413], "across": 21, "by": "tiles", "count": 330, "top": [19, 24]},
+    {"name": "Oracle Park", "landmark": "oracle_park", "at": [-122.38951, 37.77846], "across": 156, "by": "tiles", "count": 2690, "top": [66, 82]},
+    {"name": "Chase Center", "landmark": "chase_center", "at": [-122.38734, 37.76785], "across": 82, "by": "tiles", "count": 2430, "top": [53, 66]}
   ]
 }

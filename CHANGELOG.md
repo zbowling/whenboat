@@ -67,6 +67,9 @@ shipped alongside.
   into the water. The Corsair at Alameda Point and the Skyhawk at Encinal High
   stand on their columns. The Salesforce Transit Center has its roof park and
   its bus ramp's cable bridge, and the Del Monte Warehouse in Alameda is back.
+- On the web's 3D map, Oracle Park and Chase Center look like the real ones.
+  The ballpark has its three decks of seats, clock towers, scoreboard, glove
+  and bottle. The arena has its glass front, silver spheres and big screen.
 - On the web's 3D map, Saint Mary's Cathedral, the Palace of Fine Arts,
   Berkeley's Greek Theatre and the Hunters Point crane have their own shapes,
   the ports' cranes stand at their berths, and tanks and solar canopies no

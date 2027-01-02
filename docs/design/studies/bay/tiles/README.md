@@ -79,7 +79,7 @@ scan, so `landmarks/__init__.py` moves them by the same amount: give their place
 ## Landmarks stay
 
 `KEEP` in `frame.py` lists the ground of the models built by hand: the Ferry Building and its gates,
-Salesforce Tower, the Transamerica Pyramid, Oracle Park, Chase Center, the road of the Golden Gate Bridge onto the bluff,
+Salesforce Tower, the Transamerica Pyramid, Oracle Park's docks, the road of the Golden Gate Bridge onto the bluff,
 and the terminals in Alameda, Marin and Vallejo. No tile
 builds there, so each shape holds the model and no more: the streets around it come from the tiles. To replace a generated building with a better one, add its ground to `KEEP` and build
 the model in [models.py](../../../../guides/building-models.md).
