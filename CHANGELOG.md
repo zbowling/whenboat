@@ -11,6 +11,8 @@ shipped alongside.
 
 ### Added
 
+- Close views of Alameda show lettering on shop signs and the grain of brick, boards, shingles and stucco.
+
 - Picking a terminal now opens a map. It shows every ferry terminal, where you
   are and where the ferries go, over a list by area that says where each
   terminal's ferries go. Tap a name, or tap a dot and `Leave from here`. On the

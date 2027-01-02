@@ -112,6 +112,29 @@ function flat(name, share = 0) {
   return mesh;
 }
 
+/** Sign corners run from bottom left to top left around the board, in east, north, height metres.
+ * Keep these pairs last so facades.py can give them wall coordinates and atlas slots. */
+function detailed(tile) {
+  const mesh = flat(`${tile.name}.near`);
+  for (const { corners, paint } of signs[tile.name] ?? []) {
+    const first = mesh.at.length / 3;
+    const dx = corners[1][0] - corners[0][0], dy = corners[1][1] - corners[0][1];
+    const length = Math.hypot(dx, dy);
+    if (!(length > 0.1 && corners[2][2] - corners[0][2] > 0.12)) throw Error("Missing sign area");
+    const color = paint.match(/../g).map((hex) => {
+      const c = parseInt(hex, 16) / 255;
+      return Math.round(65535 * (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+    });
+    for (const [x, y, h] of corners) {
+      mesh.at.push(x / METRES - tile.at[0], h * 1.25 / METRES, -y / METRES - tile.at[1]);
+      mesh.normals.push(Math.round(127 * dy / length), 0, Math.round(127 * dx / length));
+      mesh.colors.push(...color);
+    }
+    mesh.indices.push(first, first + 1, first + 2, first, first + 2, first + 3);
+  }
+  return mesh;
+}
+
 /** The bytes of whole numbers, all the lowest first, then the next. */
 function planes(values, bytes) {
   const to = Buffer.alloc(values.length * bytes);
@@ -253,14 +276,14 @@ function blockWriter(table, docks) {
       const far = pack(flat(`${tile.name}.far`), tile.at, STEP.far);
       const entry = { at: tile.at.map(round), far: meshes.push(far) - 1, tall: far.tall, triangles: [far.triangles] };
       if (nearDock(tile.at)) {
-        const near = pack(flat(`${tile.name}.near`), tile.at, STEP.near);
+        const near = pack(detailed(tile), tile.at, STEP.near);
         entry.near = meshes.push(near) - 1;
         entry.tall = Math.max(entry.tall, near.tall);
         entry.triangles.push(near.triangles);
         const own = fronts(tile.name, near);
         if (own) entry.fronts = meshes.push(own) - 1;
       } else {
-        const more = pack(flat(`${tile.name}.near`), tile.at, STEP.detail);
+        const more = pack(detailed(tile), tile.at, STEP.detail);
         entry.more = [{ file: 0, part: finer.push(more) - 1, error: NEAR, triangles: more.triangles }];
         const own = fronts(tile.name, more);
         if (own) entry.more[0].fronts = { file: 1, part: walls.push(own) - 1 };
@@ -398,6 +421,7 @@ function sortLamps(kinds) {
 
 await MeshoptDecoder.ready;
 const table = json(join(tiles, "tiles.json"));
+const signs = json(join(here, "signs.json"));
 const { docks, places } = json(join(here, "tables.json"));
 if (!isMainThread) {
   const write = blockWriter(table, [...docks, ...places]);

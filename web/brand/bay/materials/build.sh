@@ -23,3 +23,5 @@ for m in *.mat; do
 done
 build land land.mat -TNEEDS=color
 build town land.mat -DFRONTS "-TNEEDS=color, custom0, custom1 ], variables : [ onWall, ofWall"
+cp ../signs.bin "$apple/"
+cp ../signs.bin "$android/"

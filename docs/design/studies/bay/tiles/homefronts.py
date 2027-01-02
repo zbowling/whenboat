@@ -9,7 +9,7 @@ import daylight, dress, frame as f, fronts
 
 FILE = Path(__file__).resolve().parent / "seen/homes.json"
 NEAR, TURN = 3., 12  # a wall fits within this many metres and degrees
-SKINS = {"boards", "shingles", "stucco", "brick"}  # what a wall is made of, which nothing draws yet
+SKINS = {"boards", "shingles", "stucco", "brick"}  # siding.py matches these to the wall paint
 LINE = ["at", "faces", "wide", "top", "roof", "front", "skin", "wall", "trim", "door", "sure", "gables", "porchRoof", "porchRail", "attic", "parts"]
 
 

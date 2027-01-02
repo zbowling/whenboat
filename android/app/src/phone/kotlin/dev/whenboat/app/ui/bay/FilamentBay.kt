@@ -68,6 +68,7 @@ internal suspend fun bayRenderer(
                     models.land.map { shape(it, true) },
                     models.fleet.values.map { shape(it, false) },
                     asset("bay/waves.bin"),
+                    asset("materials/signs.bin"),
                     listOf("land", "town", "water", "backdrop", "lamp").associateWith { asset("materials/$it.filamat") },
                     // Without them the lots stay empty ground.
                     BayLots.read(context.text("bay/lots.json"), context.text("bay/cars.json")),
@@ -85,6 +86,7 @@ private class Ready(
     val land: List<BayShape>,
     val fleet: List<BayShape>,
     val waves: ByteBuffer,
+    val signs: ByteBuffer,
     val materials: Map<String, ByteBuffer>,
     val lots: BayLots?,
 )
@@ -218,6 +220,7 @@ private class FilamentBay(
         camera.setExposure(1f)
         options()
         ripples(ready.waves)
+        lettering(ready.signs)
         LightManager
             .Builder(LightManager.Type.DIRECTIONAL)
             .castShadows(true)
@@ -247,6 +250,23 @@ private class FilamentBay(
                 strength = 0.12f
             }
         view.colorGrading = ColorGrading.Builder().toneMapper(ToneMapper.Linear()).build(engine)
+    }
+
+    private fun lettering(pixels: ByteBuffer) {
+        val atlas =
+            Texture
+                .Builder()
+                .width(1024)
+                .height(512)
+                .levels(11)
+                .format(Texture.InternalFormat.R8)
+                .usage(Texture.Usage.DEFAULT or Texture.Usage.GEN_MIPMAPPABLE)
+                .build(engine)
+        atlas.setImage(engine, 0, Texture.PixelBufferDescriptor(pixels, Texture.Format.R, Texture.Type.UBYTE))
+        atlas.generateMipmaps(engine)
+        val sampler =
+            TextureSampler(TextureSampler.MinFilter.LINEAR_MIPMAP_LINEAR, TextureSampler.MagFilter.LINEAR, TextureSampler.WrapMode.CLAMP_TO_EDGE)
+        for (m in listOf(land, town, boat, ring)) m.setParameter("signs", atlas, sampler)
     }
 
     private fun ripples(waves: ByteBuffer) {

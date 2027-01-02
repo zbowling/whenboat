@@ -8,6 +8,28 @@ vec4 spot;
 vec4 fact;
 /** The way to the sun, and the colors of the sky low and high. */
 vec3 sunward, skyLow, skyHigh;
+// A sign is a vertical wall with style 255 and no floors. Its last byte is a permanent
+// atlas slot. The four-pixel gutter keeps the neighbors apart as the letters get small.
+vec3 lettered(sampler2D signs, vec3 board) {
+  vec2 cell = vec2(mod(fact.w, 4.0), floor(fact.w / 4.0));
+  vec2 uv = clamp(1.0 - spot.xy / max(spot.zw, vec2(0.02)), 0.0, 1.0);
+  vec2 span = vec2(248.0, 56.0);
+  vec2 atSign = (cell * vec2(256.0, 64.0) + 4.0 + uv * span) / vec2(1024.0, 512.0);
+  float mask = texture(signs, atSign).r;
+  float size = max(fwidth(uv).y, fwidth(uv).x * 4.0);
+  vec3 ink = fact.z < 0.5 ? vec3(1.0, 0.93, 0.76) : fact.z < 1.5 ? vec3(1.0, 0.56, 0.16) : fact.z < 2.5 ? vec3(0.035, 0.023, 0.018) : vec3(0.1, 0.58, 1.0);
+  return mix(board, ink, mask * (1.0 - smoothstep(0.12, 0.35, size)));
+}
+// Use the unwrapped coordinates for mip selection across a repeat.
+vec3 siding(sampler2D atlas, vec3 basePaint) {
+  vec2 uv = spot.xy / vec2(4.0, 1.0);
+  vec2 stepUV = vec2(0.25, 0.125);
+  vec2 address = (vec2(fact.w, 7.0) + fract(uv)) * stepUV;
+  float sampleValue = textureGrad(atlas, address, dFdx(uv) * stepUV, dFdy(uv) * stepUV).r;
+  vec2 widthM = fwidth(spot.xy);
+  float fade = 1.0 - smoothstep(0.04, 0.18, max(widthM.x, widthM.y));
+  return basePaint * (1.0 + 0.52 * (sampleValue - 0.5) * fade);
+}
 struct Front { vec3 paint; vec3 n; float open; float glass; vec3 inside; float glow; };
 float hs(float a, float b) { return hash(vec2(a * 1.37 + 3.1, b * 2.11 + fact.w * 0.73)); }
 /** How much of a pixel lies in a box of half size 'h' around the origin. */

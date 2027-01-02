@@ -257,7 +257,10 @@ struct Copy {
     // Over the land whatever its height, and no boat is hidden behind it.
     _ring->setDepthCulling(false);
     _ring->setDepthWrite(false);
-    [self ripples:waves side:side];
+    NSURL *atlas = [SWIFTPM_MODULE_BUNDLE URLForResource:@"signs" withExtension:@"bin" subdirectory:@"Materials"];
+    NSData *letters = atlas ? [NSData dataWithContentsOfURL:atlas] : nil;
+    if (letters.length != 1024 * 512) letters = [NSMutableData dataWithLength:1024 * 512];
+    [self ripples:waves side:side signs:letters];
 
     _sun = utils::EntityManager::get().create();
     LightManager::ShadowOptions shadow;
@@ -288,7 +291,17 @@ struct Copy {
     else dispatch_async(dispatch_get_main_queue(), end);
 }
 
-- (void)ripples:(NSData *)waves side:(int)side {
+- (void)ripples:(NSData *)waves side:(int)side signs:(NSData *)letters {
+    const auto* ink = static_cast<const uint8_t*>(letters.bytes);
+    auto* pixels = new std::vector<uint8_t>(ink, ink + letters.length);
+    Texture* signs = Texture::Builder().width(1024).height(512).levels(11).format(Texture::InternalFormat::R8)
+        .usage(Texture::Usage::DEFAULT | Texture::Usage::GEN_MIPMAPPABLE).build(*_engine);
+    signs->setImage(*_engine, 0, Texture::PixelBufferDescriptor(pixels->data(), pixels->size(), Texture::Format::R, Texture::Type::UBYTE,
+        [](void*, size_t, void* u) { delete static_cast<std::vector<uint8_t>*>(u); }, pixels));
+    signs->generateMipmaps(*_engine);
+    TextureSampler clamp(TextureSampler::MinFilter::LINEAR_MIPMAP_LINEAR, TextureSampler::MagFilter::LINEAR, TextureSampler::WrapMode::CLAMP_TO_EDGE);
+    for (auto* m : { _land, _town, _boat, _ring }) m->setParameter("signs", signs, clamp);
+
     const auto* from = static_cast<const uint8_t*>(waves.bytes);
     auto* held = new std::vector<uint8_t>(from, from + waves.length);
     Texture* tile = Texture::Builder().width(side).height(side).levels(uint8_t(std::log2(side)) + 1).format(Texture::InternalFormat::RGBA8)

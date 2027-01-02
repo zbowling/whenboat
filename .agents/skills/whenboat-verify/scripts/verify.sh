@@ -74,8 +74,8 @@ products_for() {
     service/content/rules.js|docs/localization.md|docs/design/studies/bay/land.json.gz|\
     docs/design/studies/bay/tiles/*|docs/screenshots/agents/answer-card-light.png|\
     docs/screenshots/agents/answer-card-dark.png|apple/Config/Base.xcconfig|\
-    apple/WhenBoat/Resources/WhenBoat-iOS.entitlements|apple/WhenBoat/Resources/Bay/waves.bin|\
-    android/gradle.properties|android/app/src/phone/assets/bay/waves.bin) echo web ;;
+    apple/WhenBoat/Resources/WhenBoat-iOS.entitlements|apple/BayEngine/Sources/BayEngine/Materials/signs.bin|apple/WhenBoat/Resources/Bay/waves.bin|\
+    android/gradle.properties|android/app/src/phone/assets/materials/signs.bin|android/app/src/phone/assets/bay/waves.bin) echo web ;;
   esac
   # The flow pages link to code, rules and fixtures (.github/workflows/flows.yml).
   case "$1" in
