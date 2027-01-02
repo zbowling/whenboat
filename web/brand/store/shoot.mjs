@@ -43,7 +43,7 @@ await server.listen();
 mkdirSync(out, { recursive: true });
 const executablePath = process.env.CHROMIUM_PATH;
 const { HTTPS_PROXY } = process.env;
-const proxy = HTTPS_PROXY && { server: HTTPS_PROXY, bypass: "127.0.0.1" };
+const proxy = HTTPS_PROXY ? { server: HTTPS_PROXY, bypass: "127.0.0.1" } : undefined;
 const browser = await chromium.launch({ executablePath, proxy, args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
 for (const [name, { w, h }] of Object.entries(PIECES)) {
   if (only.length && !only.some((prefix) => name.startsWith(prefix))) continue;
